@@ -61,9 +61,12 @@ receives the source URL without opening or fetching it inside the component.
 Without the callback, the source is displayed as text.
 
 A consumer must run Hozo over the exported source. Configure `@hozo/vite` (before
-React), `@hozo/storybook`, or the corresponding host integration. Add
-`@ankiniki/learning-ui` to `content.packages`, retaining any other source packages
-the host needs: an explicit list replaces Hozo's default list. The package's
+React), `@hozo/storybook`, or the corresponding host integration. Until this
+package publishes a Hozo v2 manifest (`hozo manifest --sources ... --compiled-by-consumer`),
+a consumer can add `@ankiniki/learning-ui` to `content.packages`; note that from
+Hozo 0.5+, an explicit `content.packages` list is a source-scanning override that
+disables automatic manifest capture for installed packages, so retain any other
+source packages the host needs. The package's
 `theme.css` is a Tailwind token input for Hozo's `css` option; do not import it
 directly into a browser without a Tailwind pipeline. A host with its own theme
 must supply the same semantic color tokens, or adapt the palette in a later

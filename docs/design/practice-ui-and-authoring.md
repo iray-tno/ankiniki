@@ -65,9 +65,9 @@ MDXはJSX、JavaScript式、import/exportを含む（[公式の説明](https://m
 
 ## Storybookと共有表示
 
-このrepoの直接依存する`@hozo/*`は0.3.0に揃えた。[Hozo 0.3.0の変更点](https://github.com/iray-tno/hozo/blob/v0.3.0/CHANGELOG.md)に従い、今後もcompilerとruntimeの版を混在させない。
+このrepoの直接依存する`@hozo/*`は0.7.0に揃えた。[Hozoの変更点](https://github.com/iray-tno/hozo/blob/v0.7.0/CHANGELOG.md)に従い、今後もcompilerとruntimeの版を混在させない。
 
-WebのStorybookは`@storybook/react-vite` 10.6.2と[`@hozo/storybook`](https://github.com/iray-tno/hozo/blob/v0.3.0/packages/storybook/README.md) 0.3.0を使い、Vite 8でbuild・theme・source変換・HMRを確認した。通常のReact/Vite連携でHozoの変換を通すため、React Native for Webを導入していない。
+WebのStorybookは`@storybook/react-vite` 10.6.2と[`@hozo/storybook`](https://github.com/iray-tno/hozo/blob/v0.7.0/packages/storybook/README.md) 0.7.0を使い、Vite 8でbuild・theme・source変換（および0.3.0導入時のHMR）を確認した。通常のReact/Vite連携でHozoの変換を通すため、React Native for Webを導入していない。
 
 Hozoの基礎部品を利用して、Ankiniki固有の表示と状態を作る。`CardBody`と`PracticeCard`は実装済み。音声状態はhostが渡す表示例のみで、`AudioPractice`、セッション部品、本文のMarkdown表示は未実装。
 
@@ -88,7 +88,7 @@ Ankiの学習画面には別の入力・表示adapterが必要。実際のAnki�
 
 通常の練習は「問題 → 答え・解説 → 自己評価 → 次の項目 → 完了」。音声では「開始 → 問題音声 → 応答待ち → 答え・任意の模範音声 → 自己評価」を基本とし、問題文を先に見せるかは出題側の明示的な設定にする。具体的な設定の追加は教材形式の版と合わせて決める。
 
-音声には[`@hozo/media/audio`](https://github.com/iray-tno/hozo/blob/v0.3.0/packages/media/README.md)を検討する。再生要求の受付と実際の再生状態を区別し、観測した終了から応答待ちへ進む。停止・再試行・項目切替では、古いplayerのイベントやtimerが新しい項目を進めないようにする。自動再生が拒否されたら再開操作を示し、読込失敗やOS中断を完了・回答として記録しない。
+音声には[`@hozo/media/audio`](https://github.com/iray-tno/hozo/blob/v0.7.0/packages/media/README.md)を検討する。再生要求の受付と実際の再生状態を区別し、観測した終了から応答待ちへ進む。停止・再試行・項目切替では、古いplayerのイベントやtimerが新しい項目を進めないようにする。自動再生が拒否されたら再開操作を示し、読込失敗やOS中断を完了・回答として記録しない。
 
 Nativeの音声には追加のExpo engineが必要で、asset解決、background、silent switch、中断・復帰などはhostとOSの方針に従う。Webのstoryやbundle成功を、端末での実再生・操作の検証と同一視しない。まず短い独立した音源を対象にし、録音・採点・長い音源の区間再生は後続とする。
 
@@ -106,7 +106,7 @@ Nativeの音声には追加のExpo engineが必要で、asset解決、background
 
 ## 実装の分け方
 
-1. **Hozo 0.3.0・Storybook・plainカード（完了）**：既存v1教材の`CardBody`と`PracticeCard`、音声の表示例を作り、14件のChromium story検査とaxe検査を追加した。手動でthemeとスタイル変更時のHMRも確認した。再生やNativeの実機動作を確認したという意味ではない。今後も再現したHozoの不具合だけを上流Issueへ報告する。
+1. **Hozo（0.3.0導入、現0.7.0）・Storybook・plainカード（完了）**：既存v1教材の`CardBody`と`PracticeCard`、音声の表示例を作り、14件のChromium story検査とaxe検査を追加した。0.3.0導入時に手動でthemeとスタイル変更時のHMRも確認した。再生やNativeの実機動作を確認したという意味ではない。今後も再現したHozoの不具合だけを上流Issueへ報告する。
 2. **Markdown authoringと表示・APKG**：構文、本文形式の版、診断をfixtureで確定し、一つのMarkdown教材をカード表示とAPKGへ変換する。既存v1との互換性を検査する。
 3. **静的セッションとMDX埋め込み**：短い練習と同じrevisionのAPKGリンクを、アカウント・アプリserver・Ankiなしで利用できるようにする。
 4. **音声セッションとTauri接続**：実playerと出題状態を結び、ローカル教材の読込、再生・待機・停止・繰り返し・保存失敗の回復を確認する。

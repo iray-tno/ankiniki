@@ -20,16 +20,16 @@
   },
   "dependencies": {
     "@ankiniki/shared": "*",
-    "@hozo/core": "0.3.0"
+    "@hozo/core": "0.7.0"
   },
   "peerDependencies": {
     "react": "^19.0.0",
     "react-dom": "^19.0.0"
   },
   "devDependencies": {
-    "@hozo/compiler": "0.3.0",
-    "@hozo/storybook": "0.3.0",
-    "@hozo/vite": "0.3.0",
+    "@hozo/compiler": "0.7.0",
+    "@hozo/storybook": "0.7.0",
+    "@hozo/vite": "0.7.0",
     "@storybook/addon-a11y": "10.6.2",
     "@storybook/addon-vitest": "10.6.2",
     "@storybook/react-vite": "10.6.2",
