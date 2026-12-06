@@ -52,3 +52,7 @@ apps/vscode-extension/out/
 package-lock.json
 yarn.lock
 pnpm-lock.yaml
+
+# Vendored upstream skills (kept unmodified)
+.agents/skills/gh-stack/SKILL.md
+.agents/skills/gh-stack/references/

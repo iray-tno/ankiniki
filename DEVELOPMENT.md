@@ -63,12 +63,24 @@ complete collection round trip.
 ## Workflow
 
 1. Inspect the relevant code and existing tests; create or reuse a GitHub Issue.
-2. Create a branch, using `codex/issue-<number>_<topic>` for Codex work.
-3. Keep each PR focused. Stacked PRs may target the preceding branch and must
-   state the dependency and merge order.
+   Before starting, check for any existing `taken:<agent>-<n>` label. If
+   unclaimed, add your assigned `taken:<your name>` label and post a one-line
+   claim comment (who took it, the branch, and a session link if available). See
+   `Agent ownership` in [AGENTS.md](AGENTS.md).
+2. Create a branch, using `<agent>/issue-<number>_<topic>` (e.g.
+   `codex/issue-<number>_<topic>`, `agy/issue-<number>_<topic>`).
+3. Keep each PR focused. Use `gh stack` for dependent stacked PRs (see
+   `Stacked pull requests` in [AGENTS.md](AGENTS.md) and the bundled
+   [gh-stack skill](.agents/skills/gh-stack/SKILL.md)), and state the dependency
+   and merge order in each PR body. Work only on your own branches/stack; do not
+   rebase or take over another agent's work without an explicit handoff.
 4. Run relevant tests and the full checks when changing shared behavior.
 5. Commit through mise and describe actual behavior, validation and limitations.
-6. Push and open a PR. Do not merge without an explicit request.
+6. Push and open a PR, then apply your `taken:<your name>` label to every PR
+   (including standalone PRs and every PR in a stack) and verify the resulting
+   labels. Keep the label on merged/closed PRs as ownership history. If stopping
+   on an Issue without a fix, remove your label and comment why. Do not merge
+   without an explicit request.
 
 Commit/PR titles use `#<issue> <description>`. Use truthful attribution if adding
 an attribution footer; do not claim another tool produced the changes.
