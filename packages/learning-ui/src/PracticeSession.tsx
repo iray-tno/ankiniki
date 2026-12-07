@@ -14,12 +14,16 @@ import {
   revealPracticeAnswer,
   summarizePracticeSession,
   withPracticePersistenceStatus,
+  type AudioAssetResolver,
+  type AudioPlaybackAdapter,
+  type AudioTimerScheduler,
   type PracticeSessionRecord,
   type PracticeSessionState,
   type PracticeStep,
   type PracticeStorageAdapter,
   type SelfRating,
 } from '@ankiniki/learning';
+import { AudioPractice } from './AudioPractice';
 import { PracticeCard } from './PracticeCard';
 import { SessionControls } from './SessionControls';
 import { SessionSummary } from './SessionSummary';
@@ -35,6 +39,16 @@ export interface PracticeSessionProps {
   onOpenSource?: (url: string) => void;
   onComplete?: (record: PracticeSessionRecord) => void;
   renderAudio?: (step: PracticeStep) => ReactNode;
+  /** Host resolver for `audio-response` assets; enables interactive `AudioPractice`. */
+  resolveAudioAsset?: AudioAssetResolver;
+  /** Optional custom audio playback adapter (defaults to `@hozo/media/audio`). */
+  audioAdapter?: AudioPlaybackAdapter;
+  /** Optional custom timer scheduler for audio response waits. */
+  audioTimer?: AudioTimerScheduler;
+  /** Initial audio-first preference for `audio-response` steps. */
+  defaultAudioFirst?: boolean;
+  /** Interrupt active audio drills if the document moves to background. */
+  interruptOnBackground?: boolean;
 }
 
 export function PracticeSession(props: PracticeSessionProps) {
@@ -58,9 +72,18 @@ function PracticeSessionContent({
   onOpenSource,
   onComplete,
   renderAudio,
+  resolveAudioAsset,
+  audioAdapter,
+  audioTimer,
+  defaultAudioFirst = false,
+  interruptOnBackground = true,
 }: PracticeSessionProps) {
   const [state, setState] = useState<PracticeSessionState>(() =>
     createPracticeSession(content, { activityKinds, activityKeys })
+  );
+  const [audioFirst, setAudioFirst] = useState(defaultAudioFirst);
+  const [revealedPromptKey, setRevealedPromptKey] = useState<string | null>(
+    null
   );
 
   const resolvedStorage = useMemo<PracticeStorageAdapter | null>(() => {
@@ -129,6 +152,41 @@ function PracticeSessionContent({
     return null;
   }
 
+  const promptTextVisible = revealedPromptKey === currentStep.key;
+  const usesBuiltInAudioPractice =
+    !renderAudio &&
+    currentStep.activity.kind === 'audio-response' &&
+    (resolveAudioAsset !== undefined || audioAdapter !== undefined);
+
+  const audioNode = renderAudio ? (
+    renderAudio(currentStep)
+  ) : usesBuiltInAudioPractice &&
+    currentStep.activity.kind === 'audio-response' ? (
+    <AudioPractice
+      content={content}
+      item={currentStep.item}
+      activity={currentStep.activity}
+      resolveAssetSrc={resolveAudioAsset}
+      audioAdapter={audioAdapter}
+      timer={audioTimer}
+      audioFirst={audioFirst}
+      onAudioFirstChange={next => {
+        setAudioFirst(next);
+        if (next) {
+          setRevealedPromptKey(null);
+        }
+      }}
+      promptTextVisible={promptTextVisible}
+      onPromptTextVisibleChange={visible =>
+        setRevealedPromptKey(visible ? currentStep.key : null)
+      }
+      answerRevealed={state.phase === 'revealed'}
+      onAnswerReady={() => setState(current => revealPracticeAnswer(current))}
+      interruptOnBackground={interruptOnBackground}
+      appearance={appearance}
+    />
+  ) : undefined;
+
   return (
     <View className='flex w-full min-w-0 max-w-2xl flex-col gap-4'>
       <SessionControls
@@ -145,7 +203,10 @@ function PracticeSessionContent({
         activityId={currentStep.activityId}
         revealed={state.phase === 'revealed'}
         onRevealedChange={handleRevealedChange}
-        audio={renderAudio?.(currentStep)}
+        hidePrompt={
+          usesBuiltInAudioPractice && audioFirst && !promptTextVisible
+        }
+        audio={audioNode}
         onOpenSource={onOpenSource}
       />
     </View>

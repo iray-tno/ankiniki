@@ -1,10 +1,14 @@
-import type { ReactNode } from 'react';
+import { useMemo, type ReactNode } from 'react';
 import { Heading, Link, Section, Text, View } from '@hozo/core';
 import type { ContentActivity, WebContentBundle } from '@ankiniki/shared';
-import type {
-  PracticeSessionRecord,
-  PracticeStep,
-  PracticeStorageAdapter,
+import {
+  createBaseUrlAudioAssetResolver,
+  type AudioAssetResolver,
+  type AudioPlaybackAdapter,
+  type AudioTimerScheduler,
+  type PracticeSessionRecord,
+  type PracticeStep,
+  type PracticeStorageAdapter,
 } from '@ankiniki/learning';
 import { PracticeSession } from './PracticeSession';
 
@@ -12,6 +16,18 @@ export interface ArticlePracticeWidgetProps {
   bundle: WebContentBundle;
   /** Optional base URL prefix for the matching-revision `.apkg` download link. */
   apkgBaseUrl?: string;
+  /** Optional base URL prefix for public audio assets in `audio-response` steps. */
+  assetBaseUrl?: string;
+  /** Optional custom resolver for `audio-response` assets (overrides `assetBaseUrl`). */
+  resolveAudioAsset?: AudioAssetResolver;
+  /** Optional custom playback adapter for `audio-response` steps. */
+  audioAdapter?: AudioPlaybackAdapter;
+  /** Optional custom timer scheduler for `audio-response` waits. */
+  audioTimer?: AudioTimerScheduler;
+  /** Initial audio-first preference for `audio-response` steps. */
+  defaultAudioFirst?: boolean;
+  /** Interrupt active audio drills if the document moves to background. */
+  interruptOnBackground?: boolean;
   activityKinds?: ReadonlyArray<ContentActivity['kind']>;
   activityKeys?: ReadonlyArray<string>;
   appearance?: 'light' | 'dark';
@@ -39,6 +55,12 @@ function resolveApkgUrl(baseUrl: string | undefined, apkgPath: string): string {
 export function ArticlePracticeWidget({
   bundle,
   apkgBaseUrl,
+  assetBaseUrl,
+  resolveAudioAsset,
+  audioAdapter,
+  audioTimer,
+  defaultAudioFirst,
+  interruptOnBackground,
   activityKinds,
   activityKeys,
   appearance = 'light',
@@ -51,6 +73,15 @@ export function ArticlePracticeWidget({
 }: ArticlePracticeWidgetProps) {
   const dark = appearance === 'dark';
   const apkgUrl = resolveApkgUrl(apkgBaseUrl, bundle.apkg.path);
+  const effectiveAudioResolver = useMemo<AudioAssetResolver | undefined>(() => {
+    if (resolveAudioAsset) {
+      return resolveAudioAsset;
+    }
+    if (assetBaseUrl !== undefined) {
+      return createBaseUrlAudioAssetResolver(assetBaseUrl);
+    }
+    return undefined;
+  }, [resolveAudioAsset, assetBaseUrl]);
 
   return (
     <Section
@@ -67,6 +98,11 @@ export function ArticlePracticeWidget({
         onOpenSource={onOpenSource}
         onComplete={onComplete}
         renderAudio={renderAudio}
+        resolveAudioAsset={effectiveAudioResolver}
+        audioAdapter={audioAdapter}
+        audioTimer={audioTimer}
+        defaultAudioFirst={defaultAudioFirst}
+        interruptOnBackground={interruptOnBackground}
       />
       <View
         className={
