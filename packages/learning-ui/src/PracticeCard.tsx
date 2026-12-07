@@ -1,12 +1,15 @@
 import { useState, type ReactNode } from 'react';
 import { Button, Heading, Text, View } from '@hozo/core';
-import type { ContentPackage } from '@ankiniki/shared';
+import type { AnyContentItem, AnyContentPackage } from '@ankiniki/shared';
 import { CardBody } from './CardBody';
 
 export interface PracticeCardProps {
   appearance?: 'light' | 'dark';
-  content: Pick<ContentPackage, 'packageId' | 'revision' | 'title' | 'license'>;
-  item: ContentPackage['items'][number];
+  content: Pick<
+    AnyContentPackage,
+    'packageId' | 'revision' | 'title' | 'license'
+  >;
+  item: AnyContentItem;
   activityId: string;
   /** A host-owned audio/status presentation. This card does not play media. */
   audio?: ReactNode;
@@ -76,7 +79,11 @@ function PracticeCardContent({
         >
           問題
         </Heading>
-        <CardBody text={item.prompt} />
+        <CardBody
+          text={item.prompt}
+          appearance={appearance}
+          onOpenLink={onOpenSource}
+        />
         {audio}
       </View>
       <Button
@@ -108,7 +115,11 @@ function PracticeCardContent({
             >
               答え
             </Heading>
-            <CardBody text={item.answer} />
+            <CardBody
+              text={item.answer}
+              appearance={appearance}
+              onOpenLink={onOpenSource}
+            />
           </View>
           {item.explanation && (
             <View
@@ -128,7 +139,11 @@ function PracticeCardContent({
               >
                 解説
               </Heading>
-              <CardBody text={item.explanation} />
+              <CardBody
+                text={item.explanation}
+                appearance={appearance}
+                onOpenLink={onOpenSource}
+              />
             </View>
           )}
         </View>

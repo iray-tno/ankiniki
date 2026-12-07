@@ -3,7 +3,7 @@ import { Button, Text, View } from '@hozo/core';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, fn, userEvent, within } from 'storybook/test';
 import { PracticeCard, type PracticeCardProps } from '@ankiniki/learning-ui';
-import { firstItem, lesson } from './fixtures';
+import { firstItem, lesson, markdownLesson } from './fixtures';
 
 const meta = {
   title: 'Learning/PracticeCard',
@@ -238,3 +238,89 @@ export const AudioPlaying = audioStory('playing');
 export const AudioWaiting = audioStory('waiting');
 export const AudioStopped = audioStory('stopped');
 export const AudioError = audioStory('error');
+
+export const MarkdownLesson: Story = {
+  args: {
+    content: markdownLesson,
+    item: markdownLesson.items[0],
+    activityId: markdownLesson.items[0].activities[0].activityId,
+    onOpenSource: fn(),
+  },
+  play: async ({ canvasElement, args }) => {
+    const canvas = within(canvasElement);
+    await expect(
+      canvas.getByText('export function midpoint', { exact: false })
+    ).toBeVisible();
+    await userEvent.click(canvas.getByRole('button', { name: '答えを見る' }));
+    await expect(canvasElement.querySelector('strong')).not.toBeNull();
+    await expect(canvasElement.querySelector('em')).not.toBeNull();
+    await expect(canvas.getAllByRole('listitem')).toHaveLength(2);
+    await userEvent.click(
+      canvas.getByRole('link', { name: 'Binary search notes' })
+    );
+    await expect(args.onOpenSource).toHaveBeenCalledWith(
+      'https://example.org/ankiniki/binary-search'
+    );
+  },
+};
+
+export const MarkdownEscapedHtmlCode: Story = {
+  args: {
+    content: markdownLesson,
+    item: markdownLesson.items[1],
+    activityId: markdownLesson.items[1].activities[0].activityId,
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByText('<script>', { exact: false })).toBeVisible();
+    await expect(canvasElement.querySelector('script')).toBeNull();
+    await userEvent.click(canvas.getByRole('button', { name: '答えを見る' }));
+    await expect(canvasElement.querySelector('ol')).not.toBeNull();
+    await expect(canvas.getAllByRole('listitem')).toHaveLength(2);
+  },
+};
+
+export const MarkdownNarrowAndDark: Story = {
+  globals: { theme: 'dark' },
+  args: {
+    content: markdownLesson,
+    item: {
+      ...markdownLesson.items[0],
+      prompt: {
+        format: 'markdown',
+        text: `長いコードと **強調** の確認。\n\n\`\`\`ts\nconst longValue = "${'identifier_segment_'.repeat(8)}";\n\`\`\``,
+      },
+    },
+    activityId: markdownLesson.items[0].activities[0].activityId,
+  },
+  decorators: [
+    Story => (
+      <div style={{ width: 280, maxWidth: '100%', minWidth: 0 }}>
+        <Story />
+      </div>
+    ),
+  ],
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByRole('button', { name: '答えを見る' }));
+    const card = canvas.getByRole('group', { name: markdownLesson.title });
+    await expect(card.scrollWidth).toBeLessThanOrEqual(card.clientWidth + 1);
+    await expect(getComputedStyle(card).backgroundColor).toBe(
+      'rgb(30, 43, 36)'
+    );
+  },
+};
+
+export const MarkdownPlainItem: Story = {
+  args: {
+    content: markdownLesson,
+    item: markdownLesson.items[2],
+    activityId: markdownLesson.items[2].activities[0].activityId,
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const prompt = canvas.getByText('**plain text**', { exact: false });
+    await expect(prompt).toBeVisible();
+    await expect(prompt.querySelector('strong')).toBeNull();
+  },
+};

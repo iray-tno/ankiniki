@@ -7,12 +7,15 @@ Updated 2026-10-15. This file separates existing features from planned milestone
 - TypeScript CLI with note/deck commands, import/export, offline APKG bundling,
   Anki-based study, statistics and AnkiWeb sync.
 - Shared parsers, validation and AnkiConnect client.
-- A v1 reusable lesson contract and offline CLI validation of declarations,
-  identities, references and local audio integrity; self-authored fixtures.
-- Standalone lesson APKG export with stable identities, its own model and audio;
-  release timestamps govern Anki's standard update rules.
-- Hozo 0.7.0 shared plain-text practice cards with a standalone Storybook and
-  Chromium interaction/axe checks. Audio stories show presentation states only.
+- Reusable lesson contracts (v1 plain text and v2 explicit plain/Markdown),
+  offline Markdown authoring (`content build`) and validation (`content validate`)
+  of declarations, identities, references and local audio integrity; self-authored
+  v1 and v2 fixtures.
+- Standalone lesson APKG export from v1 and v2 manifests with stable identities,
+  its own model and audio; release timestamps govern Anki's standard update rules.
+- Hozo 0.7.0 shared practice cards (`plain` and constrained Markdown subset) with
+  a standalone Storybook and Chromium interaction/axe checks. Audio stories show
+  presentation states only.
 - Express API and an optional Python processing/generation service.
 - VS Code extension for selection/code creation and file generation.
 - Tauri desktop with settings, menus and React screens backed by Express.
@@ -35,18 +38,18 @@ Updated 2026-10-15. This file separates existing features from planned milestone
 Before the full migration, deliver a small content session using the
 [content and learning design](docs/design/content-and-learning.md):
 
-The [UI and authoring stages](docs/design/practice-ui-and-authoring.md) start with
-shared plain-text cards in Storybook (implemented), then explicit Markdown
-authoring and MDX article embedding (planned).
+The [UI and authoring stages](docs/design/practice-ui-and-authoring.md) cover
+shared practice cards in Storybook and explicit Markdown authoring (implemented),
+followed by static sessions and MDX article embedding (planned).
 
 - [x] Specify stable package/item/activity identities and revisioned content.
 - [x] Validate self-authored question and audio fixtures with resolved media.
 - [x] Document shared card boundaries, Storybook states and Markdown/MDX stages.
 - [x] Upgrade Hozo dependencies together (now 0.7.0) and build shared plain cards
       in Storybook with verified theme/source compilation and HMR.
-- [ ] Define explicit Markdown authoring and a versioned rich-text contract;
+- [x] Define explicit Markdown authoring and a versioned rich-text contract;
       keep v1 plain text and raw Anki exchange unchanged.
-- [ ] Produce shared card display and APKG from the same Markdown lesson.
+- [x] Produce shared card display and APKG from the same Markdown lesson.
 - [x] Generate an Anki APKG from approved lesson sources with stable identities,
       model and audio; exclude personal progress and private inputs in public mode.
 - [ ] Generate public Web data from the same approved source;
