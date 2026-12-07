@@ -27,6 +27,7 @@ function buildPackages() {
   // build command "compile"; the desktop build includes the Vite frontend.
   for (const workspace of [
     'packages/shared',
+    'packages/learning',
     'packages/learning-ui',
     'packages/backend',
     'apps/cli',
@@ -44,7 +45,9 @@ function build() {
 
 function typeCheck() {
   npm(['run', 'build', '-w', 'packages/shared']);
+  npm(['run', 'build', '-w', 'packages/learning']);
   for (const workspace of [
+    'packages/learning',
     'packages/learning-ui',
     'packages/backend',
     'apps/cli',
@@ -67,8 +70,10 @@ switch (process.argv[2]) {
     break;
   case 'test':
     npm(['run', 'build', '-w', 'packages/shared']);
+    npm(['run', 'build', '-w', 'packages/learning']);
     for (const workspace of [
       'packages/shared',
+      'packages/learning',
       'packages/learning-ui',
       'packages/backend',
       'apps/cli',

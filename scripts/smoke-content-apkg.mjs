@@ -78,8 +78,44 @@ try {
   const mdExport = runCli(['export', mdManifest, mdApkg, ...release], 0);
   assert.equal(mdExport.noteCount, 3);
   assert.equal(mdExport.mediaCount, 1);
+
+  const webOut = path.join(workspace, 'web-bundle');
+  const webExport = runCli(
+    [
+      'export-web',
+      mdManifest,
+      webOut,
+      '--modified-at',
+      '2026-10-14T12:00:00Z',
+      '--json',
+    ],
+    0
+  );
+  assert.equal(webExport.format, 'ankiniki-web-bundle');
+  assert.equal(webExport.revision, 1);
+  const webLesson = JSON.parse(
+    fs.readFileSync(path.join(webOut, 'lesson.json'), 'utf8')
+  );
+  assert.equal(webLesson.revision, webLesson.content.revision);
+  assert.deepEqual(
+    fs.readFileSync(path.join(webOut, webLesson.apkg.path)),
+    fs.readFileSync(mdApkg)
+  );
+  const privateWebOut = path.join(workspace, 'web-refused');
+  runCli(
+    [
+      'export-web',
+      manifest,
+      privateWebOut,
+      '--modified-at',
+      '2026-10-14T12:00:00Z',
+      '--json',
+    ],
+    1
+  );
+  assert.equal(fs.existsSync(privateWebOut), false);
   console.log(
-    'CLI lesson build, validation, APKG export, reproducibility, overwrite refusal and private publication refusal passed.'
+    'CLI lesson build, validation, APKG/Web export, reproducibility, overwrite refusal and private publication refusal passed.'
   );
 } finally {
   const relative = path.relative(scratch, workspace);

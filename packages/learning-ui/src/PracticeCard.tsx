@@ -11,6 +11,10 @@ export interface PracticeCardProps {
   >;
   item: AnyContentItem;
   activityId: string;
+  /** Optional controlled answer visibility for session containers. */
+  revealed?: boolean;
+  /** Called when the toggle button is pressed in controlled or uncontrolled mode. */
+  onRevealedChange?: (revealed: boolean) => void;
   /** A host-owned audio/status presentation. This card does not play media. */
   audio?: ReactNode;
   /** The host owns navigation; no source URL is fetched by this component. */
@@ -32,10 +36,23 @@ function PracticeCardContent({
   content,
   item,
   appearance = 'light',
+  revealed: controlledRevealed,
+  onRevealedChange,
   audio,
   onOpenSource,
 }: PracticeCardProps) {
-  const [revealed, setRevealed] = useState(false);
+  const [uncontrolledRevealed, setUncontrolledRevealed] = useState(false);
+  const revealed =
+    controlledRevealed !== undefined
+      ? controlledRevealed
+      : uncontrolledRevealed;
+  const toggleRevealed = () => {
+    const next = !revealed;
+    if (controlledRevealed === undefined) {
+      setUncontrolledRevealed(next);
+    }
+    onRevealedChange?.(next);
+  };
   const dark = appearance === 'dark';
   return (
     <View
@@ -92,7 +109,7 @@ function PracticeCardContent({
             ? 'min-h-12 w-full rounded-xl bg-accent-night px-5 py-3 text-base font-semibold text-on-accent-night hover:bg-accent-hover-night focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent-night'
             : 'min-h-12 w-full rounded-xl bg-accent px-5 py-3 text-base font-semibold text-on-accent hover:bg-accent-hover focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent'
         }
-        onPress={() => setRevealed(value => !value)}
+        onPress={toggleRevealed}
       >
         {revealed ? '答えを閉じる' : '答えを見る'}
       </Button>

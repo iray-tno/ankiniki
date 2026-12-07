@@ -12,9 +12,11 @@ The intended learning uses also include private audio-assisted practice and
 public exercises embedded in technical articles, with Anki downloads generated
 from the same lesson source. Static browser sessions can come before independent
 collections. The v1/v2 lesson formats, Markdown authoring (`content build`),
-offline validation and stable Anki packages with audio are implemented. Shared
-practice cards (plain text and constrained Markdown) and a standalone Storybook
-are available; playback, the widget and Web publishing are planned.
+offline validation, stable Anki packages, public Web bundle export
+(`content export-web`), shared session state (`packages/learning`), shared
+practice cards, static article widget (`ArticlePracticeWidget`) and standalone
+Storybook are implemented; live audio playback and local Tauri audio sessions
+are planned.
 
 ## Current components
 
@@ -62,6 +64,7 @@ ankiniki bundle cards.json cards.apkg
 ankiniki content build docs/examples/content/markdown-practice/lesson.md docs/examples/content/markdown-practice/content.json --public --force
 ankiniki content validate docs/examples/content/basic-practice/content.json --public
 ankiniki content export docs/examples/content/basic-practice/content.json practice.apkg --modified-at 2026-10-14T12:00:00Z --public
+ankiniki content export-web docs/examples/content/markdown-practice/content.json web-bundle --modified-at 2026-10-15T12:00:00Z
 ankiniki study "Programming" --due
 ankiniki sync
 ```
@@ -111,6 +114,7 @@ is separate: `mise exec -- npm run build:app -w apps/desktop`.
 - [Lesson format and offline validation](docs/reference/content-package.md)
 - [Shared practice cards and Storybook](packages/learning-ui/README.md)
 - [Lesson APKG export and update rules](docs/reference/content-apkg.md)
+- [Public Web bundle and article practice widget](docs/reference/web-widget.md)
 - [Current roadmap](todos.md)
 
 The original [strategy](strategy.md) is historical context, not a description of

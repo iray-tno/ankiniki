@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Ankiniki 静的記事ウィジェットの例</title>
+  </head>
+  <body>
+    <main>
+      <article>
+        <h1>二分探索の境界と実装チェック</h1>
+        <p>
+          記事本文と Anki デッキのダウンロードリンクは JavaScript
+          が無効でもそのまま読めます。
+        </p>
+
+        <section aria-label="練習 1">
+          <div
+            data-ankiniki-widget
+            data-bundle-url="./lessons/markdown-practice/lesson.json"
+            data-apkg-base-url="./lessons/markdown-practice/"
+          >
+            <noscript>
+              <p>
+                ブラウザ内の対話練習には JavaScript が必要です。Anki
+                で学習する場合は同じ版のデッキをダウンロードできます：
+                <a
+                  href="./lessons/markdown-practice/ankiniki.example.markdown-practice.apkg"
+                  download
+                >
+                  ankiniki.example.markdown-practice.apkg
+                </a>
+              </p>
+            </noscript>
+          </div>
+        </section>
+
+        <section aria-label="練習 2">
+          <div
+            data-ankiniki-widget
+            data-bundle-url="./lessons/basic-practice/lesson.json"
+            data-apkg-base-url="./lessons/basic-practice/"
+          >
+            <noscript>
+              <p>
+                Anki デッキ：
+                <a
+                  href="./lessons/basic-practice/ankiniki.example.basic-practice.apkg"
+                  download
+                >
+                  ankiniki.example.basic-practice.apkg
+                </a>
+              </p>
+            </noscript>
+          </div>
+        </section>
+      </article>
+    </main>
+  </body>
+</html>

@@ -1,9 +1,11 @@
 # Shared practice cards
 
-Hozo components for validated [content v1 / v2](../../docs/reference/content-package.md),
-plus a standalone Storybook. The package exports `CardBody`, `PracticeCard` and
-their props as TypeScript source for the host's Hozo integration to compile.
-Declaration files are built into `dist/`.
+Hozo components for validated [content v1 / v2](../../docs/reference/content-package.md)
+and [public Web bundles](../../docs/reference/web-widget.md), plus a standalone
+Storybook. The package exports `CardBody`, `PracticeCard`, `SessionControls`,
+`SessionSummary`, `PracticeSession`, `ArticlePracticeWidget` and their props as
+TypeScript source for the host's Hozo integration to compile. Declaration files
+are built into `dist/`.
 
 ## Run from the repository root
 
@@ -79,13 +81,16 @@ integration. Hozo emits its own preflight and compiled stylesheets.
 
 ## Verification and limits
 
-The 18 browser stories check v1 literal text/whitespace, question/answer/explanation,
+The 22 browser stories check v1 literal text/whitespace, question/answer/explanation,
 Enter/Space and focus, item/revision/activity reset, independent cards, host
 source callbacks, a 280px card with long content, actual dark colors, six audio
-presentation states, and v2 Markdown rendering (code blocks, emphasis, lists,
-host link callbacks, escaped HTML/Anki bracket code examples, 280px dark code
-scroll, and explicit v2 plain items). Browser axe checks supplement these checks;
-they do not establish screen-reader or Native device behavior.
+presentation states, v2 Markdown rendering (code blocks, emphasis, lists, host
+link callbacks, escaped HTML/Anki bracket code examples, 280px dark code scroll,
+explicit v2 plain items), and `ArticlePracticeWidget` sessions (full progression,
+self-rating summary, retry missed items, two independent widgets on one page,
+graceful fallback when browser storage is unavailable, matching-revision `.apkg`
+links, and 280px dark layout). Browser axe checks supplement these checks; they
+do not establish screen-reader or Native device behavior.
 
 Local development HMR was verified by changing a text-size class from 18px to
 20px and restoring it, without reload or losing the revealed answer. Hozo emits
@@ -93,7 +98,7 @@ some dynamic-class diagnostics for conditional card/button styles and uses its
 project-wide candidate CSS for those literal classes; browser layout and theme
 checks exercise that path.
 
-This package does not yet implement MDX authoring, a session controller, audio
-playback, persistent progress, Anki template rendering or a Native app. The
-desktop's existing Anki-backed study screen is unchanged. See
+This package does not yet implement audio playback (`AudioPractice`), persistent
+SRS scheduling, Anki template rendering or a Native app. The desktop's existing
+Anki-backed study screen is unchanged. See
 [the implementation stages](../../docs/design/practice-ui-and-authoring.md).

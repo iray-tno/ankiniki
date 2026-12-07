@@ -1,0 +1,24 @@
+{
+  "name": "@ankiniki/learning",
+  "version": "0.1.0",
+  "private": true,
+  "description": "UI-agnostic practice session state and personal history adapters for Ankiniki",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "scripts": {
+    "build": "tsc",
+    "dev": "tsc --watch",
+    "test": "vitest run",
+    "clean": "rm -rf dist"
+  },
+  "dependencies": {
+    "@ankiniki/shared": "*",
+    "zod": "^3.22.2"
+  },
+  "devDependencies": {
+    "@types/node": "^20.5.0",
+    "typescript": "^5.1.6",
+    "vitest": "^4.1.2"
+  },
+  "license": "MIT"
+}
