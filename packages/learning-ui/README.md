@@ -2,10 +2,10 @@
 
 Hozo components for validated [content v1 / v2](../../docs/reference/content-package.md)
 and [public Web bundles](../../docs/reference/web-widget.md), plus a standalone
-Storybook. The package exports `CardBody`, `PracticeCard`, `SessionControls`,
-`SessionSummary`, `PracticeSession`, `ArticlePracticeWidget` and their props as
-TypeScript source for the host's Hozo integration to compile. Declaration files
-are built into `dist/`.
+Storybook. The package exports `CardBody`, `PracticeCard`, `AudioPractice`,
+`useHozoAudioAdapter`, `SessionControls`, `SessionSummary`, `PracticeSession`,
+`ArticlePracticeWidget` and their props as TypeScript source for the host's
+Hozo integration to compile. Declaration files are built into `dist/`.
 
 ## Run from the repository root
 
@@ -16,8 +16,10 @@ mise exec -- npm run storybook
 
 Open http://127.0.0.1:6006. Use the theme toolbar to switch light/dark appearance.
 The stories import the public package entry and the repository's original lesson
-fixture. They work without Anki, Express or Tauri. `Audio*` stories show host-owned
-status examples; they do not play audio, run timers or record answers.
+fixture. They work without Anki, Express or Tauri. `PracticeCard` `Audio*`
+stories show static host-slot presentation examples; `AudioPractice` stories
+separate real Chromium `@hozo/media/audio` playback (`cue.wav`) from
+deterministic mocked-adapter checks.
 
 ```sh
 mise exec -- npm run build:storybook
@@ -81,16 +83,35 @@ integration. Hozo emits its own preflight and compiled stylesheets.
 
 ## Verification and limits
 
-The 22 browser stories check v1 literal text/whitespace, question/answer/explanation,
-Enter/Space and focus, item/revision/activity reset, independent cards, host
-source callbacks, a 280px card with long content, actual dark colors, six audio
-presentation states, v2 Markdown rendering (code blocks, emphasis, lists, host
-link callbacks, escaped HTML/Anki bracket code examples, 280px dark code scroll,
-explicit v2 plain items), and `ArticlePracticeWidget` sessions (full progression,
-self-rating summary, retry missed items, two independent widgets on one page,
-graceful fallback when browser storage is unavailable, matching-revision `.apkg`
-links, and 280px dark layout). Browser axe checks supplement these checks; they
-do not establish screen-reader or Native device behavior.
+The 30 browser stories check:
+
+- `PracticeCard` (18 stories): v1 literal text/whitespace, question/answer/explanation,
+  Enter/Space and focus, item/revision/activity reset, independent cards, host
+  source callbacks, a 280px card with long content, actual dark colors, six static
+  audio presentation states, and v2 Markdown rendering (code blocks, emphasis,
+  lists, host link callbacks, escaped HTML/Anki bracket code examples, 280px dark
+  code scroll, explicit v2 plain items).
+- `ArticlePracticeWidget` (4 stories): full progression, self-rating summary,
+  retry missed items, two independent widgets on one page, graceful fallback when
+  browser storage is unavailable, matching-revision `.apkg` links, and 280px dark
+  layout.
+- `AudioPractice` (8 stories):
+  - **Real browser playback (2 stories)** using `@hozo/media/audio` 0.7.0 and the
+    checked-in `cue.wav` fixture: actual `<audio>` playback at `1.5x`, observed
+    completion into response wait and answer reveal, stop-during-replay, and real
+    corrupted-source load failure followed by retry recovery. Note that
+    `vitest.config.ts` passes `--autoplay-policy=no-user-gesture-required` for
+    Chromium because `storybook/test` dispatches synthetic clicks
+    (`isTrusted: false`).
+  - **Mocked audio adapter (6 stories)**: full lifecycle with optional model
+    audio and item switching (including keyboard/focus), autoplay-denial recovery,
+    OS interruption and stale-event rejection, stop-during-wait and audio-first
+    prompt hiding, missing-asset / unsupported-format pre-flight errors, and
+    280px dark layout.
+
+Browser axe checks supplement these checks; they do not establish screen-reader
+behavior, physical-speaker output, Tauri local file loading, or React Native
+`expo-audio` / OS audio-session behavior.
 
 Local development HMR was verified by changing a text-size class from 18px to
 20px and restoring it, without reload or losing the revealed answer. Hozo emits
@@ -98,7 +119,11 @@ some dynamic-class diagnostics for conditional card/button styles and uses its
 project-wide candidate CSS for those literal classes; browser layout and theme
 checks exercise that path.
 
-This package does not yet implement audio playback (`AudioPractice`), persistent
-SRS scheduling, Anki template rendering or a Native app. The desktop's existing
-Anki-backed study screen is unchanged. See
+This package uses `@hozo/media@0.7.0` (`@hozo/media/audio`) for its default Web
+and Tauri playback adapter without pulling `react-native` or `expo-audio` into
+Web builds. React Native hosts still require Expo modules + `expo-audio` plus
+host-owned audio-session, silent-switch, and interruption policies verified on
+real devices. This package does not yet implement Tauri local lesson loading,
+persistent SRS scheduling, Anki template rendering, or a Native app. The
+desktop's existing Anki-backed study screen is unchanged. See
 [the implementation stages](../../docs/design/practice-ui-and-authoring.md).

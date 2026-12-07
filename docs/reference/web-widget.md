@@ -33,10 +33,10 @@ mise exec -- node apps/cli/dist/index.js content export-web \
 
 ## 共有セッション層とウィジェット
 
-- **状態管理（`@ankiniki/learning`）**: UI やブラウザに依存しない純粋なセッション状態機械（[session.ts](../../packages/learning/src/session.ts)）と、教材とは別にローカル履歴を保存するアダプタ（[storage.ts](../../packages/learning/src/storage.ts)）を提供します。
+- **状態管理（`@ankiniki/learning`）**: UI やブラウザに依存しない純粋なセッション状態機械（[session.ts](../../packages/learning/src/session.ts)）、音声練習コントローラおよびプラガブル `AudioPlaybackAdapter` 契約（[audio-practice.ts](../../packages/learning/src/audio-practice.ts)）、教材とは別にローカル履歴を保存するアダプタ（[storage.ts](../../packages/learning/src/storage.ts)）を提供します。
   - 自己評価は「思い出せた / あいまい / もう一度」の 3 段階とし、客観的な正答率や SRS スケジュールとしては表示しません。
   - ブラウザ保存は `ankiniki:practice:v1:<profileId>:<packageId>` キーで origin 単位の `localStorage` を使い、保存が拒否・失敗してもセッション自体は止まらず未保存である旨を明示します。
-- **共有 UI（`@ankiniki/learning-ui`）**: `SessionControls`・`SessionSummary`・`PracticeSession`・`ArticlePracticeWidget` を `@hozo/core` プリミティブのみで実装しています。同じページに複数配置しても状態は独立します。
+- **共有 UI（`@ankiniki/learning-ui`）**: `SessionControls`・`SessionSummary`・`PracticeSession`・`AudioPractice`（既定は `@hozo/media/audio` 0.7.0 薄型アダプタ）・`ArticlePracticeWidget` を Hozo プリミティブのみで実装しています。同じページに複数配置しても状態は独立します。`ArticlePracticeWidget` に `assetBaseUrl`（または `resolveAudioAsset`）を渡すと、`audio-response` 項目で実音声再生・応答待ち・再生速度・音声先行モードが有効になります。
 
 ```tsx
 import { WebContentBundleSchema } from '@ankiniki/shared';
@@ -56,6 +56,7 @@ MDX と静的 HTML（JavaScript 無効時にも記事本文と `.apkg` ダウン
 
 ## 現在の制約
 
-- 音声の実再生・応答待ちタイマー（`AudioPractice`）は未実装です（後続 #124）。
+- Tauri でのローカル非公開教材読み込みとオフライン音声練習モードは未実装です（後続 #125）。
+- React Native 実機での `expo-audio` 再生、OS オーディオセッション・マナーモード・割り込み復帰は別途実機検証が必要です。
 - 履歴の外部サイト・Anki・別端末への自動同期は行いません。
 - MDX は信頼するサイトリポジトリのビルド時に処理する前提であり、Ankiniki 本体が任意のユーザー提供 MDX を実行する経路は持ちません。

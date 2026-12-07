@@ -21,7 +21,8 @@
   "dependencies": {
     "@ankiniki/learning": "*",
     "@ankiniki/shared": "*",
-    "@hozo/core": "0.7.0"
+    "@hozo/core": "0.7.0",
+    "@hozo/media": "0.7.0"
   },
   "peerDependencies": {
     "react": "^19.0.0",

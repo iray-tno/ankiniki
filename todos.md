@@ -14,10 +14,13 @@ Updated 2026-10-15. This file separates existing features from planned milestone
 - Standalone lesson APKG export and public Web bundle export (`content export-web`)
   from v1 and v2 manifests with stable identities, matching revisions, model and
   audio; release timestamps govern Anki's standard update rules.
-- UI-agnostic practice session state and browser/local history adapters
-  (`packages/learning`), plus Hozo 0.7.0 shared practice cards, session UI,
-  static article widget (`packages/learning-ui`), standalone Storybook and
-  Chromium interaction/axe checks. Audio stories show presentation states only.
+- UI-agnostic practice session state, audio practice lifecycle controller with
+  pluggable `AudioPlaybackAdapter` contract, and browser/local history adapters
+  (`packages/learning`), plus Hozo 0.7.0 (`@hozo/core`, `@hozo/media/audio`)
+  shared practice cards, interactive `AudioPractice`, session UI, static
+  article widget (`packages/learning-ui`), standalone Storybook and 30 Chromium
+  interaction/axe checks (including real browser `cue.wav` playback and
+  deterministic mocked-adapter failure/interruption tests).
 - Express API and an optional Python processing/generation service.
 - VS Code extension for selection/code creation and file generation.
 - Tauri desktop with settings, menus and React screens backed by Express.
@@ -41,9 +44,9 @@ Before the full migration, deliver a small content session using the
 [content and learning design](docs/design/content-and-learning.md):
 
 The [UI and authoring stages](docs/design/practice-ui-and-authoring.md) cover
-shared practice cards, Markdown authoring, static sessions and MDX article
-embedding (implemented), followed by audio playback and Tauri/Native integration
-(planned).
+shared practice cards, Markdown authoring, static sessions, MDX article
+embedding, and browser `AudioPractice` UI/adapter (implemented), followed by
+Tauri local lesson loading and Native device validation (planned).
 
 - [x] Specify stable package/item/activity identities and revisioned content.
 - [x] Validate self-authored question and audio fixtures with resolved media.
@@ -62,7 +65,11 @@ embedding (implemented), followed by audio playback and Tauri/Native integration
       models and media. GUI playback and mobile import remain device checks.
 - [x] Build a short static article widget with no account or application server.
 - [x] Embed the same lesson and matching-revision APKG link in MDX articles.
-- [ ] Add a local Tauri audio session: playback, response wait, repeat and self-rating.
+- [x] Build shared `AudioPractice` UI and pluggable playback adapter
+      (`@hozo/media/audio` 0.7.0 on Web) with wait timer, speed/wait controls,
+      audio-first mode, cancellation guards, and real/mocked browser tests.
+- [ ] Add a local Tauri audio session: load local private lessons and run
+      offline playback, response wait, repeat and self-rating without Express.
 
 These sessions do not require full review-history restoration or an independent
 scheduler. The shared-core migration can use their fixtures and screen contracts:

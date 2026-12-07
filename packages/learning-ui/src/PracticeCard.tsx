@@ -17,6 +17,10 @@ export interface PracticeCardProps {
   onRevealedChange?: (revealed: boolean) => void;
   /** A host-owned audio/status presentation. This card does not play media. */
   audio?: ReactNode;
+  /** Hides prompt text until the answer is revealed (used for audio-first mode). */
+  hidePrompt?: boolean;
+  /** Message displayed while prompt text is hidden in audio-first mode. */
+  hiddenPromptMessage?: string;
   /** The host owns navigation; no source URL is fetched by this component. */
   onOpenSource?: (url: string) => void;
 }
@@ -39,6 +43,8 @@ function PracticeCardContent({
   revealed: controlledRevealed,
   onRevealedChange,
   audio,
+  hidePrompt = false,
+  hiddenPromptMessage = '音声先行モードです。問題音声を聞いて声に出して応答してください。',
   onOpenSource,
 }: PracticeCardProps) {
   const [uncontrolledRevealed, setUncontrolledRevealed] = useState(false);
@@ -96,11 +102,23 @@ function PracticeCardContent({
         >
           問題
         </Heading>
-        <CardBody
-          text={item.prompt}
-          appearance={appearance}
-          onOpenLink={onOpenSource}
-        />
+        {hidePrompt && !revealed ? (
+          <Text
+            className={
+              dark
+                ? 'rounded-xl border border-dashed border-line-night bg-inset-night p-4 text-sm text-muted-night'
+                : 'rounded-xl border border-dashed border-line bg-inset p-4 text-sm text-muted'
+            }
+          >
+            {hiddenPromptMessage}
+          </Text>
+        ) : (
+          <CardBody
+            text={item.prompt}
+            appearance={appearance}
+            onOpenLink={onOpenSource}
+          />
+        )}
         {audio}
       </View>
       <Button

@@ -13,7 +13,15 @@ export default defineConfig({
     name: 'learning-ui',
     browser: {
       enabled: true,
-      provider: playwright({ launchOptions: { channel: 'chromium' } }),
+      provider: playwright({
+        launchOptions: {
+          channel: 'chromium',
+          // storybook/test dispatches synthetic clicks (isTrusted=false), so
+          // allow media playback in automated story runs while keeping
+          // autoplay-rejection UI covered by dedicated stories/unit tests.
+          args: ['--autoplay-policy=no-user-gesture-required'],
+        },
+      }),
       headless: true,
       instances: [{ browser: 'chromium' }],
     },
