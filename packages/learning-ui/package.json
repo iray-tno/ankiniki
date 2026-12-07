@@ -19,6 +19,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@ankiniki/learning": "*",
     "@ankiniki/shared": "*",
     "@hozo/core": "0.7.0"
   },

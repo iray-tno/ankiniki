@@ -1,6 +1,6 @@
 # 教材・音声練習・公開ウィジェットの設計
 
-更新日：2026-10-15。教材manifest v1、CLIによるローカル検証、専用モデル・音声を含むAPKG生成は実装済み。[教材の契約](../reference/content-package.md)と[Anki配布仕様](../reference/content-apkg.md)を参照。アプリの音声セッション、Webウィジェット、Web向け配布パイプラインは未実装。
+更新日：2026-12-07。教材manifest v1/v2、Markdownオーサリング（`content build`）、ローカル検証、専用モデル・音声を含むAPKG生成、公開Webバンドル生成（`content export-web`）、共有セッション層（`packages/learning`）と記事内ウィジェット（`ArticlePracticeWidget`）まで実装済み。[教材の契約](../reference/content-package.md)・[Anki配布仕様](../reference/content-apkg.md)・[Webウィジェット仕様](../reference/web-widget.md)を参照。アプリの音声実再生セッションとNative実機検証は未実装。
 
 ## 二つの用途
 
@@ -92,7 +92,7 @@ Rustは交換の検証・計画、ファイルとassetの処理、将来の独�
 
 まず教材契約・fixtureと小さなTypeScriptのセッション状態を共有し、Hozo画面から使う。Webでも必要な純粋な検証・予定計算をRustへ移すときは、同じ実装のWASM公開を検証する。SQLiteやNative FFIをブラウザまで強制しない。復習ルールをRustとTypeScriptで重複実装する移行にはしない。
 
-追加単位は必要になった順に作る。共有plainカードとStorybookは[packages/learning-ui](../../packages/learning-ui/README.md)に実装した。セッション状態が増えた段階で`packages/learning`へ分ける。教材契約の独立package化や記事向けの配布単位もconsumerの要件に合わせて決める。公開教材repoはこれらの利用者とし、アプリrepoの下に全教材を集める必要はない。`packages/learning`などの後続packageはまだ存在しない。
+追加単位は必要になった順に作る。共有セッション状態・ローカル履歴アダプタは`packages/learning`に、共有カードと記事ウィジェット・Storybookは[packages/learning-ui](../../packages/learning-ui/README.md)に実装した。教材契約の独立package化や記事向けの配布単位もconsumerの要件に合わせて決める。公開教材repoはこれらの利用者とし、アプリrepoの下に全教材を集める必要はない。
 
 ## 次の実装と完了条件
 
@@ -100,7 +100,7 @@ Rustは交換の検証・計画、ファイルとassetの処理、将来の独�
 
 1. **教材契約を小さく確定（完了）**：自作の技術問題3問と合図音付き応答1項目で、identity、revision、asset、出題方法をCLIから検証できる。音声は自作の合図で、模範発音ではない。
 2. **限定したAnki配布・取り込みを検証（完了）**：専用モデル・音声付きAPKGの初回import、再import、教材更新、利用者が編集・復習した後の再importをAnki 26.9.3で確認した。任意モデルの交換アーカイブや全復習履歴の復元は引き続き別の課題。
-3. **短い公開セッション**：同じソースから記事内で動く3問を作り、実装済みのAPKG配布とつなぐ。静的Web用データとAPKGが同じrevisionを示し、private教材や個人履歴を含まないことを確認する。
+3. **短い公開セッション（完了）**：同じソースから`content export-web`で静的Webデータ（`lesson.json`）と同一revisionのAPKG・検証済み公開音声を生成し、`packages/learning`と`ArticlePracticeWidget`で複数ウィジェット独立性・保存失敗時の継続動作・MDX/HTML組み込み例を確認した。
 4. **個人用の音声練習**：ローカルのprivate教材をTauriで読み、再生・待機・自己評価・停止・再開を確認する。公開buildに混ざらないことも検証する。
 5. **共有画面をモバイルで検証**：最小の音声練習をReact Native実機で動かす。Hozoと音声adapterの実装可否を確認してから画面全体を共有する。
 6. **独自の継続学習へ**：予定計算、永続的な復習履歴、backupと端末移動を[アーキテクチャの後続段階](local-first-architecture.md)へ接続する。

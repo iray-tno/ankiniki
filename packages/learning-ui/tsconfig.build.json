@@ -6,7 +6,10 @@
     "noEmit": false,
     "emitDeclarationOnly": true,
     "noEmitOnError": true,
-    "paths": { "@ankiniki/shared": ["./packages/shared/dist"] }
+    "paths": {
+      "@ankiniki/shared": ["./packages/shared/dist"],
+      "@ankiniki/learning": ["./packages/learning/dist"]
+    }
   },
   "include": ["src"]
 }

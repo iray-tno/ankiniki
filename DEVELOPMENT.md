@@ -17,7 +17,8 @@ formats if an ancestor file is needed. See the
 
 ```text
 packages/shared/         Types, parsers and AnkiConnect client
-packages/learning-ui/    Shared Hozo practice cards and Storybook
+packages/learning/       UI-agnostic practice session state and history storage
+packages/learning-ui/    Shared Hozo practice cards, article widget and Storybook
 packages/backend/        Express API and import integrations
 apps/cli/                Commander CLI; bundles into dist/index.js
 apps/desktop/            React/Hozo frontend and Tauri Rust host

@@ -1,0 +1,35 @@
+import { WebContentBundleSchema } from '@ankiniki/shared';
+import { ArticlePracticeWidget } from '@ankiniki/learning-ui';
+import binarySearchBundleRaw from './generated/binary-search/lesson.json';
+import basicsBundleRaw from './generated/basics/lesson.json';
+
+export const binarySearchBundle = WebContentBundleSchema.parse(
+  binarySearchBundleRaw
+);
+export const basicsBundle = WebContentBundleSchema.parse(basicsBundleRaw);
+
+# 二分探索の境界と実装チェック
+
+二分探索で中央値を求めるとき、`left + Math.floor((right - left) / 2)` を選ぶことで
+固定幅整数での加算オーバーフローを避けられます。
+
+記事を読み終えたら、そのまま下の練習で振り返ることができます（アカウントやサーバーは不要です）。
+Anki で継続復習したい場合は、同じ教材版（revision {binarySearchBundle.revision}）の
+[Anki デッキをダウンロード](/lessons/binary-search/ankiniki.example.markdown-practice.apkg)
+してください。
+
+<ArticlePracticeWidget
+  bundle={binarySearchBundle}
+  apkgBaseUrl='/lessons/binary-search/'
+  activityKinds={['recall']}
+/>
+
+## 基本事項の確認
+
+同じ記事内に別の教材ウィジェットを置いても、進行・答えの開閉・ローカル保存は独立して動作します。
+
+<ArticlePracticeWidget
+  bundle={basicsBundle}
+  apkgBaseUrl='/lessons/basics/'
+  activityKinds={['recall']}
+/>
