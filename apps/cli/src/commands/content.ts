@@ -8,8 +8,9 @@ import {
   type ContentValidationOptions,
 } from '../content-files';
 import { exportContentApkg, type ContentExportOptions } from '../content-apkg';
+import { exportContentWeb, type ContentWebExportOptions } from '../content-web';
 
-export { buildContentFromMarkdown, validateContentFile };
+export { buildContentFromMarkdown, exportContentWeb, validateContentFile };
 
 function fail(error: unknown, json?: boolean) {
   const message = error instanceof Error ? error.message : String(error);
@@ -111,6 +112,45 @@ export function createContentCommand(): Command {
             options.json
               ? JSON.stringify(summary, null, 2)
               : `Exported ${summary.noteCount} notes and ${summary.mediaCount} audio files to ${summary.outputPath}`
+          );
+        } catch (error) {
+          fail(error, options.json);
+        }
+      }
+    );
+  command
+    .command('export-web')
+    .description(
+      'Generate public static Web bundle data, matching-revision .apkg and verified audio assets'
+    )
+    .argument('<file>', 'Path to an approved public content.json manifest')
+    .argument(
+      '<outputDir>',
+      'Target directory for lesson.json, .apkg and assets'
+    )
+    .requiredOption(
+      '--modified-at <utc>',
+      'Stable release modification time, YYYY-MM-DDTHH:mm:ssZ'
+    )
+    .option('--deck <name>', 'Deck name for the bundled .apkg')
+    .option(
+      '--apkg-name <filename>',
+      'APKG filename inside outputDir (default: <packageId>.apkg)'
+    )
+    .option('--force', 'Replace existing generated files inside outputDir')
+    .option('--json', 'Write a JSON summary; failures are JSON on stderr')
+    .action(
+      async (
+        filePath: string,
+        outputDir: string,
+        options: ContentWebExportOptions
+      ) => {
+        try {
+          const summary = await exportContentWeb(filePath, outputDir, options);
+          console.log(
+            options.json
+              ? JSON.stringify(summary, null, 2)
+              : `Exported public Web bundle (${summary.packageId} rev ${summary.revision}, ${summary.apkgPath}, ${summary.assetCount} audio assets) to ${summary.outputDir}`
           );
         } catch (error) {
           fail(error, options.json);
