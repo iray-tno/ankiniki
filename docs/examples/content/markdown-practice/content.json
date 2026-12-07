@@ -1,0 +1,89 @@
+{
+  "format": "ankiniki-content",
+  "formatVersion": 2,
+  "packageId": "ankiniki.example.markdown-practice",
+  "revision": 1,
+  "title": "Markdown教材とコード・音声応答の例",
+  "visibility": "public",
+  "license": "MIT",
+  "items": [
+    {
+      "itemId": "binary-search-midpoint",
+      "prompt": {
+        "format": "markdown",
+        "text": "二分探索で中央インデックス `mid` を求めるとき、`Math.floor((left + right) / 2)` ではなく次の式を使う理由は何ですか？\n\n```ts\nexport function midpoint(left: number, right: number): number {\n  return left + Math.floor((right - left) / 2);\n}\n```"
+      },
+      "answer": {
+        "format": "markdown",
+        "text": "**`left + right` のオーバーフローや精度劣化を避ける**ためです。\n\n- 固定幅整数を使う言語（C++ / Rust / Java など）では `left + right` が上限を超え得る\n- `right - left` を先に求めれば、計算途中の値も `[left, right]` の範囲に収まる"
+      },
+      "explanation": {
+        "format": "markdown",
+        "text": "*境界値テスト*では `left` と `right` が両方とも大きいケースを確認すると安全です。解説の参照例：[Binary search notes](https://example.org/ankiniki/binary-search)。"
+      },
+      "sourceUrl": "https://example.org/ankiniki/binary-search",
+      "activities": [
+        {
+          "activityId": "recall",
+          "kind": "recall"
+        }
+      ]
+    },
+    {
+      "itemId": "html-escaping-code",
+      "prompt": {
+        "format": "markdown",
+        "text": "次の HTML と JavaScript の断片をそのまま**文字列として安全に表示**したい場合、実行やタグ解釈を防ぐために何が必要ですか？\n\n```html\n<div data-note=\"[sound:example.wav]\">\n  <script>\n    console.log('literal example');\n  </script>\n</div>\n```"
+      },
+      "answer": {
+        "format": "markdown",
+        "text": "1. `<`・`>`・`&`・引用符などの特殊文字をエスケープしてテキストノードとして扱う\n2. Anki 向け出力では `[sound:...]` などの角括弧ディレクティブも併せてエスケープする"
+      },
+      "explanation": {
+        "format": "markdown",
+        "text": "教材の Markdown では生 HTML を許可せず、HTML やコードの例は必ずインラインコード（`<script>`）またはフェンスコードブロック内に記述します。"
+      },
+      "activities": [
+        {
+          "activityId": "recall",
+          "kind": "recall"
+        }
+      ]
+    },
+    {
+      "itemId": "english-greeting",
+      "prompt": {
+        "format": "plain",
+        "text": "合図のあとに、英語で朝の挨拶を声に出してください（**plain text** の例）。"
+      },
+      "answer": {
+        "format": "plain",
+        "text": "Good morning."
+      },
+      "explanation": {
+        "format": "plain",
+        "text": "この音声は短い合図音です。発音の模範音声ではありません。"
+      },
+      "activities": [
+        {
+          "activityId": "spoken-response",
+          "kind": "audio-response",
+          "promptAudioId": "practice-cue",
+          "responseSeconds": 3
+        }
+      ]
+    }
+  ],
+  "assets": [
+    {
+      "assetId": "practice-cue",
+      "kind": "audio",
+      "path": "audio/cue.wav",
+      "mediaType": "audio/wav",
+      "byteLength": 16044,
+      "sha256": "8fa1e39eaac38c3a6aa94bc2953c50f4e258a373fae084d36a99740c731f4abc",
+      "visibility": "public",
+      "license": "MIT"
+    }
+  ]
+}

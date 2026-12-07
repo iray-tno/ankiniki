@@ -2,9 +2,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
 import {
-  ContentPackageSchema,
+  AnyContentPackageSchema,
   assertPublicContent,
-  type ContentPackage,
+  type AnyContentPackage,
 } from '@ankiniki/shared';
 
 export interface ContentValidationOptions {
@@ -12,24 +12,58 @@ export interface ContentValidationOptions {
   json?: boolean;
 }
 
-type Asset = ContentPackage['assets'][number];
+type Asset = AnyContentPackage['assets'][number];
 
-function resolveAsset(root: string, asset: Asset): string {
-  const assetPath = fs.realpathSync(path.join(root, ...asset.path.split('/')));
+export interface MeasuredContentAsset {
+  assetPath: string;
+  byteLength: number;
+  sha256: string;
+}
+
+export function resolveContentAssetPath(
+  root: string,
+  assetId: string,
+  relativeAssetPath: string
+): string {
+  const assetPath = fs.realpathSync(
+    path.join(root, ...relativeAssetPath.split('/'))
+  );
   const relative = path.relative(root, assetPath);
   if (
     relative === '..' ||
     relative.startsWith(`..${path.sep}`) ||
     path.isAbsolute(relative)
   ) {
-    throw new Error(
-      `Asset ${asset.assetId} resolves outside the package directory`
-    );
+    throw new Error(`Asset ${assetId} resolves outside the package directory`);
   }
   if (!fs.statSync(assetPath).isFile()) {
-    throw new Error(`Asset ${asset.assetId} must refer to a regular file`);
+    throw new Error(`Asset ${assetId} must refer to a regular file`);
   }
   return assetPath;
+}
+
+export function measureContentAsset(
+  root: string,
+  assetId: string,
+  relativeAssetPath: string
+): MeasuredContentAsset {
+  const assetPath = resolveContentAssetPath(root, assetId, relativeAssetPath);
+  const descriptor = fs.openSync(assetPath, 'r');
+  try {
+    const buffer = Buffer.alloc(64 * 1024);
+    const hash = createHash('sha256');
+    let byteLength = 0;
+    let count: number;
+    while (
+      (count = fs.readSync(descriptor, buffer, 0, buffer.length, null)) > 0
+    ) {
+      hash.update(buffer.subarray(0, count));
+      byteLength += count;
+    }
+    return { assetPath, byteLength, sha256: hash.digest('hex') };
+  } finally {
+    fs.closeSync(descriptor);
+  }
 }
 
 function checkIntegrity(asset: Asset, byteLength: number, sha256: string) {
@@ -46,7 +80,9 @@ function checkIntegrity(asset: Asset, byteLength: number, sha256: string) {
 }
 
 export function readContentAsset(root: string, asset: Asset): Buffer {
-  const bytes = fs.readFileSync(resolveAsset(root, asset));
+  const bytes = fs.readFileSync(
+    resolveContentAssetPath(root, asset.assetId, asset.path)
+  );
   checkIntegrity(
     asset,
     bytes.length,
@@ -62,7 +98,7 @@ export function loadContentFile(
   const manifestPath = fs.realpathSync(path.resolve(filePath));
   const root = path.dirname(manifestPath);
   const input: unknown = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
-  const result = ContentPackageSchema.safeParse(input);
+  const result = AnyContentPackageSchema.safeParse(input);
   if (!result.success) {
     throw new Error(
       `Invalid content package: ${result.error.issues
@@ -76,24 +112,9 @@ export function loadContentFile(
   }
   const assetPaths = new Map<string, string>();
   for (const asset of content.assets) {
-    const assetPath = resolveAsset(root, asset);
-    const descriptor = fs.openSync(assetPath, 'r');
-    try {
-      const buffer = Buffer.alloc(64 * 1024);
-      const hash = createHash('sha256');
-      let byteLength = 0;
-      let count: number;
-      while (
-        (count = fs.readSync(descriptor, buffer, 0, buffer.length, null)) > 0
-      ) {
-        hash.update(buffer.subarray(0, count));
-        byteLength += count;
-      }
-      checkIntegrity(asset, byteLength, hash.digest('hex'));
-    } finally {
-      fs.closeSync(descriptor);
-    }
-    assetPaths.set(asset.assetId, assetPath);
+    const measured = measureContentAsset(root, asset.assetId, asset.path);
+    checkIntegrity(asset, measured.byteLength, measured.sha256);
+    assetPaths.set(asset.assetId, measured.assetPath);
   }
   return { content, manifestPath, root, assetPaths };
 }

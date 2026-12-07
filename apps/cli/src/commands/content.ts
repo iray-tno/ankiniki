@@ -1,11 +1,15 @@
 import { Command } from 'commander';
 import {
+  buildContentFromMarkdown,
+  type ContentBuildOptions,
+} from '../content-build';
+import {
   validateContentFile,
   type ContentValidationOptions,
 } from '../content-files';
 import { exportContentApkg, type ContentExportOptions } from '../content-apkg';
 
-export { validateContentFile };
+export { buildContentFromMarkdown, validateContentFile };
 
 function fail(error: unknown, json?: boolean) {
   const message = error instanceof Error ? error.message : String(error);
@@ -17,8 +21,35 @@ function fail(error: unknown, json?: boolean) {
 
 export function createContentCommand(): Command {
   const command = new Command('content').description(
-    'Validate and export reusable lesson content offline'
+    'Build, validate and export reusable lesson content offline'
   );
+  command
+    .command('build')
+    .description(
+      'Compile a Markdown lesson source and resolve local audio assets into a v2 content manifest'
+    )
+    .argument('<source>', 'Path to a lesson Markdown file')
+    .argument('<output>', 'Output manifest filename ending in .json')
+    .option(
+      '--public',
+      'Require public declarations for the package and every asset'
+    )
+    .option('--force', 'Replace an existing output file')
+    .option('--json', 'Write a JSON summary; failures are JSON on stderr')
+    .action(
+      (sourcePath: string, output: string, options: ContentBuildOptions) => {
+        try {
+          const summary = buildContentFromMarkdown(sourcePath, output, options);
+          console.log(
+            options.json
+              ? JSON.stringify(summary, null, 2)
+              : `Built ${summary.packageId} (revision ${summary.revision}): ${summary.itemCount} items, ${summary.activityCount} activities, ${summary.assetCount} verified audio assets -> ${summary.outputPath}`
+          );
+        } catch (error) {
+          fail(error, options.json);
+        }
+      }
+    );
   command
     .command('validate')
     .description(

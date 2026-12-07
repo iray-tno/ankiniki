@@ -10,18 +10,14 @@ fs.mkdirSync(scratch, { recursive: true });
 const workspace = fs.mkdtempSync(path.join(scratch, 'content-apkg-smoke-'));
 const input = path.join(workspace, 'input');
 const manifest = path.join(input, 'content.json');
+const mdInput = path.join(workspace, 'md-input');
+const mdSource = path.join(mdInput, 'lesson.md');
+const mdManifest = path.join(mdInput, 'content.json');
 const release = ['--modified-at', '2026-10-14T12:00:00Z', '--public', '--json'];
-function run(output, expected) {
+function runCli(args, expected) {
   const result = spawnSync(
     process.execPath,
-    [
-      path.join(repo, 'apps/cli/dist/index.js'),
-      'content',
-      'export',
-      manifest,
-      output,
-      ...release,
-    ],
+    [path.join(repo, 'apps/cli/dist/index.js'), 'content', ...args],
     {
       encoding: 'utf8',
       timeout: 30000,
@@ -38,6 +34,9 @@ function run(output, expected) {
   }
   assert.equal(result.stdout, '');
   assert.equal(JSON.parse(result.stderr).valid, false);
+}
+function run(output, expected) {
+  return runCli(['export', manifest, output, ...release], expected);
 }
 try {
   fs.cpSync(path.join(repo, 'docs/examples/content/basic-practice'), input, {
@@ -59,8 +58,28 @@ try {
   const refused = path.join(workspace, 'refused.apkg');
   run(refused, 1);
   assert.equal(fs.existsSync(refused), false);
+
+  fs.cpSync(
+    path.join(repo, 'docs/examples/content/markdown-practice'),
+    mdInput,
+    { recursive: true }
+  );
+  fs.rmSync(mdManifest, { force: true });
+  const built = runCli(
+    ['build', mdSource, mdManifest, '--public', '--json'],
+    0
+  );
+  assert.equal(built.formatVersion, 2);
+  assert.equal(built.itemCount, 3);
+  assert.equal(built.assetCount, 1);
+  const validated = runCli(['validate', mdManifest, '--public', '--json'], 0);
+  assert.equal(validated.valid, true);
+  const mdApkg = path.join(workspace, 'markdown.apkg');
+  const mdExport = runCli(['export', mdManifest, mdApkg, ...release], 0);
+  assert.equal(mdExport.noteCount, 3);
+  assert.equal(mdExport.mediaCount, 1);
   console.log(
-    'CLI lesson APKG export, reproducibility, overwrite refusal and private publication refusal passed.'
+    'CLI lesson build, validation, APKG export, reproducibility, overwrite refusal and private publication refusal passed.'
   );
 } finally {
   const relative = path.relative(scratch, workspace);
