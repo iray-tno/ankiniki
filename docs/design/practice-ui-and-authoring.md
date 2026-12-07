@@ -1,6 +1,6 @@
 # 共有カード表示・Markdown教材・記事への埋め込み
 
-更新日：2026-12-07。共有カード表示（v1 plain / v2 Markdown）、Markdown教材オーサリング（`content build`）、v2 APKG出力、共有セッション層（`packages/learning`）、公開Webバンドル出力（`content export-web`）、静的記事ウィジェット（`ArticlePracticeWidget`）とMDX埋め込み例まで実装済み。実音声再生セッションとTauri/Native接続は後続。
+更新日：2026-12-07。共有カード表示（v1 plain / v2 Markdown）、Markdown教材オーサリング（`content build`）、v2 APKG出力、共有セッション層・音声練習状態機械（`packages/learning`）、公開Webバンドル出力（`content export-web`）、静的記事ウィジェット（`ArticlePracticeWidget`）、実再生対応の`AudioPractice`（`@hozo/media/audio` 0.7.0薄型アダプタ＋プラガブル`AudioPlaybackAdapter`）とMDX埋め込み例まで実装済み。Tauriローカル教材接続とNative実機検証は後続。
 
 この文書は[教材・学習体験の設計](content-and-learning.md)の次の実装を具体化する。[Anki交換](anki-exchange.md)のデータ保持の契約は変えない。
 
@@ -69,7 +69,7 @@ MDXはJSX、JavaScript式、import/exportを含む（[公式の説明](https://m
 
 WebのStorybookは`@storybook/react-vite` 10.6.2と[`@hozo/storybook`](https://github.com/iray-tno/hozo/blob/v0.7.0/packages/storybook/README.md) 0.7.0を使い、Vite 8でbuild・theme・source変換（および0.3.0導入時のHMR）を確認した。通常のReact/Vite連携でHozoの変換を通すため、React Native for Webを導入していない。
 
-Hozoの基礎部品を利用して、Ankiniki固有の表示と状態を作る。`CardBody`（v1 plainとv2 Markdownサブセット対応）・`PracticeCard`・`SessionControls`・`SessionSummary`・`PracticeSession`・`ArticlePracticeWidget`は実装済み。音声状態はhostが渡す表示例のみで、実再生を伴う`AudioPractice`は未実装。
+Hozoの基礎部品を利用して、Ankiniki固有の表示と状態を作る。`CardBody`（v1 plainとv2 Markdownサブセット対応）・`PracticeCard`・`AudioPractice`（`@hozo/media/audio` 0.7.0薄型アダプタ＋プラガブル`AudioPlaybackAdapter`）・`SessionControls`・`SessionSummary`・`PracticeSession`・`ArticlePracticeWidget`を実装済み。
 
 | 部品                                 | 責務                                      | 最初に確認する状態                                 |
 | ------------------------------------ | ----------------------------------------- | -------------------------------------------------- |
@@ -88,7 +88,7 @@ Ankiの学習画面には別の入力・表示adapterが必要。実際のAnki�
 
 通常の練習は「問題 → 答え・解説 → 自己評価 → 次の項目 → 完了」。音声では「開始 → 問題音声 → 応答待ち → 答え・任意の模範音声 → 自己評価」を基本とし、問題文を先に見せるかは出題側の明示的な設定にする。具体的な設定の追加は教材形式の版と合わせて決める。
 
-音声には[`@hozo/media/audio`](https://github.com/iray-tno/hozo/blob/v0.7.0/packages/media/README.md)を検討する。再生要求の受付と実際の再生状態を区別し、観測した終了から応答待ちへ進む。停止・再試行・項目切替では、古いplayerのイベントやtimerが新しい項目を進めないようにする。自動再生が拒否されたら再開操作を示し、読込失敗やOS中断を完了・回答として記録しない。
+音声には[`@hozo/media/audio`](https://github.com/iray-tno/hozo/blob/v0.7.0/packages/media/README.md)（0.7.0）を評価・採用し、Web/Tauriの既定エンジンとして薄いアダプタ（`useHozoAudioAdapter`）経由で`AudioPractice`へ接続した。Hozo 0.7.0の`Audio`（`controls={false}`、`playbackRate` 0.25–2、`preservesPitch`、観測ベースの`onPlay`/`onEnded`/`onError`）を活かしつつ、Ankiniki側（`packages/learning`の`AudioPracticeController`と`AudioPlaybackAdapter`契約）で応答待ちタイマー、単調増加`runId`による古いイベント・タイマー遮断、`DOMException`の`NotAllowedError`自動再生拒否分類、画面バックグラウンド移行・外部一時停止による中断処理、音声先行モード（セッション設定としての`audioFirst`と項目単位の問題文表示切替）を担当する。再生要求の受付だけで応答待ちや回答済みに進めない契約と、失敗・中断を完了として記録しない契約を維持する。教材形式側の活動オプションや再生区間（`clipStartMs`/`clipEndMs`）は現行v1/v2契約を変えず後続で検討する。
 
 Nativeの音声には追加のExpo engineが必要で、asset解決、background、silent switch、中断・復帰などはhostとOSの方針に従う。Webのstoryやbundle成功を、端末での実再生・操作の検証と同一視しない。まず短い独立した音源を対象にし、録音・採点・長い音源の区間再生は後続とする。
 
@@ -109,7 +109,7 @@ Nativeの音声には追加のExpo engineが必要で、asset解決、background
 1. **Hozo（0.3.0導入、現0.7.0）・Storybook・plainカード（完了）**：既存v1教材の`CardBody`と`PracticeCard`、音声の表示例を作り、14件のChromium story検査とaxe検査を追加した。0.3.0導入時に手動でthemeとスタイル変更時のHMRも確認した。再生やNativeの実機動作を確認したという意味ではない。今後も再現したHozoの不具合だけを上流Issueへ報告する。
 2. **Markdown authoringと表示・APKG（完了）**：明示IDの`lesson.md`構文、形式付き文字列の`formatVersion: 2`契約、行番号診断付きサブセットパーサを確定し、`ankiniki content build`・`CardBody`（Hozoプリミティブ描画）・`content export`（同一モデル/GUID維持）を実装した。既存v1 plainとの互換もテストで確認済み。
 3. **静的セッションとMDX埋め込み（完了）**：`packages/learning`、`content export-web`、`SessionControls` / `SessionSummary` / `PracticeSession` / `ArticlePracticeWidget`、MDX/HTMLサンプルを実装し、複数ウィジェット独立性・保存拒否耐性・同revision APKGリンクをChromium/axeテストで確認した。
-4. **音声セッションとTauri接続**：実playerと出題状態を結び、ローカル教材の読込、再生・待機・停止・繰り返し・保存失敗の回復を確認する。
+4. **音声セッションとTauri接続（進行中）**：UI非依存の音声練習コントローラ・プラガブル`AudioPlaybackAdapter`、`AudioPractice`コンポーネント、`@hozo/media/audio` 0.7.0アダプタ、実ブラウザ再生およびモックによるStorybook Chromium/axeテスト（計30件）まで実装済み。次はTauriでのローカル教材読み込みとオフライン音声練習接続（#125）へ進む。
 5. **Nativeの最小画面**：同じ表示・教材で、asset解決、音声engine、touch、読み上げ、中断・復帰を検証して共有できる範囲を確定する。
 
 Markdownのmetadata・区切り構文、本文の内部表現、初期の自己評価の選択肢、保存先の形式は各段階の小さな試作で決める。既存の[交換と独自コレクションの順序](local-first-architecture.md)は維持する。
