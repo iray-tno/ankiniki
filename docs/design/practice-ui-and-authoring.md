@@ -1,6 +1,6 @@
 # 共有カード表示・Markdown教材・記事への埋め込み
 
-更新日：2026-10-15。最初の[共有plainカードとStorybook](../../packages/learning-ui/README.md)は実装済み。Markdown authoring、静的セッション、MDX埋め込みは後続。本文の拡張形式やMarkdownの構文は、後続のfixtureと小さな試作で確定する。
+更新日：2026-12-07。共有カード表示（v1 plain / v2 Markdown）とStorybook、Markdown教材オーサリング（`content build`）およびv2 APKG出力まで実装済み。静的セッション、MDX埋め込み、実音声再生セッションは後続。
 
 この文書は[教材・学習体験の設計](content-and-learning.md)の次の実装を具体化する。[Anki交換](anki-exchange.md)のデータ保持の契約は変えない。
 
@@ -69,7 +69,7 @@ MDXはJSX、JavaScript式、import/exportを含む（[公式の説明](https://m
 
 WebのStorybookは`@storybook/react-vite` 10.6.2と[`@hozo/storybook`](https://github.com/iray-tno/hozo/blob/v0.7.0/packages/storybook/README.md) 0.7.0を使い、Vite 8でbuild・theme・source変換（および0.3.0導入時のHMR）を確認した。通常のReact/Vite連携でHozoの変換を通すため、React Native for Webを導入していない。
 
-Hozoの基礎部品を利用して、Ankiniki固有の表示と状態を作る。`CardBody`と`PracticeCard`は実装済み。音声状態はhostが渡す表示例のみで、`AudioPractice`、セッション部品、本文のMarkdown表示は未実装。
+Hozoの基礎部品を利用して、Ankiniki固有の表示と状態を作る。`CardBody`（v1 plainとv2 Markdownサブセット対応）と`PracticeCard`は実装済み。音声状態はhostが渡す表示例のみで、`AudioPractice`、セッション部品は未実装。
 
 | 部品                                 | 責務                                      | 最初に確認する状態                                 |
 | ------------------------------------ | ----------------------------------------- | -------------------------------------------------- |
@@ -107,7 +107,7 @@ Nativeの音声には追加のExpo engineが必要で、asset解決、background
 ## 実装の分け方
 
 1. **Hozo（0.3.0導入、現0.7.0）・Storybook・plainカード（完了）**：既存v1教材の`CardBody`と`PracticeCard`、音声の表示例を作り、14件のChromium story検査とaxe検査を追加した。0.3.0導入時に手動でthemeとスタイル変更時のHMRも確認した。再生やNativeの実機動作を確認したという意味ではない。今後も再現したHozoの不具合だけを上流Issueへ報告する。
-2. **Markdown authoringと表示・APKG**：構文、本文形式の版、診断をfixtureで確定し、一つのMarkdown教材をカード表示とAPKGへ変換する。既存v1との互換性を検査する。
+2. **Markdown authoringと表示・APKG（完了）**：明示IDの`lesson.md`構文、形式付き文字列の`formatVersion: 2`契約、行番号診断付きサブセットパーサを確定し、`ankiniki content build`・`CardBody`（Hozoプリミティブ描画）・`content export`（同一モデル/GUID維持）を実装した。既存v1 plainとの互換もテストで確認済み。
 3. **静的セッションとMDX埋め込み**：短い練習と同じrevisionのAPKGリンクを、アカウント・アプリserver・Ankiなしで利用できるようにする。
 4. **音声セッションとTauri接続**：実playerと出題状態を結び、ローカル教材の読込、再生・待機・停止・繰り返し・保存失敗の回復を確認する。
 5. **Nativeの最小画面**：同じ表示・教材で、asset解決、音声engine、touch、読み上げ、中断・復帰を検証して共有できる範囲を確定する。

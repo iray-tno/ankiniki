@@ -1,6 +1,6 @@
 # Shared practice cards
 
-Hozo components for validated [content v1](../../docs/reference/content-package.md),
+Hozo components for validated [content v1 / v2](../../docs/reference/content-package.md),
 plus a standalone Storybook. The package exports `CardBody`, `PracticeCard` and
 their props as TypeScript source for the host's Hozo integration to compile.
 Declaration files are built into `dist/`.
@@ -49,16 +49,21 @@ import { PracticeCard } from '@ankiniki/learning-ui';
 ```
 
 The host validates the lesson and selects an activity that belongs to the item.
-The card displays literal prompt/answer/explanation, provenance and optional
-license/source information. HTML and Markdown syntax remain text; whitespace is
-preserved and long words wrap. It owns answer visibility, which resets when
-package, revision, item or activity changes. Multiple cards keep independent
-state. The button retains focus while toggling with mouse, Enter or Space.
+The card supports both v1 plain-text items and v2 explicit `plain` / `markdown`
+items, provenance, and optional license/source information. For `plain` text,
+HTML and Markdown syntax remain literal, whitespace is preserved, and long words
+wrap. For v2 `markdown`, `CardBody` renders the constrained subset (paragraphs,
+line breaks, strong, emphasis, ordered/unordered lists, `http(s)` links, inline
+code, and fenced code blocks) using Hozo primitives without raw HTML execution.
+The card owns answer visibility, which resets when package, revision, item or
+activity changes. Multiple cards keep independent state. The button retains
+focus while toggling with mouse, Enter or Space.
 
 `appearance` selects light/dark colors; the host owns its theme preference.
 `audio` accepts a host-owned React node for playback/status UI. `onOpenSource`
-receives the source URL without opening or fetching it inside the component.
-Without the callback, the source is displayed as text.
+receives the source URL and Markdown link URLs without opening or fetching them
+inside the component. Without the callback, `sourceUrl` is displayed as text and
+Markdown links render as external `Link` primitives.
 
 A consumer must run Hozo over the exported source. Configure `@hozo/vite` (before
 React), `@hozo/storybook`, or the corresponding host integration. Until this
@@ -74,11 +79,13 @@ integration. Hozo emits its own preflight and compiled stylesheets.
 
 ## Verification and limits
 
-The 14 browser stories check literal text/whitespace, question/answer/explanation,
+The 18 browser stories check v1 literal text/whitespace, question/answer/explanation,
 Enter/Space and focus, item/revision/activity reset, independent cards, host
-source callbacks, a 280px card with long content, actual dark colors and six
-audio presentation states. Browser axe checks supplement these checks; they do
-not establish screen-reader or Native device behavior.
+source callbacks, a 280px card with long content, actual dark colors, six audio
+presentation states, and v2 Markdown rendering (code blocks, emphasis, lists,
+host link callbacks, escaped HTML/Anki bracket code examples, 280px dark code
+scroll, and explicit v2 plain items). Browser axe checks supplement these checks;
+they do not establish screen-reader or Native device behavior.
 
 Local development HMR was verified by changing a text-size class from 18px to
 20px and restoring it, without reload or losing the revealed answer. Hozo emits
@@ -86,7 +93,7 @@ some dynamic-class diagnostics for conditional card/button styles and uses its
 project-wide candidate CSS for those literal classes; browser layout and theme
 checks exercise that path.
 
-This package does not yet implement Markdown rendering, MDX authoring, a session
-controller, audio playback, persistent progress, Anki template rendering or a
-Native app. The desktop's existing Anki-backed study screen is unchanged. See
+This package does not yet implement MDX authoring, a session controller, audio
+playback, persistent progress, Anki template rendering or a Native app. The
+desktop's existing Anki-backed study screen is unchanged. See
 [the implementation stages](../../docs/design/practice-ui-and-authoring.md).

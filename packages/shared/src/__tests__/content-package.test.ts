@@ -1,11 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import {
+  AnyContentPackageSchema,
   ContentPackageSchema,
+  ContentPackageV1Schema,
+  ContentPackageV2Schema,
   assertPublicContent,
   contentActivityKey,
   isPortableContentPath,
+  normalizeContentText,
   type ContentPackage,
+  type ContentPackageV2,
 } from '../content-package';
 
 const original: ContentPackage = JSON.parse(
@@ -159,6 +164,69 @@ describe('lesson content contract', () => {
     const asset = { ...another.assets[0], recordings: ['personal.wav'] };
     expect(
       ContentPackageSchema.safeParse({ ...another, assets: [asset] }).success
+    ).toBe(false);
+  });
+});
+
+describe('lesson content v2 contract', () => {
+  const v2Fixture = (): ContentPackageV2 => ({
+    format: 'ankiniki-content',
+    formatVersion: 2,
+    packageId: 'ankiniki.example.markdown-practice',
+    revision: 1,
+    title: 'Markdown fixture',
+    visibility: 'public',
+    license: 'MIT',
+    items: [
+      {
+        itemId: 'md-item',
+        prompt: {
+          format: 'markdown',
+          text: 'Check **bold** and `code` and [link](https://example.org).',
+        },
+        answer: {
+          format: 'markdown',
+          text: '- item 1\n- item 2\n\n```ts\nconst x = 1;\n```',
+        },
+        explanation: {
+          format: 'plain',
+          text: '  **literal** <div>kept</div>  ',
+        },
+        activities: [{ activityId: 'recall', kind: 'recall' }],
+      },
+    ],
+    assets: [],
+  });
+
+  it('accepts valid v2 markdown/plain items while v1 schema rejects v2', () => {
+    const parsed = ContentPackageV2Schema.parse(v2Fixture());
+    expect(AnyContentPackageSchema.parse(parsed).formatVersion).toBe(2);
+    expect(ContentPackageV1Schema.safeParse(parsed).success).toBe(false);
+    expect(normalizeContentText('**v1**')).toEqual({
+      format: 'plain',
+      text: '**v1**',
+    });
+    expect(normalizeContentText(parsed.items[0].prompt)).toEqual(
+      parsed.items[0].prompt
+    );
+  });
+
+  it('rejects invalid Markdown syntax inside v2 markdown fields and unknown versions', () => {
+    const withHtml = v2Fixture();
+    withHtml.items[0].prompt = {
+      format: 'markdown',
+      text: '<script>alert(1)</script>',
+    };
+    expect(ContentPackageV2Schema.safeParse(withHtml).success).toBe(false);
+    expect(
+      AnyContentPackageSchema.safeParse({ ...v2Fixture(), formatVersion: 3 })
+        .success
+    ).toBe(false);
+    expect(
+      ContentPackageV2Schema.safeParse({
+        ...fixture(),
+        formatVersion: 2,
+      }).success
     ).toBe(false);
   });
 });

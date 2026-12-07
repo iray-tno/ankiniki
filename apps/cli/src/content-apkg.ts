@@ -3,7 +3,15 @@ import path from 'node:path';
 import { createHash, randomUUID } from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
 import JSZip from 'jszip';
-import { contentActivityKey, type ContentPackage } from '@ankiniki/shared';
+import {
+  contentActivityKey,
+  normalizeContentText,
+  parseContentMarkdown,
+  type AnyContentPackage,
+  type ContentBlockNode,
+  type ContentFieldValue,
+  type ContentInlineNode,
+} from '@ankiniki/shared';
 import { CONTENT_APKG_SCHEMA, contentDeck } from './content-apkg-schema';
 import {
   loadContentFile,
@@ -69,7 +77,60 @@ export function parseReleaseTime(value: string): number {
   return time / 1000;
 }
 
-function renderNotes(content: ContentPackage, audio: Map<string, string>) {
+function renderInlineNodes(nodes: ContentInlineNode[]): string {
+  return nodes
+    .map(node => {
+      switch (node.type) {
+        case 'text':
+          return escapeText(node.value);
+        case 'strong':
+          return `<strong>${renderInlineNodes(node.children)}</strong>`;
+        case 'emphasis':
+          return `<em>${renderInlineNodes(node.children)}</em>`;
+        case 'code':
+          return `<code class="content-inline-code">${escapeText(node.value)}</code>`;
+        case 'link':
+          return `<a href="${escapeText(node.href)}">${renderInlineNodes(node.label)}</a>`;
+        case 'lineBreak':
+          return '<br>';
+      }
+    })
+    .join('');
+}
+
+function renderBlockNodes(blocks: ContentBlockNode[]): string {
+  return blocks
+    .map(block => {
+      switch (block.type) {
+        case 'paragraph':
+          return `<p>${renderInlineNodes(block.children)}</p>`;
+        case 'list': {
+          const tag = block.ordered ? 'ol' : 'ul';
+          const items = block.items
+            .map(item => `<li>${renderInlineNodes(item)}</li>`)
+            .join('');
+          return `<${tag}>${items}</${tag}>`;
+        }
+        case 'codeBlock': {
+          const classAttr = block.language
+            ? ` class="language-${escapeText(block.language)}"`
+            : '';
+          return `<pre class="content-text"><code${classAttr}>${escapeText(block.code)}</code></pre>`;
+        }
+      }
+    })
+    .join('');
+}
+
+function renderBody(value: ContentFieldValue): string {
+  const normalized = normalizeContentText(value);
+  if (normalized.format === 'plain') {
+    return `<pre class="content-text">${escapeText(normalized.text)}</pre>`;
+  }
+  return `<div class="content-rich">${renderBlockNodes(parseContentMarkdown(normalized.text))}</div>`;
+}
+
+function renderNotes(content: AnyContentPackage, audio: Map<string, string>) {
   return content.items.flatMap(item =>
     item.activities.map(activity => {
       const key = contentActivityKey(
@@ -81,8 +142,8 @@ function renderNotes(content: ContentPackage, audio: Map<string, string>) {
         .update(`ankiniki-content-note-v1\0${key}`)
         .digest('base64url')
         .slice(0, 22);
-      let front = `<pre class="content-text">${escapeText(item.prompt)}</pre>`;
-      let back = `<pre class="content-text">${escapeText(item.answer)}</pre>`;
+      let front = renderBody(item.prompt);
+      let back = renderBody(item.answer);
       switch (activity.kind) {
         case 'recall':
           break;
@@ -109,7 +170,7 @@ function renderNotes(content: ContentPackage, audio: Map<string, string>) {
         }
       }
       if (item.explanation) {
-        back += `<pre class="content-text">${escapeText(item.explanation)}</pre>`;
+        back += renderBody(item.explanation);
       }
       const attribution = [
         content.title,

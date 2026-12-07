@@ -2,7 +2,7 @@
 
 更新日：2026-10-15。
 
-`content export`は[教材v1](content-package.md)から、モデル・カード・参照音声を含む単独のAnkiデッキpackageを生成する。Ankiやbackendの起動は不要。CLIはmiseで指定されたNode.js 24.19を使う。
+`content export`は[教材v1 / v2](content-package.md)から、モデル・カード・参照音声を含む単独のAnkiデッキpackageを生成する。Ankiやbackendの起動は不要。CLIはmiseで指定されたNode.js 24.19を使う。
 
 ## 試す
 
@@ -32,7 +32,8 @@ mise exec -- node apps/cli/dist/index.js content export docs/examples/content/ba
 ## Ankiへの写像
 
 - 一つのactivityから一つのノート・カードを作る。専用モデル`Ankiniki Content v1`は`ContentId`、`Front`、`Back`の3フィールドと`Practice`テンプレートを持つ。
-- 問いは表、答え・解説・教材名・packageId・revision・宣言された配布条件・任意の出典URLは裏に置く。入力本文はHTMLとAnkiの音声指示として解釈されないようエスケープする。
+- 問いは表、答え・解説・教材名・packageId・revision・宣言された配布条件・任意の出典URLは裏に置く。v1およびv2の`plain`本文は`<pre class="content-text">`でリテラル出力し、v2の`markdown`本文は限定サブセット（段落・強調・箇条書き・`http(s)`リンク・インラインコード・コードブロック）を安全なHTMLへ変換する。どちらの経路でもテキスト・コード・属性値はHTML特殊文字・フィールド区切り・Ankiの`[sound:...]`等の角括弧ディレクティブをエスケープする。
+- v1とv2は同じ専用モデル`Ankiniki Content v1`および同一のGUID規則を使うため、既存のv1教材を同じIDのままv2 Markdownへ改訂した場合もAnki上で同じノートとして更新できる。
 - `audio-response`は表に問題音声、裏に任意の模範音声を付ける。応答時間は表に目安として表示する。自動待機や時間制御、録音、採点は実装していない。
 - 音声名は内容のSHA-256と形式から決める。同一内容・形式はまとめ、参照される音声だけを同梱する。未参照assetも入力検証の対象。改訂後の古い音声を利用者のAnkiから自動削除しない。
 
