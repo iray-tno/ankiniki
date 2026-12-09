@@ -13,7 +13,8 @@ Before using the CLI you need:
 1. **Anki desktop** running on your machine
 2. **AnkiConnect addon** installed in Anki (code: `2055492159`)
    - Anki → Tools → Add-ons → Get Add-ons → enter the code
-3. **Ankiniki backend server** running (for `note import` and `note generate`)
+3. **Ankiniki backend server** only for `note generate` (the CLI starts it
+   automatically when it is not running; `note import` does not use it)
    ```bash
    # From the project root
    mise exec -- npm run dev --workspace=@ankiniki/backend
@@ -394,13 +395,13 @@ ankiniki config --edit
 ankiniki config --reset
 ```
 
-| Key              | Default                 | Description                              |
-| ---------------- | ----------------------- | ---------------------------------------- |
-| `ankiConnectUrl` | `http://localhost:8765` | AnkiConnect API endpoint                 |
-| `serverUrl`      | `http://localhost:3001` | Ankiniki backend (for import + generate) |
-| `defaultDeck`    | `Default`               | Deck used when none is specified         |
-| `defaultModel`   | `Basic`                 | Card model used when none is specified   |
-| `debugMode`      | `false`                 | Verbose logging                          |
+| Key              | Default                 | Description                            |
+| ---------------- | ----------------------- | -------------------------------------- |
+| `ankiConnectUrl` | `http://localhost:8765` | AnkiConnect API endpoint               |
+| `serverUrl`      | `http://localhost:3001` | Ankiniki backend (for generate only)   |
+| `defaultDeck`    | `Default`               | Deck used when none is specified       |
+| `defaultModel`   | `Basic`                 | Card model used when none is specified |
+| `debugMode`      | `false`                 | Verbose logging                        |
 
 Config is saved at `~/.ankiniki.json`.
 
@@ -452,11 +453,11 @@ ankiniki note tag "deck:Japanese" --remove "todo" --add "done" --yes
 
 ## Troubleshooting
 
-| Problem                    | Fix                                                                                    |
-| -------------------------- | -------------------------------------------------------------------------------------- |
-| `Cannot connect to Anki`   | Make sure Anki desktop is open and AnkiConnect is installed                            |
-| `Deck does not exist`      | Create the deck with `ankiniki deck create "<name>"` or check spelling                 |
-| `Import failed: API Error` | Check backend server is running (`npm run dev --workspace=@ankiniki/backend`)          |
-| `Model does not exist`     | Use `ankiniki deck list` to see decks, then check model names in Anki desktop settings |
+| Problem                                          | Fix                                                                                    |
+| ------------------------------------------------ | -------------------------------------------------------------------------------------- |
+| `Cannot connect to Anki`                         | Make sure Anki desktop is open and AnkiConnect is installed                            |
+| `Deck does not exist`                            | Create the deck with `ankiniki deck create "<name>"` or check spelling                 |
+| `Import failed: Failed to communicate with Anki` | Check Anki is running with AnkiConnect and `ankiConnectUrl` is correct                 |
+| `Model does not exist`                           | Use `ankiniki deck list` to see decks, then check model names in Anki desktop settings |
 
 AnkiConnect status: open `http://localhost:8765` in a browser — it should return a version number.

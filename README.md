@@ -24,14 +24,15 @@ are planned.
 | ---------- | ------------------------------- | -------------------------------------------------------- |
 | CLI        | TypeScript, Commander           | Note/deck management, import/export, study, AnkiWeb sync |
 | Shared     | TypeScript, Zod                 | AnkiConnect client, parsers, types and validation        |
-| Backend    | Express                         | Import, AI integration and desktop API                   |
+| Backend    | Express                         | Desktop API and AI generation proxy (to be retired)      |
 | Desktop    | Tauri 2, Rust, React, Hozo/Vite | Decks, card creation, study and settings                 |
 | VS Code    | TypeScript extension            | Selection/code cards and file generation                 |
 | ML service | Python, FastAPI                 | Optional content processing and generation               |
 | Mobile     | Planned React Native + Hozo     | Shared screens; no mobile application exists yet         |
 
 Tauri's Rust layer currently handles settings and menus. Desktop data operations
-still call the Express backend. Most screens still use DOM elements; installing
+still call the Express backend. The CLI imports notes through AnkiConnect directly;
+only `note generate` uses the backend, as a proxy to the optional ML service. Most screens still use DOM elements; installing
 Hozo's build plugin alone does not make them reusable on React Native.
 
 ## Setup

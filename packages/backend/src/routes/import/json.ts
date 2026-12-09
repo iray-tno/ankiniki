@@ -104,7 +104,6 @@ router.post(
 
       const { results, successfulCards, failedCards } = await createCards(
         validCards,
-        invalidCards,
         'json'
       );
 
@@ -279,7 +278,6 @@ router.post(
 
       const { results, successfulCards, failedCards } = await createCards(
         validCards,
-        invalidCards,
         'json-body'
       );
 

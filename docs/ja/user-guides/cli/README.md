@@ -13,7 +13,7 @@ CLI を使用する前に以下が必要です。
 1. **Anki デスクトップアプリ**が起動していること
 2. **AnkiConnect アドオン**が Anki にインストールされていること（コード: `2055492159`）
    - Anki → ツール → アドオン → アドオンを取得 → コードを入力
-3. **Ankiniki バックエンドサーバー**が起動していること（`note import` / `note generate` で必要）
+3. **Ankiniki バックエンドサーバー**（`note generate` のみ。未起動ならCLIが自動起動する。`note import` では使わない）
    ```bash
    # プロジェクトルートから
    mise exec -- npm run dev --workspace=@ankiniki/backend
@@ -372,13 +372,13 @@ ankiniki config --edit
 ankiniki config --reset
 ```
 
-| キー             | デフォルト値            | 説明                                              |
-| ---------------- | ----------------------- | ------------------------------------------------- |
-| `ankiConnectUrl` | `http://localhost:8765` | AnkiConnect API のエンドポイント                  |
-| `serverUrl`      | `http://localhost:3001` | Ankiniki バックエンド（import / generate で使用） |
-| `defaultDeck`    | `Default`               | デッキ未指定時に使用するデッキ名                  |
-| `defaultModel`   | `Basic`                 | モデル未指定時に使用するカードモデル              |
-| `debugMode`      | `false`                 | 詳細ログ出力                                      |
+| キー             | デフォルト値            | 説明                                         |
+| ---------------- | ----------------------- | -------------------------------------------- |
+| `ankiConnectUrl` | `http://localhost:8765` | AnkiConnect API のエンドポイント             |
+| `serverUrl`      | `http://localhost:3001` | Ankiniki バックエンド（generate のみで使用） |
+| `defaultDeck`    | `Default`               | デッキ未指定時に使用するデッキ名             |
+| `defaultModel`   | `Basic`                 | モデル未指定時に使用するカードモデル         |
+| `debugMode`      | `false`                 | 詳細ログ出力                                 |
 
 設定は `~/.ankiniki.json` に保存されます。
 
@@ -430,11 +430,11 @@ ankiniki note tag "deck:Japanese" --remove "todo" --add "done" --yes
 
 ## トラブルシューティング
 
-| 問題                       | 解決策                                                                                  |
-| -------------------------- | --------------------------------------------------------------------------------------- |
-| `Cannot connect to Anki`   | Anki デスクトップが起動しているか、AnkiConnect がインストールされているか確認           |
-| `Deck does not exist`      | `ankiniki deck create "<name>"` でデッキを作成するか、デッキ名のスペルを確認            |
-| `Import failed: API Error` | バックエンドサーバーが起動しているか確認（`npm run dev --workspace=@ankiniki/backend`） |
-| `Model does not exist`     | Anki デスクトップの設定でモデル名を確認するか、`Basic` を使用                           |
+| 問題                                             | 解決策                                                                        |
+| ------------------------------------------------ | ----------------------------------------------------------------------------- |
+| `Cannot connect to Anki`                         | Anki デスクトップが起動しているか、AnkiConnect がインストールされているか確認 |
+| `Deck does not exist`                            | `ankiniki deck create "<name>"` でデッキを作成するか、デッキ名のスペルを確認  |
+| `Import failed: Failed to communicate with Anki` | Anki と AnkiConnect が起動しているか、`ankiConnectUrl` が正しいか確認         |
+| `Model does not exist`                           | Anki デスクトップの設定でモデル名を確認するか、`Basic` を使用                 |
 
 AnkiConnect の動作確認: ブラウザで `http://localhost:8765` を開くとバージョン番号が表示されます。

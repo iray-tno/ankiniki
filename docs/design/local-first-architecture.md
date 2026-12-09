@@ -15,8 +15,8 @@
 ## 現状
 
 - `packages/shared`：型、Zod検証、取り込み処理、AnkiConnectクライアント。
-- `apps/cli`：Ankiへの通常操作を直接呼ぶ。取り込み・AI生成はExpressを利用する。
-- `packages/backend`：AnkiConnectと任意のPythonサービスを仲介するExpress API。
+- `apps/cli`：Ankiへの通常操作と取り込みを直接呼ぶ。AI生成だけExpressを利用する。
+- `packages/backend`：デスクトップ向けのAnkiConnect仲介と、任意のPythonサービスへのproxyを持つExpress API。廃止予定。
 - `apps/desktop`：Tauri。Rust側は設定とメニューを扱い、React画面のデータ操作はExpressを呼ぶ。
 - HozoのViteプラグインは導入済み。画面にはDOM要素とWeb用CSSが多く、Nativeとの共有は未完了。
 - `ankiniki sync`：AnkiConnectを通してAnkiWeb同期を起動する。独自端末間同期ではない。
@@ -76,6 +76,12 @@ Hozo由来の不具合は、バージョンと最小再現を確認して `iray-
 将来の独自connectorが必要かどうかは、モデル、メディア、カードの所属、履歴・予定の読み書きに不足が確認された段階で決める。新connectorを作る場合は、独立した配布物として版付きのHTTP/JSON APIと能力情報を提供する。公開の交換データを扱い、任意の内部関数呼び出しやDB直接操作をクライアントへ公開しない。
 
 能力情報には、対応する交換形式の版、モデル作成、メディア取得・保存、カードごとの所属、履歴・予定のexport/import、バッチ上限、整合したsnapshotの可否などを含める。snapshotが整合することは、単に複数の読取APIが存在するだけでは保証できない。
+
+## Express backendとML serviceの扱い
+
+- CLIの`note import`（交換JSON・作成用JSON・CSV・Markdownのpreviewと実行）は、`@ankiniki/shared`の解析・モデル確認・作成処理でAnkiConnectを直接呼ぶ。Expressや`BackendManager`は起動しない。Expressのimport routeも同じshared処理を使う。
+- `packages/backend`が残る理由は、Tauriデスクトップのデータ操作（#126で置き換え）と、CLI `note generate`・VS Code `generateFromFile`のML proxyだけ。`ankiniki status`ではbackendを任意として表示する。
+- 方針：`services/ml-service`は任意機能として維持し、生成のclientはExpressを介さず直接接続する。デスクトップとML clientがExpressから離れた後に`packages/backend`を削除する（#142）。それまでのbackendは互換のため残し、新しい機能は追加しない。
 
 ## 独自コレクションを持つ段階
 

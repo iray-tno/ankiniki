@@ -5,11 +5,27 @@
 import { Command } from 'commander';
 import fs from 'fs';
 import path from 'path';
-import axios from 'axios';
-import FormData from 'form-data';
-import { loadConfig } from '../config';
-import { BackendManager } from '../backend-manager';
-import { ANKI_MODELS } from '@ankiniki/shared';
+import { Readable } from 'stream';
+import csv from 'csv-parser';
+import {
+  ANKI_MODELS,
+  CsvImportOptionsSchema,
+  JsonImportOptionsSchema,
+  MarkdownImportOptionsSchema,
+  createImportNotes,
+  parseMarkdownCards,
+  processJsonCards,
+  processRows,
+  validateCards,
+  validateImportCards,
+  type CsvRow,
+  type ImportNoteTarget,
+  type ImportSource,
+  type JsonCard,
+  type JsonImportFormat,
+  type ProcessedCard,
+} from '@ankiniki/shared';
+import { AnkiClient } from '../anki-client';
 
 type ImportFormat = 'csv' | 'json' | 'markdown';
 
@@ -55,162 +71,199 @@ export const importCommand = new Command('import')
     'Override deck for all cards — takes priority over deckName in the file'
   )
   .action(async (filePath: string, options: ImportOptions) => {
-    const config = loadConfig();
-    const baseUrl = config.serverUrl;
-    let cleanup: (() => void) | undefined;
-
     try {
       if (!fs.existsSync(filePath)) {
         console.error(`❌ File not found: ${filePath}`);
-        process.exit(1);
+        process.exitCode = 1;
+        return;
       }
-
-      // Ensure backend is running
-      cleanup = await BackendManager.ensure(baseUrl);
-
       const absolutePath = path.resolve(filePath);
       const format: ImportFormat = options.format ?? detectFormat(absolutePath);
 
       console.log(`📁 Importing from: ${absolutePath}`);
       console.log(`📄 Format: ${format}`);
 
-      if (format === 'csv') {
-        await importCsv(absolutePath, options, baseUrl);
-      } else if (format === 'json') {
-        await importJson(absolutePath, options, baseUrl);
-      } else if (format === 'markdown') {
-        await importMarkdown(absolutePath, options, baseUrl);
-      } else {
-        throw new Error(`Unsupported format: ${format}`);
-      }
+      await runImport(absolutePath, format, options, new AnkiClient());
     } catch (error) {
-      console.error(
-        '❌ Import failed:',
-        error instanceof Error ? error.message : 'Unknown error'
-      );
+      console.error('❌ Import failed:', describeError(error));
       process.exitCode = 1;
-    } finally {
-      if (cleanup) {
-        cleanup();
-      }
     }
   });
 
-async function importCsv(
-  filePath: string,
-  options: ImportOptions,
-  baseUrl: string
-): Promise<void> {
-  console.log(`📊 Importing CSV file...`);
+function describeError(error: unknown): string {
+  if (
+    error instanceof Error &&
+    error.name === 'ZodError' &&
+    'issues' in error
+  ) {
+    const issues = (error as { issues: { path: unknown[]; message: string }[] })
+      .issues;
+    return `Invalid import options: ${issues
+      .map(issue => `${issue.path.join('.') || 'options'}: ${issue.message}`)
+      .join('; ')}`;
+  }
+  return error instanceof Error ? error.message : 'Unknown error';
+}
 
-  const csvOptions = {
-    delimiter: options.delimiter || ',',
+function parseTags(tags: string | undefined): string[] {
+  return tags ? tags.split(',').map(t => t.trim()) : [];
+}
+
+function parseCsvContent(
+  content: string,
+  delimiter: string
+): Promise<CsvRow[]> {
+  return new Promise((resolve, reject) => {
+    const rows: CsvRow[] = [];
+    Readable.from([content])
+      .pipe(csv({ separator: delimiter }))
+      .on('data', (row: CsvRow) => rows.push(row))
+      .on('end', () => resolve(rows))
+      .on('error', reject);
+  });
+}
+
+interface ParsedImport {
+  cards: ProcessedCard[];
+  source: ImportSource;
+  totalRows?: number;
+  detectedColumns?: string[];
+}
+
+async function parseImportFile(
+  filePath: string,
+  format: ImportFormat,
+  options: ImportOptions,
+  dryRun: boolean
+): Promise<ParsedImport> {
+  const content = fs.readFileSync(filePath, 'utf-8');
+  const common = {
     defaultDeck: options.deck,
     defaultModel: options.model || ANKI_MODELS.BASIC,
-    defaultTags: options.tags ? options.tags.split(',').map(t => t.trim()) : [],
-    dryRun: options.preview || options.dryRun || false,
-    columnMapping: {
-      front: 'Front',
-      back: 'Back',
-      deck: 'Deck',
-      tags: 'Tags',
-      model: 'Model',
-      difficulty: 'Difficulty',
-    },
+    defaultTags: parseTags(options.tags),
+    dryRun,
   };
-
-  if (options.mapping) {
-    try {
-      const customMapping = JSON.parse(options.mapping);
-      csvOptions.columnMapping = {
-        ...csvOptions.columnMapping,
-        ...customMapping,
+  switch (format) {
+    case 'csv': {
+      console.log(`📊 Importing CSV file...`);
+      let columnMapping = {
+        front: 'Front',
+        back: 'Back',
+        deck: 'Deck',
+        tags: 'Tags',
+        model: 'Model',
+        difficulty: 'Difficulty',
       };
-    } catch {
-      console.error('❌ Invalid mapping JSON');
-      process.exit(1);
+      if (options.mapping) {
+        let customMapping: unknown;
+        try {
+          customMapping = JSON.parse(options.mapping);
+        } catch {
+          throw new Error('Invalid mapping JSON');
+        }
+        columnMapping = { ...columnMapping, ...(customMapping as object) };
+      }
+      const csvOptions = CsvImportOptionsSchema.parse({
+        ...common,
+        delimiter: options.delimiter || ',',
+        columnMapping,
+      });
+      const rows = await parseCsvContent(content, csvOptions.delimiter);
+      return {
+        cards: processRows(rows, csvOptions),
+        source: 'csv',
+        totalRows: rows.length,
+        detectedColumns: rows.length > 0 ? Object.keys(rows[0]) : [],
+      };
     }
+    case 'json': {
+      console.log(`📋 Importing JSON file...`);
+      const jsonOptions = JsonImportOptionsSchema.parse({
+        ...common,
+        validate: true,
+        deckOverride: options.deckName,
+      });
+      let data: JsonImportFormat | JsonCard[];
+      try {
+        data = JSON.parse(content);
+      } catch {
+        throw new Error('Invalid JSON format in import file');
+      }
+      return { cards: processJsonCards(data, jsonOptions), source: 'json' };
+    }
+    case 'markdown': {
+      console.log(`📝 Importing Markdown file...`);
+      const mdOptions = MarkdownImportOptionsSchema.parse(common);
+      return {
+        cards: parseMarkdownCards(content, mdOptions),
+        source: 'markdown',
+      };
+    }
+    default:
+      throw new Error(`Unsupported format: ${String(format)}`);
+  }
+}
+
+/**
+ * Parses, validates and (unless previewing) writes notes directly through
+ * AnkiConnect. Native-field JSON records are checked against existing models
+ * in both preview and apply; nothing is written in preview or dry-run mode.
+ */
+export async function runImport(
+  filePath: string,
+  format: ImportFormat,
+  options: ImportOptions,
+  target: ImportNoteTarget
+): Promise<void> {
+  const dryRun = Boolean(options.preview || options.dryRun);
+  const parsed = await parseImportFile(filePath, format, options, dryRun);
+  const { valid, errors } =
+    format === 'json'
+      ? await validateImportCards(parsed.cards, target)
+      : validateCards(parsed.cards);
+
+  console.log(`🚀 ${dryRun ? 'Previewing' : 'Importing'}...`);
+  if (dryRun) {
+    const data: ImportPreviewData = {
+      totalRows: parsed.totalRows,
+      totalCards: parsed.cards.length,
+      validCards: valid.length,
+      invalidCards: errors.length,
+      detectedColumns: parsed.detectedColumns,
+      sampleCards: valid.slice(0, 10),
+      errors,
+    };
+    if (format === 'csv') {
+      displayPreview(data);
+    } else {
+      displayJsonPreview(data);
+    }
+    if (errors.length > 0) {
+      process.exitCode = 1;
+    }
+    return;
   }
 
-  const formData = new FormData();
-  formData.append('file', fs.createReadStream(filePath));
-  formData.append('options', JSON.stringify(csvOptions));
-
-  const endpoint = options.preview
-    ? '/api/import/csv/preview'
-    : '/api/import/csv';
-  await postFormData(
-    baseUrl,
-    endpoint,
-    formData,
-    options.preview ?? false,
-    displayPreview,
-    displayImportResults
+  const { results, successfulCards, failedCards } = await createImportNotes(
+    valid,
+    parsed.source,
+    target
   );
-}
-
-async function importJson(
-  filePath: string,
-  options: ImportOptions,
-  baseUrl: string
-): Promise<void> {
-  console.log(`📋 Importing JSON file...`);
-
-  const jsonOptions = {
-    defaultDeck: options.deck,
-    defaultModel: options.model || ANKI_MODELS.BASIC,
-    defaultTags: options.tags ? options.tags.split(',').map(t => t.trim()) : [],
-    dryRun: options.preview || options.dryRun || false,
-    validate: true,
-    deckOverride: options.deckName,
+  const data: ImportResultData = {
+    totalRows: parsed.totalRows,
+    totalCards: parsed.cards.length,
+    successfulCards,
+    failedCards: failedCards + errors.length,
+    results: [...results, ...errors],
   };
-
-  const formData = new FormData();
-  formData.append('file', fs.createReadStream(filePath));
-  formData.append('options', JSON.stringify(jsonOptions));
-
-  const endpoint = options.preview
-    ? '/api/import/json/preview'
-    : '/api/import/json';
-  await postFormData(
-    baseUrl,
-    endpoint,
-    formData,
-    options.preview ?? false,
-    displayJsonPreview,
-    displayJsonImportResults
-  );
-}
-
-async function importMarkdown(
-  filePath: string,
-  options: ImportOptions,
-  baseUrl: string
-): Promise<void> {
-  console.log(`📝 Importing Markdown file...`);
-
-  const mdOptions = {
-    defaultDeck: options.deck,
-    defaultModel: options.model || ANKI_MODELS.BASIC,
-    defaultTags: options.tags ? options.tags.split(',').map(t => t.trim()) : [],
-    dryRun: options.preview || options.dryRun || false,
-  };
-
-  const formData = new FormData();
-  formData.append('file', fs.createReadStream(filePath));
-  formData.append('options', JSON.stringify(mdOptions));
-
-  const endpoint = options.preview
-    ? '/api/import/markdown/preview'
-    : '/api/import/markdown';
-  await postFormData(
-    baseUrl,
-    endpoint,
-    formData,
-    options.preview ?? false,
-    displayJsonPreview,
-    displayJsonImportResults
-  );
+  if (format === 'csv') {
+    displayImportResults(data);
+  } else {
+    displayJsonImportResults(data);
+  }
+  if (data.failedCards > 0) {
+    process.exitCode = 1;
+  }
 }
 
 interface ImportPreviewData {
@@ -226,7 +279,7 @@ interface ImportPreviewData {
     tags?: string[];
     fields?: Record<string, string>;
   }>;
-  errors?: Array<{ rowNumber: number; error: string }>;
+  errors?: Array<{ rowNumber: number; error?: string }>;
 }
 
 interface ImportResultData {
@@ -234,60 +287,7 @@ interface ImportResultData {
   totalCards?: number;
   successfulCards: number;
   failedCards: number;
-  preview?: boolean;
-  dryRun?: boolean;
-  results?: Array<{ success: boolean; rowNumber?: number; error?: string }>;
-}
-
-async function postFormData(
-  baseUrl: string,
-  endpoint: string,
-  formData: FormData,
-  isPreview: boolean,
-  previewFn: (data: ImportPreviewData) => void,
-  resultFn: (data: ImportResultData) => void
-): Promise<void> {
-  try {
-    console.log(`🚀 ${isPreview ? 'Previewing' : 'Importing'}...`);
-
-    const response = await axios.post(`${baseUrl}${endpoint}`, formData, {
-      headers: { ...formData.getHeaders() },
-      timeout: 60000,
-    });
-
-    const result = response.data;
-    if (!result.success) {
-      throw new Error(result.detail || result.error || 'Import failed');
-    }
-
-    if (isPreview || result.data.preview || result.data.dryRun) {
-      previewFn({
-        ...result.data,
-        sampleCards:
-          result.data.sampleCards ??
-          (Array.isArray(result.data.preview)
-            ? result.data.preview
-            : undefined),
-      });
-      if (result.data.invalidCards > 0) {
-        process.exitCode = 1;
-      }
-    } else {
-      resultFn(result.data);
-      if (result.data.failedCards > 0) {
-        process.exitCode = 1;
-      }
-    }
-  } catch (error) {
-    if (axios.isAxiosError(error)) {
-      throw new Error(
-        error.response?.data?.detail ||
-          error.response?.data?.error ||
-          error.message
-      );
-    }
-    throw error;
-  }
+  results?: Array<{ success?: boolean; rowNumber?: number; error?: string }>;
 }
 
 // ─── Display helpers ──────────────────────────────────────────────────────────
@@ -436,7 +436,7 @@ export const mappingCommand = new Command('mapping')
     console.log('  **Back:** A function that captures its enclosing scope.\n');
 
     console.log(
-      '  CLI: ankiniki import cards.md  (format auto-detected from .md extension)'
+      '  CLI: ankiniki note import cards.md  (format auto-detected from .md extension)'
     );
   });
 

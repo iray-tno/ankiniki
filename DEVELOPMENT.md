@@ -19,7 +19,7 @@ formats if an ancestor file is needed. See the
 packages/shared/         Types, parsers and AnkiConnect client
 packages/learning/       UI-agnostic practice session state and history storage
 packages/learning-ui/    Shared Hozo practice cards, article widget and Storybook
-packages/backend/        Express API and import integrations
+packages/backend/        Express desktop API and ML proxy (to be retired)
 apps/cli/                Commander CLI; bundles into dist/index.js
 apps/desktop/            React/Hozo frontend and Tauri Rust host
 apps/vscode-extension/   VS Code extension
@@ -30,7 +30,9 @@ Build shared first. `mise exec -- npm run build` handles build order, compiles
 the VS Code extension and builds the desktop frontend. Use
 `mise exec -- npm run ci` for the full implemented verification suite.
 
-The desktop still depends on Express for card/deck/study operations. Its Rust
+The desktop still depends on Express for card/deck/study operations. CLI
+`note import` runs in-process through `@ankiniki/shared`; only `note generate`
+still starts the backend. See the backend/ML plan in the architecture document. Its Rust
 commands currently provide settings persistence; the planned shared Rust core
 is not implemented yet. The project has no mobile app or independent collection.
 

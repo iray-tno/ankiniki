@@ -36,8 +36,8 @@ compilation is checked by the build. Desktop frontend compilation is included,
 but native Tauri packaging is a separate operation.
 
 `test:exchange` runs the built CLI against an isolated Anki stub. It checks
-export, native-field preview/import, failure exit codes and cleanup of the
-CLI-owned backend. Build packages first when running this check separately.
+export, native-field preview/import and failure exit codes, and that neither
+command contacts or starts the Express backend. Build packages first when running this check separately.
 The full `ci` command includes it. No real Anki collection is used.
 
 `test:content` checks the built offline lesson-to-APKG command, reproducible
@@ -107,5 +107,5 @@ for local scratch files, test logs and working notes; stage explicit file paths.
 
 Set `ANKINIKI_CONFIG_PATH` to use a separate CLI configuration file for tests
 or an alternate environment. Without it, the CLI uses its existing home-directory
-configuration. An automatically started backend uses the CLI's configured Anki
-URL and local backend port, and runs with the same Node executable selected by mise.
+configuration. A backend started automatically for `note generate` uses the
+CLI's configured Anki URL and local backend port, and runs with the same Node executable selected by mise.

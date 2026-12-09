@@ -157,6 +157,28 @@ export class AnkiConnectClient {
     return this.request<number>('createDeck', { deck: name });
   }
 
+  /**
+   * Ensure a deck exists, creating it if necessary.
+   * @returns true if the deck exists or was created, false otherwise
+   */
+  async ensureDeckExists(
+    deckName: string,
+    existingDecks: Set<string>
+  ): Promise<boolean> {
+    if (existingDecks.has(deckName)) {
+      return true;
+    }
+    try {
+      this.logger?.info(`Creating missing deck: ${deckName}`);
+      await this.createDeck(deckName);
+      existingDecks.add(deckName);
+      return true;
+    } catch (error) {
+      this.logger?.error(`Failed to create deck: ${deckName}`, error);
+      return false;
+    }
+  }
+
   async deleteDeck(name: string, cardsToo: boolean = true): Promise<void> {
     return this.request<void>('deleteDecks', { decks: [name], cardsToo });
   }
