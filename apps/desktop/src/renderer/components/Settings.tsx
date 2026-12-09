@@ -28,16 +28,12 @@ export function Settings() {
 
   const testConnection = async () => {
     try {
-      const res = await fetch(settings.ankiConnectUrl, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action: 'version', version: 6 }),
-      });
-      const data = await res.json();
-      alert(`✅ Connected — AnkiConnect v${data.result}`);
-    } catch {
-      alert(
-        '❌ Connection failed. Make sure Anki is running with AnkiConnect addon.'
+      const version = await desktopApi.anki.version(settings.ankiConnectUrl);
+      await desktopApi.dialog.message(`✅ Connected — AnkiConnect v${version}`);
+    } catch (err) {
+      await desktopApi.dialog.message(
+        `❌ ${err instanceof Error ? err.message : String(err)}`,
+        'error'
       );
     }
   };
