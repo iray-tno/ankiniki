@@ -88,28 +88,24 @@ const close = server =>
     server.close(error => (error ? rejectClose(error) : resolveClose()))
   );
 const execute = promisify(execFile);
-let backendUrl;
+// Export and import talk to AnkiConnect directly. The configured backend URL
+// points at a tripwire: any health check or import request would be recorded,
+// and holding the port also prevents the CLI from starting its own backend.
+const backendRequests = [];
+const backendTripwire = createServer((req, res) => {
+  backendRequests.push(`${req.method} ${req.url}`);
+  res.statusCode = 503;
+  res.end();
+});
 
-async function assertBackendStopped() {
-  // A CLI-owned server must not be left behind, including on import errors.
-  for (let attempt = 0; attempt < 20; attempt++) {
-    try {
-      await fetch(`${backendUrl}/health`, { signal: AbortSignal.timeout(200) });
-    } catch {
-      return;
-    }
-    await new Promise(resolveDelay => setTimeout(resolveDelay, 100));
-  }
-  throw new Error('CLI left its owned backend running');
+function assertBackendUnused() {
+  assert.deepEqual(backendRequests, [], 'CLI contacted the Express backend');
 }
 
 try {
   await listen(fakeAnki);
-  const portReservation = createServer();
-  await listen(portReservation);
-  const port = portReservation.address().port;
-  await close(portReservation);
-  backendUrl = `http://127.0.0.1:${port}`;
+  await listen(backendTripwire);
+  const backendUrl = `http://127.0.0.1:${backendTripwire.address().port}`;
   const configPath = join(scratch, 'config.json');
   writeFileSync(
     configPath,
@@ -143,7 +139,7 @@ try {
   assert.match(preview.stdout, /Code:/);
   assert.match(preview.stdout, /Source:/);
   assert.equal(writes.length, 0);
-  await assertBackendStopped();
+  assertBackendUnused();
 
   await cli(['note', 'import', output, '--deck-name', 'Programming Copy']);
   assert.equal(writes.length, records.length);
@@ -155,7 +151,7 @@ try {
       tags: note.tags,
     });
   });
-  await assertBackendStopped();
+  assertBackendUnused();
 
   models.clear();
   await assert.rejects(
@@ -163,12 +159,13 @@ try {
     error => error.code === 1
   );
   assert.equal(writes.length, records.length);
-  await assertBackendStopped();
+  assertBackendUnused();
   console.log(
-    'CLI JSON export, preview, import and failure cleanup passed against an isolated Anki stub.'
+    'CLI JSON export, preview, import and failure handling passed against an isolated Anki stub without the Express backend.'
   );
 } finally {
   await close(fakeAnki);
+  await close(backendTripwire);
   const target = resolve(scratch);
   assert.ok(target.startsWith(resolve(scratchRoot) + sep));
   rmSync(target, { recursive: true, force: true });

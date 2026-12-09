@@ -91,7 +91,7 @@ async function checkBackend(
       url: serverUrl,
       ok: false,
       detail: error instanceof Error ? error.message : String(error),
-      hint: `Start the backend with: npm run dev -w @ankiniki/backend`,
+      hint: 'Optional — only note generate uses it. Start it with: mise exec -- npm run dev -w packages/backend',
     };
   }
 }
@@ -178,11 +178,20 @@ export function createStatusCommand(): Command {
       console.log(chalk.bold('Services'));
       renderService(anki);
 
-      // Backend has an extra note about AnkiConnect visibility from the server side
-      renderService(backend);
+      // The backend only proxies AI generation for the CLI — warn, never hard-fail
+      const backendIcon = backend.ok ? OK : WARN;
+      const backendName = backend.ok
+        ? chalk.white(backend.name)
+        : chalk.yellow(`${backend.name} (optional)`);
+      console.log(
+        `  ${backendIcon}  ${backendName}  ${chalk.gray(backend.url)}`
+      );
+      if (!backend.ok && backend.hint) {
+        console.log(`     ${chalk.yellow('→')} ${chalk.gray(backend.hint)}`);
+      }
       if (backend.ok && backend.ankiConnected === false) {
         console.log(
-          `     ${WARN}  ${chalk.gray("Backend can't reach AnkiConnect — start Anki before importing.")}`
+          `     ${WARN}  ${chalk.gray("Backend can't reach AnkiConnect — check its ANKI_CONNECT_URL.")}`
         );
       }
       if (backend.ok && backend.version) {
@@ -213,20 +222,18 @@ export function createStatusCommand(): Command {
       );
 
       // ── Overall verdict ───────────────────────────────────────────────
-      const coreOk = anki.ok;
-      const allOk = anki.ok && backend.ok;
-
       console.log();
-      if (allOk) {
+      if (anki.ok && backend.ok) {
         console.log(
           chalk.green('✓ All core services are reachable — ready to use.')
         );
-      } else if (coreOk) {
+      } else if (anki.ok) {
         console.log(
-          chalk.yellow(
-            '⚠ AnkiConnect is reachable. Start the backend for import/generate commands.'
+          chalk.green(
+            '✓ AnkiConnect is reachable — note, deck, import and study commands are ready.'
           )
         );
+        console.log(chalk.gray('  Start the backend only for note generate.'));
       } else {
         console.log(
           chalk.red('✗ AnkiConnect is not reachable — start Anki to begin.')

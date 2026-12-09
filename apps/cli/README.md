@@ -116,7 +116,7 @@ ankiniki stats --deck "JavaScript"    # scoped to one deck
 
 ankiniki sync                         # trigger AnkiWeb sync
 
-ankiniki status                       # check Anki + backend connections
+ankiniki status                       # check Anki (+ optional backend/ML)
 
 ankiniki config --show
 ankiniki config --set defaultDeck=JavaScript

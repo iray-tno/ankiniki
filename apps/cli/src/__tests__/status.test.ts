@@ -74,7 +74,9 @@ describe('status command', () => {
 
     const output = consoleSpy.mock.calls.map(c => c[0]).join('\n');
     expect(output).toContain('AnkiConnect is reachable');
-    expect(output).toContain('Start the backend');
+    expect(output).toContain('import and study commands are ready');
+    expect(output).toContain('Backend server (optional)');
+    expect(output).toContain('Start the backend only for note generate');
   });
 
   it('reports fully-down when AnkiConnect ping fails', async () => {

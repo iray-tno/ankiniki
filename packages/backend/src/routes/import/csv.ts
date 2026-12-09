@@ -98,7 +98,6 @@ router.post(
 
       const { results, successfulCards, failedCards } = await createCards(
         validCards,
-        invalidCards,
         'csv'
       );
 

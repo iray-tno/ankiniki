@@ -21,7 +21,8 @@ Updated 2026-10-15. This file separates existing features from planned milestone
   article widget (`packages/learning-ui`), standalone Storybook and 30 Chromium
   interaction/axe checks (including real browser `cue.wav` playback and
   deterministic mocked-adapter failure/interruption tests).
-- Express API and an optional Python processing/generation service.
+- Express API (desktop data and ML proxy, to be retired) and an optional
+  Python processing/generation service. CLI note import runs in-process.
 - VS Code extension for selection/code creation and file generation.
 - Tauri desktop with settings, menus and React screens backed by Express.
 - Vitest suites for shared/backend/CLI; workspace build/type/lint/format checks.
