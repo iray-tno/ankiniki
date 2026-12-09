@@ -15,6 +15,23 @@ upstream metadata, not a reason to rewrite it or fetch a floating branch.
 `UPSTREAM.md` is Ankiniki's provenance note; `AGENTS.md` owns Ankiniki-specific
 policy.
 
+## Claude Code copy
+
+Claude Code discovers project skills only under `.claude/skills/`, so the same
+pinned skill is also installed at `.claude/skills/gh-stack` with:
+
+```sh
+gh skill install github/gh-stack gh-stack --agent claude-code --scope project \
+  --pin 29a36d314be664583705f18e41cebdf2b61ad514
+```
+
+Its `SKILL.md` body and `references/` match this copy; only the frontmatter
+differs, because `gh skill` injects source-tracking metadata (`github-pinned`,
+`github-ref`, ...). `LICENSE` is copied alongside it. Update both locations in
+the same PR, re-running the command above with the new pin (add `--force`).
+
+## Updating
+
 To update, choose an explicit upstream release/commit alongside the intended
 CLI version, inspect the skill/reference diff, retain the license and update
 this note in the same PR. Do not overwrite an existing installation or follow
