@@ -1,3 +1,5 @@
+pub mod anki;
+pub mod anki_commands;
 pub mod commands;
 
 use serde::{Deserialize, Serialize};
@@ -123,7 +125,15 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             commands::get_settings,
-            commands::set_settings
+            commands::set_settings,
+            anki_commands::anki_version,
+            anki_commands::list_decks,
+            anki_commands::create_deck,
+            anki_commands::delete_deck,
+            anki_commands::add_card,
+            anki_commands::due_cards,
+            anki_commands::answer_card,
+            anki_commands::sync_anki
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
