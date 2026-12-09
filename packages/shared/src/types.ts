@@ -40,7 +40,7 @@ export type Deck = z.infer<typeof DeckSchema>;
 export const AnkiConnectRequestSchema = z.object({
   action: z.string(),
   version: z.number(),
-  params: z.record(z.unknown()).optional(),
+  params: z.record(z.string(), z.unknown()).optional(),
 });
 
 export type AnkiConnectRequest = z.infer<typeof AnkiConnectRequestSchema>;
