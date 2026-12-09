@@ -23,6 +23,7 @@ ankiniki note <subcommand>   # card/note operations
 ankiniki deck <subcommand>   # deck management
 ankiniki content validate   # validate lesson content and audio offline
 ankiniki content export     # build a stable lesson APKG with audio offline
+ankiniki content diff       # check a lesson revision before releasing it
 ankiniki export              # export to .apkg / CSV / JSON
 ankiniki bundle              # build .apkg offline (no Anki needed)
 ankiniki study               # in-terminal study session
@@ -92,6 +93,23 @@ time, not the time of each build. Keep identities stable and advance both revisi
 and release time for updates. Anki's import settings and modification times govern
 updates; a newer release can replace learner edits. `--force` explicitly replaces
 an existing output file. Export uses the pinned Node.js 24.19 runtime through mise.
+
+`content diff <old> <new>` compares two manifests by `itemId`, `activityId`
+and `assetId` and reports field names only, never lesson text. It reads declared
+asset metadata, so the old manifest can come from Git history without its audio;
+run `content validate` on the new one to check files.
+
+```bash
+git show v1:lessons/content.json > old.json
+ankiniki content diff old.json lessons/content.json --public --json
+```
+
+Errors are a renamed `packageId`, item or activity (Anki GUIDs change), a
+content change without a higher `revision`, a lower `revision`, and with
+`--public` a new manifest that is not publishable. Warnings are removed
+items/activities and visibility or license changes. Exit code 2 means findings
+at the `--fail-on` level (`error` by default, `warning` or `never`); 1 means
+invalid input.
 
 This is separate from raw note import/export and does not play a session or
 restore an arbitrary Anki collection. See [the content contract](../../docs/reference/content-package.md)

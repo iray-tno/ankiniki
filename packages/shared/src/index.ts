@@ -4,6 +4,7 @@ export * from './anki-exchange';
 export * from './content-markdown';
 export * from './content-package';
 export * from './content-authoring';
+export * from './content-diff';
 export * from './content-web-bundle';
 
 // Anki Client

@@ -29,7 +29,8 @@ function runCli(args, expected) {
     }
   );
   assert.equal(result.status, expected, result.error?.message ?? result.stderr);
-  if (expected === 0) {
+  if (expected === 0 || expected === 2) {
+    // `content diff` reports blocking findings on stdout with exit code 2.
     return JSON.parse(result.stdout);
   }
   assert.equal(result.stdout, '');
@@ -114,8 +115,22 @@ try {
     1
   );
   assert.equal(fs.existsSync(privateWebOut), false);
+
+  const released = path.join(
+    repo,
+    'docs/examples/content/basic-practice/content.json'
+  );
+  const same = runCli(['diff', released, released, '--json'], 0);
+  assert.equal(same.passed, true);
+  assert.equal(same.changes.length, 0);
+  const unsafe = runCli(['diff', released, manifest, '--json'], 2);
+  assert.deepEqual(
+    unsafe.findings.map(finding => finding.code),
+    ['revision-not-incremented', 'visibility-narrowed']
+  );
+  runCli(['diff', released, path.join(workspace, 'missing.json'), '--json'], 1);
   console.log(
-    'CLI lesson build, validation, APKG/Web export, reproducibility, overwrite refusal and private publication refusal passed.'
+    'CLI lesson build, validation, diff, APKG/Web export, reproducibility, overwrite refusal and private publication refusal passed.'
   );
 } finally {
   const relative = path.relative(scratch, workspace);

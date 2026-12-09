@@ -8,9 +8,19 @@ import {
   type ContentValidationOptions,
 } from '../content-files';
 import { exportContentApkg, type ContentExportOptions } from '../content-apkg';
+import {
+  diffContentFiles,
+  formatContentDiff,
+  type ContentDiffCommandOptions,
+} from '../content-diff';
 import { exportContentWeb, type ContentWebExportOptions } from '../content-web';
 
-export { buildContentFromMarkdown, exportContentWeb, validateContentFile };
+export {
+  buildContentFromMarkdown,
+  diffContentFiles,
+  exportContentWeb,
+  validateContentFile,
+};
 
 function fail(error: unknown, json?: boolean) {
   const message = error instanceof Error ? error.message : String(error);
@@ -84,6 +94,44 @@ export function createContentCommand(): Command {
         fail(error, options.json);
       }
     });
+  command
+    .command('diff')
+    .description(
+      'Compare two lesson manifests by stable identity and check release safety'
+    )
+    .argument('<old>', 'Previously released content.json manifest')
+    .argument('<new>', 'Revised content.json manifest')
+    .option(
+      '--public',
+      'Also require the new manifest to be publishable (package and every asset)'
+    )
+    .option(
+      '--fail-on <level>',
+      'Exit with code 2 on findings of this level: error, warning or never',
+      'error'
+    )
+    .option('--json', 'Write a JSON report; invalid input is JSON on stderr')
+    .action(
+      (
+        oldPath: string,
+        newPath: string,
+        options: ContentDiffCommandOptions
+      ) => {
+        try {
+          const result = diffContentFiles(oldPath, newPath, options);
+          console.log(
+            options.json
+              ? JSON.stringify(result, null, 2)
+              : formatContentDiff(result)
+          );
+          if (!result.passed) {
+            process.exitCode = 2;
+          }
+        } catch (error) {
+          fail(error, options.json);
+        }
+      }
+    );
   command
     .command('export')
     .description('Generate a standalone Anki deck package from a lesson')

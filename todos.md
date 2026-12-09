@@ -11,6 +11,8 @@ Updated 2026-10-15. This file separates existing features from planned milestone
   offline Markdown authoring (`content build`) and validation (`content validate`)
   of declarations, identities, references and local audio integrity; self-authored
   v1 and v2 fixtures.
+- Offline lesson revision checks (`content diff`) for identity continuity,
+  revision bumps and publication declarations, with CI exit codes.
 - Standalone lesson APKG export and public Web bundle export (`content export-web`)
   from v1 and v2 manifests with stable identities, matching revisions, model and
   audio; release timestamps govern Anki's standard update rules.

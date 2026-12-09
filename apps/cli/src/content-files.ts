@@ -91,12 +91,12 @@ export function readContentAsset(root: string, asset: Asset): Buffer {
   return bytes;
 }
 
-export function loadContentFile(
-  filePath: string,
-  options: ContentValidationOptions = {}
-) {
+/** Parses and schema-validates a manifest without reading its audio files. */
+export function parseContentManifest(filePath: string): {
+  content: AnyContentPackage;
+  manifestPath: string;
+} {
   const manifestPath = fs.realpathSync(path.resolve(filePath));
-  const root = path.dirname(manifestPath);
   const input: unknown = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
   const result = AnyContentPackageSchema.safeParse(input);
   if (!result.success) {
@@ -106,7 +106,15 @@ export function loadContentFile(
         .join('; ')}`
     );
   }
-  const content = result.data;
+  return { content: result.data, manifestPath };
+}
+
+export function loadContentFile(
+  filePath: string,
+  options: ContentValidationOptions = {}
+) {
+  const { content, manifestPath } = parseContentManifest(filePath);
+  const root = path.dirname(manifestPath);
   if (options.public) {
     assertPublicContent(content);
   }
