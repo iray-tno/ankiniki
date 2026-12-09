@@ -1,10 +1,31 @@
 import { invoke } from '@tauri-apps/api/core';
 import { listen, type UnlistenFn } from '@tauri-apps/api/event';
-import type { AppSettings } from './types';
+import type { AppSettings, DueCards } from './types';
 
 export const isTauri = (): boolean => {
   return typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window;
 };
+
+/**
+ * Calls a Tauri command that talks to AnkiConnect. Anki operations have no
+ * browser fallback: the plain Vite preview cannot reach AnkiConnect (CORS).
+ */
+async function ankiCommand<T>(
+  command: string,
+  args?: Record<string, unknown>
+): Promise<T> {
+  if (!isTauri()) {
+    throw new Error(
+      'Anki operations need the Tauri app. Run `mise exec -- npm run dev -w apps/desktop`.'
+    );
+  }
+  try {
+    return await invoke<T>(command, args);
+  } catch (err) {
+    // Rust commands reject with a plain string message.
+    throw err instanceof Error ? err : new Error(String(err));
+  }
+}
 
 const STORAGE_KEY = 'ankiniki-settings';
 const DEFAULT_SETTINGS: AppSettings = {
@@ -16,6 +37,27 @@ const DEFAULT_SETTINGS: AppSettings = {
 };
 
 export const desktopApi = {
+  anki: {
+    /** AnkiConnect version; pass `url` to test an unsaved URL. */
+    version: (url?: string): Promise<number> =>
+      ankiCommand('anki_version', { url }),
+    listDecks: (): Promise<string[]> => ankiCommand('list_decks'),
+    createDeck: (name: string): Promise<number> =>
+      ankiCommand('create_deck', { name }),
+    deleteDeck: (name: string, deleteCards = false): Promise<void> =>
+      ankiCommand('delete_deck', { name, deleteCards }),
+    addCard: (note: {
+      deckName: string;
+      modelName: string;
+      fields: Record<string, string>;
+      tags?: string[];
+    }): Promise<{ noteId: number }> => ankiCommand('add_card', note),
+    dueCards: (deck?: string, limit?: number): Promise<DueCards> =>
+      ankiCommand('due_cards', { deck, limit }),
+    answerCard: (cardId: number, ease: 1 | 2 | 3 | 4): Promise<void> =>
+      ankiCommand('answer_card', { cardId, ease }),
+    sync: (): Promise<void> => ankiCommand('sync_anki'),
+  },
   settings: {
     get: async (): Promise<AppSettings> => {
       if (isTauri()) {

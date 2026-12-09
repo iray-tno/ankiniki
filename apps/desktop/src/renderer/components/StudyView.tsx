@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
-
-const BACKEND_URL = 'http://localhost:3001';
+import { desktopApi } from '../desktopApi';
+import type { AnkiCardInfo } from '../types';
 
 interface StudyViewProps {
   selectedDeck: string | null;
@@ -13,17 +13,18 @@ interface StudyCard {
   tags: string[];
 }
 
-function extractFields(card: {
-  fields: Record<string, { value: string; order: number }>;
+function extractFields(card: AnkiCardInfo): {
+  front: string;
+  back: string;
   tags: string[];
-}): { front: string; back: string; tags: string[] } {
+} {
   const sorted = Object.entries(card.fields).sort(
     ([, a], [, b]) => a.order - b.order
   );
   return {
     front: sorted[0]?.[1].value ?? '',
     back: sorted[1]?.[1].value ?? '',
-    tags: card.tags,
+    tags: card.tags ?? [],
   };
 }
 
@@ -47,16 +48,7 @@ export function StudyView({ selectedDeck }: StudyViewProps) {
     setShowAnswer(false);
     setSessionStats({ studied: 0, correct: 0 });
     try {
-      const res = await fetch(
-        `${BACKEND_URL}/api/study/due?deck=${encodeURIComponent(selectedDeck)}&limit=20`
-      );
-      if (!res.ok) {
-        throw new Error(`Server error: ${res.status}`);
-      }
-      const { data } = await res.json();
-      const raw = data.cards as Array<
-        { cardId: number } & Parameters<typeof extractFields>[0]
-      >;
+      const { cards: raw } = await desktopApi.anki.dueCards(selectedDeck, 20);
       setCards(raw.map(c => ({ cardId: c.cardId, ...extractFields(c) })));
     } catch (err) {
       setError(
@@ -74,11 +66,7 @@ export function StudyView({ selectedDeck }: StudyViewProps) {
   const handleAnswer = async (ease: 1 | 2 | 3 | 4) => {
     const card = cards[currentIndex];
     try {
-      await fetch(`${BACKEND_URL}/api/study/answer`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ cardId: card.cardId, ease }),
-      });
+      await desktopApi.anki.answerCard(card.cardId, ease);
     } catch {
       // Non-fatal: still advance even if answer submission fails
     }

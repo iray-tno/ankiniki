@@ -1,6 +1,5 @@
 import React, { useEffect, useState } from 'react';
-
-const BACKEND_URL = 'http://localhost:3001';
+import { desktopApi } from '../desktopApi';
 
 interface CardEditorProps {
   selectedDeck: string | null;
@@ -20,9 +19,9 @@ export function CardEditor({ selectedDeck }: CardEditorProps) {
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
-    fetch(`${BACKEND_URL}/api/decks`)
-      .then(r => r.json())
-      .then(({ data }) => setDecks(data as string[]))
+    desktopApi.anki
+      .listDecks()
+      .then(setDecks)
       .catch(() => {});
   }, []);
 
@@ -44,26 +43,18 @@ export function CardEditor({ selectedDeck }: CardEditorProps) {
     setSaving(true);
     setStatus(null);
     try {
-      const res = await fetch(`${BACKEND_URL}/api/cards`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          deckName,
-          modelName: 'Basic',
-          fields: { Front: front.trim(), Back: back.trim() },
-          tags: tags
-            .split(',')
-            .map(t => t.trim())
-            .filter(Boolean),
-        }),
+      const { noteId } = await desktopApi.anki.addCard({
+        deckName,
+        modelName: 'Basic',
+        fields: { Front: front.trim(), Back: back.trim() },
+        tags: tags
+          .split(',')
+          .map(t => t.trim())
+          .filter(Boolean),
       });
-      const body = await res.json();
-      if (!res.ok) {
-        throw new Error(body.message ?? `Server error: ${res.status}`);
-      }
       setStatus({
         type: 'success',
-        message: `Card saved (note ID ${body.data.noteId})`,
+        message: `Card saved (note ID ${noteId})`,
       });
       setFront('');
       setBack('');

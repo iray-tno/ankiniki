@@ -49,10 +49,10 @@ tested scope and manual device checks.
 
 ## Development
 
-Run these in separate terminals when using the current desktop application:
+Run the desktop application (Tauri talks to AnkiConnect directly; Express is
+not needed):
 
 ```sh
-mise exec -- npm run dev -w packages/backend
 mise exec -- npm run dev -w apps/desktop
 ```
 
@@ -70,7 +70,8 @@ The development catalog is at http://127.0.0.1:6006; static output is in
 while `setup` does not download Chromium. The browser CI job installs it
 explicitly. See [component usage and limits](../../packages/learning-ui/README.md).
 
-For a browser preview of the desktop frontend:
+For a browser preview of the desktop frontend (layout only: Anki operations
+need the Tauri host and show an error in a plain browser):
 
 ```sh
 mise exec -- npm run dev:frontend -w apps/desktop
@@ -93,9 +94,11 @@ The optional Python service is only needed for its document-processing and
 generation endpoints. Anki with AnkiConnect is needed for actual Anki operations,
 but the automated tests use mocks and do not modify a real collection.
 
-Backend CORS defaults include the Vite development origin (port 1420) and the
-Tauri production origins. Override `CORS_ORIGIN` with a comma-separated list
-when using other trusted frontend origins.
+The desktop reads the AnkiConnect URL from its Settings screen
+(default `http://localhost:8765`). Requests come from the Rust host, not the
+webview, so AnkiConnect's `webCorsOriginList` does not need changes. Backend
+CORS defaults still include the Vite and Tauri origins; override `CORS_ORIGIN`
+with a comma-separated list for other trusted frontend origins.
 
 ## Git hooks and local work
 
