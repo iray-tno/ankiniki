@@ -64,7 +64,10 @@ export class ConfigurationManager {
     };
   }
 
-  async updateConfig(key: keyof AnkinikiConfig, value: any): Promise<void> {
+  async updateConfig<K extends keyof AnkinikiConfig>(
+    key: K,
+    value: AnkinikiConfig[K]
+  ): Promise<void> {
     await this.getConfiguration().update(
       key,
       value,
