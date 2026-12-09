@@ -9,14 +9,19 @@ use tauri::{
     AppHandle, Emitter, Manager,
 };
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
+/// Cards fetched per study session; matches the `due_cards` limit range.
+pub const STUDY_SESSION_SIZE_RANGE: std::ops::RangeInclusive<u32> = 1..=100;
+
+/// Persisted desktop settings. Unknown keys from older versions (`autoSync`,
+/// `newCardsPerDay`, `reviewCardsPerDay`) are ignored, and missing keys fall
+/// back to the defaults.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
 pub struct AppSettings {
     pub anki_connect_url: String,
+    /// `light`, `dark` or `system`.
     pub theme: String,
-    pub auto_sync: bool,
-    pub new_cards_per_day: u32,
-    pub review_cards_per_day: u32,
+    pub study_session_size: u32,
 }
 
 impl Default for AppSettings {
@@ -24,9 +29,7 @@ impl Default for AppSettings {
         Self {
             anki_connect_url: "http://localhost:8765".to_string(),
             theme: "system".to_string(),
-            auto_sync: true,
-            new_cards_per_day: 20,
-            review_cards_per_day: 200,
+            study_session_size: 20,
         }
     }
 }
@@ -59,12 +62,12 @@ fn setup_menu(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
     let study_menu = SubmenuBuilder::new(app, "Study")
         .item(
             &MenuItemBuilder::with_id("menu-review", "Review Cards")
-                .accelerator("CmdOrCtrl+R")
+                .accelerator("CmdOrCtrl+Shift+Enter")
                 .build(app)?,
         )
         .item(
             &MenuItemBuilder::with_id("menu-sync", "Sync with Anki")
-                .accelerator("CmdOrCtrl+S")
+                .accelerator("CmdOrCtrl+Shift+Y")
                 .build(app)?,
         )
         .build()?;
@@ -130,4 +133,37 @@ pub fn run() {
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn settings_from_older_versions_keep_known_values() {
+        let old = r#"{
+            "ankiConnectUrl": "http://127.0.0.1:9999",
+            "theme": "dark",
+            "autoSync": false,
+            "newCardsPerDay": 5,
+            "reviewCardsPerDay": 300
+        }"#;
+        let settings: AppSettings = serde_json::from_str(old).unwrap();
+        assert_eq!(
+            settings,
+            AppSettings {
+                anki_connect_url: "http://127.0.0.1:9999".into(),
+                theme: "dark".into(),
+                study_session_size: 20,
+            }
+        );
+    }
+
+    #[test]
+    fn settings_serialize_only_current_keys() {
+        let value = serde_json::to_value(AppSettings::default()).unwrap();
+        let mut keys: Vec<_> = value.as_object().unwrap().keys().cloned().collect();
+        keys.sort();
+        assert_eq!(keys, ["ankiConnectUrl", "studySessionSize", "theme"]);
+    }
 }

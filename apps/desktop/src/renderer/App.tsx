@@ -6,6 +6,7 @@ import { StudyView } from './components/StudyView';
 import { Settings } from './components/Settings';
 
 import { desktopApi } from './desktopApi';
+import { applyTheme } from './theme';
 
 type View = 'decks' | 'editor' | 'study' | 'settings';
 type ToastType = 'info' | 'success' | 'error';
@@ -43,6 +44,13 @@ function App() {
         `Sync failed: ${err instanceof Error ? err.message : String(err)}`
       );
     }
+  }, []);
+
+  useEffect(() => {
+    desktopApi.settings
+      .get()
+      .then(settings => applyTheme(settings.theme))
+      .catch(() => applyTheme('system'));
   }, []);
 
   useEffect(() => {

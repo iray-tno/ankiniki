@@ -48,7 +48,11 @@ export function StudyView({ selectedDeck }: StudyViewProps) {
     setShowAnswer(false);
     setSessionStats({ studied: 0, correct: 0 });
     try {
-      const { cards: raw } = await desktopApi.anki.dueCards(selectedDeck, 20);
+      const { studySessionSize } = await desktopApi.settings.get();
+      const { cards: raw } = await desktopApi.anki.dueCards(
+        selectedDeck,
+        studySessionSize
+      );
       setCards(raw.map(c => ({ cardId: c.cardId, ...extractFields(c) })));
     } catch (err) {
       setError(
