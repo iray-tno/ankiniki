@@ -48,7 +48,11 @@ export function DeckList({ onSelectDeck }: DeckListProps) {
 
   const deleteDeck = async (name: string, e: React.MouseEvent) => {
     e.stopPropagation();
-    if (!window.confirm(`Delete deck "${name}"? This cannot be undone.`)) {
+    if (
+      !(await desktopApi.dialog.confirm(
+        `Delete deck "${name}"? This cannot be undone.`
+      ))
+    ) {
       return;
     }
     try {

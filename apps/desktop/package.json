@@ -15,7 +15,7 @@
     "@ankiniki/shared": "*",
     "@hozo/core": "0.7.0",
     "@tauri-apps/api": "^2.11.1",
-    "@tauri-apps/plugin-opener": "^2.2.0",
+    "@tauri-apps/plugin-dialog": "^2.9.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"
   },

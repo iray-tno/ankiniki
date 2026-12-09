@@ -29,9 +29,12 @@ export function Settings() {
   const testConnection = async () => {
     try {
       const version = await desktopApi.anki.version(settings.ankiConnectUrl);
-      alert(`✅ Connected — AnkiConnect v${version}`);
+      await desktopApi.dialog.message(`✅ Connected — AnkiConnect v${version}`);
     } catch (err) {
-      alert(`❌ ${err instanceof Error ? err.message : String(err)}`);
+      await desktopApi.dialog.message(
+        `❌ ${err instanceof Error ? err.message : String(err)}`,
+        'error'
+      );
     }
   };
 

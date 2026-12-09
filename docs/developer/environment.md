@@ -33,7 +33,10 @@ browser before running root `test`, `test:ui` or `ci`; on Linux add `--with-deps
 to the installation command. It uses Chromium's new headless mode, so no separate
 headless shell is needed. The extension has no runnable test harness yet; its TypeScript
 compilation is checked by the build. Desktop frontend compilation is included,
-but native Tauri packaging is a separate operation.
+but native Tauri packaging is a separate operation. The Rust host is not part of
+the npm scripts; CI runs `cargo fmt --check` and `cargo test` in
+`apps/desktop/src-tauri` on Ubuntu and Windows. Locally, run them there after
+building the desktop frontend (for example `cargo test -j 1` to limit CPU use).
 
 `test:exchange` runs the built CLI against an isolated Anki stub. It checks
 export, native-field preview/import and failure exit codes, and that neither

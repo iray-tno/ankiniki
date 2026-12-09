@@ -56,7 +56,7 @@ jobs:
       - run: mise exec -- npm run test:ui
 
   desktop:
-    name: Desktop frontend / ${{ matrix.os }}
+    name: Desktop / ${{ matrix.os }}
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
@@ -68,6 +68,24 @@ jobs:
       - run: mise exec -- npm ci
       - run: mise exec -- npm run build -w packages/shared
       - run: mise exec -- npm run build -w apps/desktop
+      # Rust host (Tauri). The frontend build above provides frontendDist.
+      - name: Install Tauri system dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: apps/desktop/src-tauri
+      - name: cargo fmt --check
+        working-directory: apps/desktop/src-tauri
+        run: cargo fmt --check
+      - name: cargo test
+        working-directory: apps/desktop/src-tauri
+        run: cargo test --locked
 
   # ── Tests ─────────────────────────────────────────────────────────────────────
   test:

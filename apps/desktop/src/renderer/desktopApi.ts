@@ -1,5 +1,6 @@
 import { invoke } from '@tauri-apps/api/core';
 import { listen, type UnlistenFn } from '@tauri-apps/api/event';
+import { ask, message } from '@tauri-apps/plugin-dialog';
 import type { AppSettings, DueCards } from './types';
 
 export const isTauri = (): boolean => {
@@ -37,6 +38,27 @@ const DEFAULT_SETTINGS: AppSettings = {
 };
 
 export const desktopApi = {
+  /**
+   * Native dialogs. `window.confirm`/`alert` are not reliable in every Tauri
+   * webview (WKWebView ignores them), so use the dialog plugin when available.
+   */
+  dialog: {
+    confirm: (text: string, title = 'Ankiniki'): Promise<boolean> =>
+      isTauri()
+        ? ask(text, { title, kind: 'warning' })
+        : Promise.resolve(window.confirm(text)),
+    message: async (
+      text: string,
+      kind: 'info' | 'error' = 'info',
+      title = 'Ankiniki'
+    ): Promise<void> => {
+      if (isTauri()) {
+        await message(text, { title, kind });
+        return;
+      }
+      window.alert(text);
+    },
+  },
   anki: {
     /** AnkiConnect version; pass `url` to test an unsaved URL. */
     version: (url?: string): Promise<number> =>
@@ -90,12 +112,6 @@ export const desktopApi = {
     onNewCard: (callback: () => void): Promise<UnlistenFn> => {
       if (isTauri()) {
         return listen('menu-new-card', callback);
-      }
-      return Promise.resolve(() => {});
-    },
-    onImport: (callback: () => void): Promise<UnlistenFn> => {
-      if (isTauri()) {
-        return listen('menu-import', callback);
       }
       return Promise.resolve(() => {});
     },

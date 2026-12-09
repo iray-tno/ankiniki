@@ -42,11 +42,6 @@ fn setup_menu(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
                 .accelerator("CmdOrCtrl+N")
                 .build(app)?,
         )
-        .item(
-            &MenuItemBuilder::with_id("menu-import", "Import")
-                .accelerator("CmdOrCtrl+I")
-                .build(app)?,
-        )
         .separator()
         .quit()
         .build()?;
@@ -90,9 +85,6 @@ fn setup_menu(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
             "menu-new-card" => {
                 let _ = app_handle.emit("menu-new-card", ());
             }
-            "menu-import" => {
-                let _ = app_handle.emit("menu-import", ());
-            }
             "menu-review" => {
                 let _ = app_handle.emit("menu-review", ());
             }
@@ -113,6 +105,7 @@ fn setup_menu(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_log::Builder::default().build())
+        .plugin(tauri_plugin_dialog::init())
         .setup(|app| {
             let initial_settings = commands::load_settings(app.handle());
             app.manage(SettingsState {

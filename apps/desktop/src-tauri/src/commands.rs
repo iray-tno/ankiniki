@@ -9,8 +9,7 @@ fn get_settings_file_path(app: &AppHandle) -> Result<PathBuf, String> {
         .app_config_dir()
         .map_err(|e| format!("Failed to get app config dir: {}", e))?;
     if !dir.exists() {
-        fs::create_dir_all(&dir)
-            .map_err(|e| format!("Failed to create config dir: {}", e))?;
+        fs::create_dir_all(&dir).map_err(|e| format!("Failed to create config dir: {}", e))?;
     }
     Ok(dir.join("settings.json"))
 }
@@ -60,7 +59,10 @@ pub fn set_settings(
     if let Some(new_cards) = new_settings.get("newCardsPerDay").and_then(|v| v.as_u64()) {
         current.new_cards_per_day = new_cards as u32;
     }
-    if let Some(review_cards) = new_settings.get("reviewCardsPerDay").and_then(|v| v.as_u64()) {
+    if let Some(review_cards) = new_settings
+        .get("reviewCardsPerDay")
+        .and_then(|v| v.as_u64())
+    {
         current.review_cards_per_day = review_cards as u32;
     }
 
