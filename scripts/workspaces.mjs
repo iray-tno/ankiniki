@@ -29,7 +29,6 @@ function buildPackages() {
     'packages/shared',
     'packages/learning',
     'packages/learning-ui',
-    'packages/backend',
     'apps/cli',
   ]) {
     npm(['run', 'build', '-w', workspace]);
@@ -49,7 +48,6 @@ function typeCheck() {
   for (const workspace of [
     'packages/learning',
     'packages/learning-ui',
-    'packages/backend',
     'apps/cli',
     'apps/vscode-extension',
     'apps/desktop',
@@ -75,7 +73,6 @@ switch (process.argv[2]) {
       'packages/shared',
       'packages/learning',
       'packages/learning-ui',
-      'packages/backend',
       'apps/cli',
     ]) {
       npm(['test', '-w', workspace]);

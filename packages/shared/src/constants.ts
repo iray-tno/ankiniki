@@ -11,12 +11,6 @@ export const ANKI_MODELS = {
   CLOZE: 'Cloze',
 } as const;
 
-// Backend Server configuration
-export const SERVER = {
-  DEFAULT_PORT: 3001,
-  DEFAULT_URL: 'http://localhost:3001',
-} as const;
-
 // Optional Python ML service (services/ml-service)
 export const ML_SERVICE = {
   DEFAULT_URL: 'http://localhost:8000',

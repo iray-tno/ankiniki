@@ -7,14 +7,6 @@ import AnkiExport from 'anki-apkg-export';
 // Mock dependencies
 vi.mock('fs');
 vi.mock('anki-apkg-export');
-vi.mock('@ankiniki/backend/src/lib/import-parsers', async () => {
-  const actual = await vi.importActual(
-    '@ankiniki/backend/src/lib/import-parsers'
-  );
-  return {
-    ...actual,
-  };
-});
 
 describe('bundleFile', () => {
   const mockFilePath = 'test.json';
