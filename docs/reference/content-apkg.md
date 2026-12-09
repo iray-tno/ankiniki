@@ -49,6 +49,32 @@ Ankiの標準importでは、ノート更新に変更時刻・モデル構成・i
 
 Anki 26.9.3の標準import処理で、重複のない再import、本文・音声の更新、編集時刻による競合、学習予定と復習履歴の維持を確認した。[検証条件と再確認手順](../developer/content-apkg-verification.md)を参照。AnkiMobile・AnkiDroidやGUIでの実再生は今回の検証範囲に含まない。
 
+## 改訂の確認 (`content diff`)
+
+`ankiniki content diff <old> <new>`は、配布済みmanifestと改訂後manifestを`itemId`・`itemId/activityId`・`assetId`で比較し、追加・削除・変更とその項目名を出す。本文やローカルの絶対パスは出力しない。オフラインで動き、AnkiやGit操作は行わない。入力は`content.json`のみで、Markdownソースは先に`content build`する。
+
+```sh
+git show v1:lessons/content.json > old.json
+mise exec -- node apps/cli/dist/index.js content diff old.json lessons/content.json --public --json
+```
+
+両方ともスキーマ検証するが、音声は宣言された`byteLength`・`sha256`等で比較し実ファイルは読まない。Git履歴から取り出した旧manifestに音声がなくてもよい。新manifestの音声は`content validate`で確認する。
+
+| 重大度  | code                                         | 内容                                                                             |
+| ------- | -------------------------------------------- | -------------------------------------------------------------------------------- |
+| error   | `package-id-changed`                         | 全GUIDが変わり、学習者には別のノート群として入る                                 |
+| error   | `item-renamed` / `activity-renamed`          | 削除されたIDと同じ内容のIDが追加された。GUIDが変わり、旧ノートは更新されなくなる |
+| error   | `revision-not-incremented`                   | 内容が変わったのに`revision`が同じ                                               |
+| error   | `revision-decreased`                         | `revision`が下がった                                                             |
+| error   | `not-public`                                 | `--public`指定時、新manifestの教材・assetが公開宣言を満たさない                  |
+| warning | `item-removed` / `activity-removed`          | 学習者のコレクションに残ったノートは更新されなくなる                             |
+| warning | `visibility-narrowed` / `visibility-widened` | 教材・assetの公開区分が変わった。public化は公開の承認を確認する                  |
+| warning | `license-changed`                            | 教材・assetの配布条件の宣言が追加・変更・削除された                              |
+
+`revision`・`formatVersion`・assetの`path`だけの変更は内容の変更とみなさない。v1の文字列とv2の`plain`は同じ本文として比較する。rename判定は本文と練習定義が完全に一致する場合だけで、同時に本文も変えた場合は削除と追加として報告する。
+
+終了コードは、`--fail-on`（既定`error`、`warning`、`never`）の重大度以上のfindingがあれば2、なければ0。入力の読み込み・検証に失敗した場合は1で、`--json`ならエラーのJSONをstderrへ出す。レポートのJSONは終了コード0・2のどちらでもstdoutへ出す。`--modified-at`は比較しないため、配布時に時刻も進めること。
+
 ## 他の入口との違い
 
 このコマンドは教材を配るためのもの。既存`bundle`のFront/Back作成や、Ankiから取得した任意フィールドの[JSON交換](../design/anki-exchange.md)とは別の入口を使う。任意のAnkiモデル・コレクション全体の復元、AnkiWeb sync、独自SRSは追加していない。

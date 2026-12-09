@@ -66,6 +66,7 @@ ankiniki content build docs/examples/content/markdown-practice/lesson.md docs/ex
 ankiniki content validate docs/examples/content/basic-practice/content.json --public
 ankiniki content export docs/examples/content/basic-practice/content.json practice.apkg --modified-at 2026-10-14T12:00:00Z --public
 ankiniki content export-web docs/examples/content/markdown-practice/content.json web-bundle --modified-at 2026-10-15T12:00:00Z
+ankiniki content diff old-content.json docs/examples/content/basic-practice/content.json --json
 ankiniki study "Programming" --due
 ankiniki sync
 ```
