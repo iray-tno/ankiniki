@@ -88,30 +88,29 @@ const close = server =>
     server.close(error => (error ? rejectClose(error) : resolveClose()))
   );
 const execute = promisify(execFile);
-// Export and import talk to AnkiConnect directly. The configured backend URL
-// points at a tripwire: any health check or import request would be recorded,
-// and holding the port also prevents the CLI from starting its own backend.
-const backendRequests = [];
-const backendTripwire = createServer((req, res) => {
-  backendRequests.push(`${req.method} ${req.url}`);
+// Export and import talk to AnkiConnect only. The configured ML service URL
+// points at a tripwire: any health check or generation request is recorded.
+const mlRequests = [];
+const mlTripwire = createServer((req, res) => {
+  mlRequests.push(`${req.method} ${req.url}`);
   res.statusCode = 503;
   res.end();
 });
 
-function assertBackendUnused() {
-  assert.deepEqual(backendRequests, [], 'CLI contacted the Express backend');
+function assertMlUnused() {
+  assert.deepEqual(mlRequests, [], 'CLI contacted the ML service');
 }
 
 try {
   await listen(fakeAnki);
-  await listen(backendTripwire);
-  const backendUrl = `http://127.0.0.1:${backendTripwire.address().port}`;
+  await listen(mlTripwire);
+  const mlUrl = `http://127.0.0.1:${mlTripwire.address().port}`;
   const configPath = join(scratch, 'config.json');
   writeFileSync(
     configPath,
     JSON.stringify({
       ankiConnectUrl: `http://127.0.0.1:${fakeAnki.address().port}`,
-      serverUrl: backendUrl,
+      mlServiceUrl: mlUrl,
     })
   );
   const cli = args =>
@@ -122,7 +121,6 @@ try {
       env: {
         ...process.env,
         ANKINIKI_CONFIG_PATH: configPath,
-        ML_SERVICE_URL: `http://127.0.0.1:${fakeAnki.address().port}`,
         NODE_ENV: 'test',
         LOG_LEVEL: 'error',
       },
@@ -139,7 +137,7 @@ try {
   assert.match(preview.stdout, /Code:/);
   assert.match(preview.stdout, /Source:/);
   assert.equal(writes.length, 0);
-  assertBackendUnused();
+  assertMlUnused();
 
   await cli(['note', 'import', output, '--deck-name', 'Programming Copy']);
   assert.equal(writes.length, records.length);
@@ -151,7 +149,7 @@ try {
       tags: note.tags,
     });
   });
-  assertBackendUnused();
+  assertMlUnused();
 
   models.clear();
   await assert.rejects(
@@ -159,13 +157,13 @@ try {
     error => error.code === 1
   );
   assert.equal(writes.length, records.length);
-  assertBackendUnused();
+  assertMlUnused();
   console.log(
-    'CLI JSON export, preview, import and failure handling passed against an isolated Anki stub without the Express backend.'
+    'CLI JSON export, preview, import and failure handling passed against an isolated Anki stub without contacting the ML service.'
   );
 } finally {
   await close(fakeAnki);
-  await close(backendTripwire);
+  await close(mlTripwire);
   const target = resolve(scratch);
   assert.ok(target.startsWith(resolve(scratchRoot) + sep));
   rmSync(target, { recursive: true, force: true });

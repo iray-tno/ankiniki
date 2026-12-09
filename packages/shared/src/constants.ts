@@ -17,6 +17,13 @@ export const SERVER = {
   DEFAULT_URL: 'http://localhost:3001',
 } as const;
 
+// Optional Python ML service (services/ml-service)
+export const ML_SERVICE = {
+  DEFAULT_URL: 'http://localhost:8000',
+  GENERATE_TIMEOUT: 60000,
+  HEALTH_TIMEOUT: 5000,
+} as const;
+
 // Application configuration
 export const APP_CONFIG = {
   NAME: 'Ankiniki',

@@ -1,5 +1,5 @@
 import * as vscode from 'vscode';
-import { ANKI_MODELS } from '@ankiniki/shared';
+import { ANKI_MODELS, MlServiceClient } from '@ankiniki/shared';
 import { AnkiConnectClient } from './ankiConnect';
 import { ConfigurationManager } from './configuration';
 import { NotificationManager } from './notifications';
@@ -163,7 +163,9 @@ export class CardCreationService {
     language: string,
     filePath: string
   ): Promise<void> {
-    const serverUrl = this.config.getServerUrl();
+    const mlClient = new MlServiceClient({
+      baseURL: this.config.getMlServiceUrl(),
+    });
     const defaultDeck = this.config.getDefaultDeck();
 
     // Map VS Code language IDs to content types
@@ -192,57 +194,25 @@ export class CardCreationService {
           ? 'code'
           : 'text';
 
-    interface GeneratedCard {
-      front: string;
-      back: string;
-      tags: string[];
-      difficulty: string;
-      // eslint-disable-next-line @typescript-eslint/naming-convention
-      confidence_score: number;
-    }
-
     try {
-      // Step 1 — generate cards via backend ML service
+      // Step 1 — generate cards via the optional ML service
       const generated = await this.notifications.showProgress(
         'Ankiniki: Generating cards with AI…',
         async () => {
-          const response = await fetch(`${serverUrl}/api/ml/generate/cards`, {
-            method: 'POST',
+          const response = await mlClient.generateCards({
+            content,
             // eslint-disable-next-line @typescript-eslint/naming-convention
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              content,
-              // eslint-disable-next-line @typescript-eslint/naming-convention
-              content_type: contentType,
-              // eslint-disable-next-line @typescript-eslint/naming-convention
-              difficulty_level: 'intermediate',
-              // eslint-disable-next-line @typescript-eslint/naming-convention
-              max_cards: 10,
-              ...(codeLanguages.has(language)
-                ? // eslint-disable-next-line @typescript-eslint/naming-convention
-                  { programming_language: language }
-                : {}),
-            }),
+            content_type: contentType,
+            // eslint-disable-next-line @typescript-eslint/naming-convention
+            difficulty_level: 'intermediate',
+            // eslint-disable-next-line @typescript-eslint/naming-convention
+            max_cards: 10,
+            ...(codeLanguages.has(language)
+              ? // eslint-disable-next-line @typescript-eslint/naming-convention
+                { programming_language: language }
+              : {}),
           });
-
-          if (!response.ok) {
-            const err = (await response.json().catch(() => ({}))) as {
-              detail?: string;
-            };
-            throw new Error(err.detail ?? `HTTP ${response.status}`);
-          }
-
-          const body = (await response.json()) as {
-            success: boolean;
-            data: { success: boolean; cards: GeneratedCard[] };
-            detail?: string;
-          };
-
-          if (!body.success) {
-            throw new Error(body.detail ?? 'Generation failed');
-          }
-
-          return body.data?.cards ?? [];
+          return response.cards;
         }
       );
 

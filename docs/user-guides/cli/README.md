@@ -13,12 +13,12 @@ Before using the CLI you need:
 1. **Anki desktop** running on your machine
 2. **AnkiConnect addon** installed in Anki (code: `2055492159`)
    - Anki → Tools → Add-ons → Get Add-ons → enter the code
-3. **Ankiniki backend server** only for `note generate` (the CLI starts it
-   automatically when it is not running; `note import` does not use it)
+3. **Optional ML service** only for `note generate`. The CLI calls it
+   directly at `mlServiceUrl` (default `http://localhost:8000`); no other
+   command needs it, and the CLI does not start it for you.
    ```bash
-   # From the project root
-   mise exec -- npm run dev --workspace=@ankiniki/backend
-   # Server starts at http://localhost:3001
+   # From the project root (first time: mise exec -- npm run ml-service:install)
+   mise exec -- npm run ml-service:dev
    ```
 
 ---
@@ -80,7 +80,7 @@ ankiniki bundle          Build .apkg offline (no Anki required)
 ankiniki study           In-terminal study session
 ankiniki stats           Review statistics dashboard
 ankiniki sync            Trigger AnkiWeb sync
-ankiniki status          Check Anki + backend connections
+ankiniki status          Check Anki + optional ML service
 ankiniki config          Manage settings
 ```
 
@@ -182,7 +182,7 @@ ankiniki note delete 1700000001 --force   # skip confirmation
 
 ## `note generate` — AI-generate cards
 
-Generate flashcards from a file or piped content using the AI backend.
+Generate flashcards from a file or piped content using the optional ML service.
 
 ```bash
 ankiniki note generate <file>   [options]
@@ -390,18 +390,18 @@ Triggers the same sync as Anki's built-in "Sync" button. Requires an AnkiWeb acc
 ```bash
 ankiniki config --show
 ankiniki config --set defaultDeck=JavaScript
-ankiniki config --set serverUrl=http://localhost:3001
+ankiniki config --set mlServiceUrl=http://localhost:8000
 ankiniki config --edit
 ankiniki config --reset
 ```
 
-| Key              | Default                 | Description                            |
-| ---------------- | ----------------------- | -------------------------------------- |
-| `ankiConnectUrl` | `http://localhost:8765` | AnkiConnect API endpoint               |
-| `serverUrl`      | `http://localhost:3001` | Ankiniki backend (for generate only)   |
-| `defaultDeck`    | `Default`               | Deck used when none is specified       |
-| `defaultModel`   | `Basic`                 | Card model used when none is specified |
-| `debugMode`      | `false`                 | Verbose logging                        |
+| Key              | Default                 | Description                             |
+| ---------------- | ----------------------- | --------------------------------------- |
+| `ankiConnectUrl` | `http://localhost:8765` | AnkiConnect API endpoint                |
+| `mlServiceUrl`   | `http://localhost:8000` | Optional ML service (for generate only) |
+| `defaultDeck`    | `Default`               | Deck used when none is specified        |
+| `defaultModel`   | `Basic`                 | Card model used when none is specified  |
+| `debugMode`      | `false`                 | Verbose logging                         |
 
 Config is saved at `~/.ankiniki.json`.
 

@@ -4,8 +4,11 @@
 
 import { Command } from 'commander';
 import chalk from 'chalk';
-import axios from 'axios';
-import { ANKI_CONNECT, SERVER } from '@ankiniki/shared';
+import {
+  ANKI_CONNECT,
+  MlServiceClient,
+  MlServiceError,
+} from '@ankiniki/shared';
 import { AnkiClient } from '../anki-client';
 import { loadConfig } from '../config';
 
@@ -51,86 +54,25 @@ async function checkAnkiConnect(url: string): Promise<ServiceStatus> {
   }
 }
 
-async function checkBackend(
-  serverUrl: string
-): Promise<ServiceStatus & { version?: string; ankiConnected?: boolean }> {
-  const healthUrl = `${serverUrl}/health`.replace(/([^:]\/)\/+/g, '$1');
-  try {
-    const response = await axios.get<{
-      success: boolean;
-      data: {
-        status: string;
-        version: string;
-        ankiConnect: { connected: boolean; url: string };
-      };
-    }>(healthUrl, { timeout: 3000 });
-
-    const data = response.data.data;
-    const running = response.status === 200 || response.status === 503;
-    return {
-      name: 'Backend server',
-      url: serverUrl,
-      ok: running,
-      version: data?.version,
-      ankiConnected: data?.ankiConnect?.connected,
-    };
-  } catch (error) {
-    if (axios.isAxiosError(error) && error.response) {
-      // Got a response — server is up but returned an error code
-      const data = error.response.data?.data;
-      return {
-        name: 'Backend server',
-        url: serverUrl,
-        ok: true,
-        version: data?.version,
-        ankiConnected: data?.ankiConnect?.connected,
-      };
-    }
-    return {
-      name: 'Backend server',
-      url: serverUrl,
-      ok: false,
-      detail: error instanceof Error ? error.message : String(error),
-      hint: 'Optional — only note generate uses it. Start it with: mise exec -- npm run dev -w packages/backend',
-    };
-  }
-}
-
 async function checkMlService(
   mlUrl: string
-): Promise<ServiceStatus & { models?: string[] }> {
-  // ML health is exposed through the backend proxy
-  const healthUrl = `${mlUrl}/api/ml/health`.replace(/([^:]\/)\/+/g, '$1');
+): Promise<ServiceStatus & { services?: Record<string, string> }> {
+  const client = new MlServiceClient({ baseURL: mlUrl });
   try {
-    const response = await axios.get<{
-      success: boolean;
-      data: { available: boolean; base_url: string; models: unknown };
-    }>(healthUrl, { timeout: 5000 });
-
-    const data = response.data.data;
-    const available = data?.available === true;
-    const models =
-      data?.models && typeof data.models === 'object'
-        ? Object.keys(data.models as Record<string, unknown>)
-        : [];
-
+    const health = await client.health();
     return {
       name: 'ML service',
-      url: data?.base_url ?? mlUrl,
-      ok: available,
-      models,
-      detail: available ? undefined : 'Service reported as unavailable',
-      hint: available
-        ? undefined
-        : 'ML service is optional — template-based fallback is active. To enable AI: cd services/ml-service && uvicorn main:app',
+      url: client.baseURL,
+      ok: true,
+      services: health.services,
     };
   } catch (error) {
     return {
       name: 'ML service',
-      url: mlUrl,
+      url: client.baseURL,
       ok: false,
-      detail: error instanceof Error ? error.message : String(error),
-      hint: 'ML service is optional — template-based card generation will be used as fallback.',
+      detail: error instanceof MlServiceError ? undefined : String(error),
+      hint: 'Optional — only note generate uses it. Start it with: mise exec -- npm run ml-service:dev',
     };
   }
 }
@@ -161,44 +103,21 @@ export function createStatusCommand(): Command {
       const config = loadConfig();
 
       const ankiUrl = config.ankiConnectUrl ?? ANKI_CONNECT.DEFAULT_URL;
-      const serverUrl = config.serverUrl ?? SERVER.DEFAULT_URL;
-      // ML health is proxied through the backend — we query via the backend URL
-      const mlProxyUrl = serverUrl;
+      const mlUrl = config.mlServiceUrl;
 
       console.log(chalk.bold('\n📊 Ankiniki status\n'));
 
       // Run all checks in parallel
-      const [anki, backend, ml] = await Promise.all([
+      const [anki, ml] = await Promise.all([
         checkAnkiConnect(ankiUrl),
-        checkBackend(serverUrl),
-        checkMlService(mlProxyUrl),
+        checkMlService(mlUrl),
       ]);
 
       // ── Services ──────────────────────────────────────────────────────
       console.log(chalk.bold('Services'));
       renderService(anki);
 
-      // The backend only proxies AI generation for the CLI — warn, never hard-fail
-      const backendIcon = backend.ok ? OK : WARN;
-      const backendName = backend.ok
-        ? chalk.white(backend.name)
-        : chalk.yellow(`${backend.name} (optional)`);
-      console.log(
-        `  ${backendIcon}  ${backendName}  ${chalk.gray(backend.url)}`
-      );
-      if (!backend.ok && backend.hint) {
-        console.log(`     ${chalk.yellow('→')} ${chalk.gray(backend.hint)}`);
-      }
-      if (backend.ok && backend.ankiConnected === false) {
-        console.log(
-          `     ${WARN}  ${chalk.gray("Backend can't reach AnkiConnect — check its ANKI_CONNECT_URL.")}`
-        );
-      }
-      if (backend.ok && backend.version) {
-        console.log(`     ${chalk.gray(`version ${backend.version}`)}`);
-      }
-
-      // ML service — only warn, never hard-fail
+      // ML service is optional (only note generate) — warn, never hard-fail
       const mlIcon = ml.ok ? OK : WARN;
       const mlName = ml.ok
         ? chalk.white(ml.name)
@@ -207,13 +126,17 @@ export function createStatusCommand(): Command {
       if (!ml.ok && ml.hint) {
         console.log(`     ${chalk.yellow('→')} ${chalk.gray(ml.hint)}`);
       }
+      if (ml.ok && ml.services && Object.keys(ml.services).length) {
+        const services = Object.entries(ml.services)
+          .map(([name, state]) => `${name}: ${state}`)
+          .join(', ');
+        console.log(`     ${chalk.gray(services)}`);
+      }
 
       // ── Configuration ─────────────────────────────────────────────────
       console.log(chalk.bold('\nConfiguration'));
       console.log(`  ${chalk.gray('AnkiConnect URL:')} ${chalk.cyan(ankiUrl)}`);
-      console.log(
-        `  ${chalk.gray('Backend URL:    ')} ${chalk.cyan(serverUrl)}`
-      );
+      console.log(`  ${chalk.gray('ML service URL: ')} ${chalk.cyan(mlUrl)}`);
       console.log(
         `  ${chalk.gray('Default deck:   ')} ${chalk.cyan(config.defaultDeck)}`
       );
@@ -223,7 +146,7 @@ export function createStatusCommand(): Command {
 
       // ── Overall verdict ───────────────────────────────────────────────
       console.log();
-      if (anki.ok && backend.ok) {
+      if (anki.ok && ml.ok) {
         console.log(
           chalk.green('✓ All core services are reachable — ready to use.')
         );
@@ -233,7 +156,9 @@ export function createStatusCommand(): Command {
             '✓ AnkiConnect is reachable — note, deck, import and study commands are ready.'
           )
         );
-        console.log(chalk.gray('  Start the backend only for note generate.'));
+        console.log(
+          chalk.gray('  Start the ML service only for note generate.')
+        );
       } else {
         console.log(
           chalk.red('✗ AnkiConnect is not reachable — start Anki to begin.')

@@ -40,7 +40,7 @@ building the desktop frontend (for example `cargo test -j 1` to limit CPU use).
 
 `test:exchange` runs the built CLI against an isolated Anki stub. It checks
 export, native-field preview/import and failure exit codes, and that neither
-command contacts or starts the Express backend. Build packages first when running this check separately.
+command contacts the optional ML service. Build packages first when running this check separately.
 The full `ci` command includes it. No real Anki collection is used.
 
 `test:content` checks the built offline lesson-to-APKG command, reproducible
