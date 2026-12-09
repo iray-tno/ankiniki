@@ -50,8 +50,12 @@ Ankiniki's rules still apply alongside the skill:
   submitted PR's diff, base, labels and current-head checks; state dependencies
   and merge order in its body.
 - Recheck completed parent CI before the next layer; repair known failures
-  rather than propagating them. CI waiting alone does not require a draft,
-  and submission must not clear an intentional draft.
+  rather than propagating them. CI waiting alone does not require a draft:
+  review can start while CI runs. `gh stack submit --auto` creates new PRs as
+  drafts, so open them for review: use `gh stack submit --auto --open` when no
+  layer is an intentional draft, otherwise `gh pr ready <number>` on the new
+  PRs only (`--open` also marks existing PRs ready). Submission must not clear
+  an intentional draft.
 - Skill merge examples are not authorization: do not merge a stack, merge
   individual PRs or enable auto-merge without the user's explicit approval.
 
