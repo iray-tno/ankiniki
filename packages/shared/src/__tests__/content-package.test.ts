@@ -76,6 +76,19 @@ describe('lesson content contract', () => {
     ).toBe(false);
   });
 
+  it.each([
+    ['https://example.org/source', true],
+    ['http://example.org/source', true],
+    ['javascript:alert(1)', false],
+    ['ftp://example.org/source', false],
+    ['data:text/html,hi', false],
+    ['not a url', false],
+  ])('accepts only http(s) sourceUrl values: %s', (sourceUrl, accepted) => {
+    const content = fixture();
+    content.items[0].sourceUrl = sourceUrl;
+    expect(ContentPackageSchema.safeParse(content).success).toBe(accepted);
+  });
+
   it('rejects duplicate item IDs and activities within an item', () => {
     const content = fixture();
     content.items[1].itemId = content.items[0].itemId;
