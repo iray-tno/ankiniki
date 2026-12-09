@@ -1,6 +1,5 @@
 import React, { useEffect, useState } from 'react';
-
-const BACKEND_URL = 'http://localhost:3001';
+import { desktopApi } from '../desktopApi';
 
 interface DeckListProps {
   onSelectDeck: (deckName: string) => void;
@@ -21,12 +20,7 @@ export function DeckList({ onSelectDeck }: DeckListProps) {
     try {
       setLoading(true);
       setError(null);
-      const res = await fetch(`${BACKEND_URL}/api/decks`);
-      if (!res.ok) {
-        throw new Error(`Server error: ${res.status}`);
-      }
-      const { data } = await res.json();
-      setDecks(data as string[]);
+      setDecks(await desktopApi.anki.listDecks());
     } catch (err) {
       setError(
         err instanceof Error
@@ -43,15 +37,7 @@ export function DeckList({ onSelectDeck }: DeckListProps) {
       return;
     }
     try {
-      const res = await fetch(`${BACKEND_URL}/api/decks`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name: newDeckName.trim() }),
-      });
-      if (!res.ok) {
-        const body = await res.json().catch(() => ({}));
-        throw new Error(body.message ?? `Server error: ${res.status}`);
-      }
+      await desktopApi.anki.createDeck(newDeckName.trim());
       setNewDeckName('');
       setShowCreateForm(false);
       await loadDecks();
@@ -62,22 +48,15 @@ export function DeckList({ onSelectDeck }: DeckListProps) {
 
   const deleteDeck = async (name: string, e: React.MouseEvent) => {
     e.stopPropagation();
-    if (!window.confirm(`Delete deck "${name}"? This cannot be undone.`)) {
+    if (
+      !(await desktopApi.dialog.confirm(
+        `Delete deck "${name}"? This cannot be undone.`
+      ))
+    ) {
       return;
     }
     try {
-      const res = await fetch(
-        `${BACKEND_URL}/api/decks/${encodeURIComponent(name)}`,
-        {
-          method: 'DELETE',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ deleteCards: false }),
-        }
-      );
-      if (!res.ok) {
-        const body = await res.json().catch(() => ({}));
-        throw new Error(body.message ?? `Server error: ${res.status}`);
-      }
+      await desktopApi.anki.deleteDeck(name, false);
       await loadDecks();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to delete deck');

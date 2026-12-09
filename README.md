@@ -24,7 +24,7 @@ are planned.
 | ---------- | ------------------------------- | -------------------------------------------------------- |
 | CLI        | TypeScript, Commander           | Note/deck management, import/export, study, AnkiWeb sync |
 | Shared     | TypeScript, Zod                 | AnkiConnect client, parsers, types and validation        |
-| Backend    | Express                         | Desktop API and AI generation proxy (to be retired)      |
+| Backend    | Express                         | AI generation proxy for the CLI (to be retired)          |
 | Desktop    | Tauri 2, Rust, React, Hozo/Vite | Decks, card creation, study and settings                 |
 | VS Code    | TypeScript extension            | Selection/code cards and file generation                 |
 | ML service | Python, FastAPI                 | Optional content processing and generation               |

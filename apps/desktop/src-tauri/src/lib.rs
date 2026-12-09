@@ -1,3 +1,5 @@
+pub mod anki;
+pub mod anki_commands;
 pub mod commands;
 
 use serde::{Deserialize, Serialize};
@@ -38,11 +40,6 @@ fn setup_menu(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
         .item(
             &MenuItemBuilder::with_id("menu-new-card", "New Card")
                 .accelerator("CmdOrCtrl+N")
-                .build(app)?,
-        )
-        .item(
-            &MenuItemBuilder::with_id("menu-import", "Import")
-                .accelerator("CmdOrCtrl+I")
                 .build(app)?,
         )
         .separator()
@@ -88,9 +85,6 @@ fn setup_menu(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
             "menu-new-card" => {
                 let _ = app_handle.emit("menu-new-card", ());
             }
-            "menu-import" => {
-                let _ = app_handle.emit("menu-import", ());
-            }
             "menu-review" => {
                 let _ = app_handle.emit("menu-review", ());
             }
@@ -111,6 +105,7 @@ fn setup_menu(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_log::Builder::default().build())
+        .plugin(tauri_plugin_dialog::init())
         .setup(|app| {
             let initial_settings = commands::load_settings(app.handle());
             app.manage(SettingsState {
@@ -123,7 +118,15 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             commands::get_settings,
-            commands::set_settings
+            commands::set_settings,
+            anki_commands::anki_version,
+            anki_commands::list_decks,
+            anki_commands::create_deck,
+            anki_commands::delete_deck,
+            anki_commands::add_card,
+            anki_commands::due_cards,
+            anki_commands::answer_card,
+            anki_commands::sync_anki
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

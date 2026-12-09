@@ -7,8 +7,6 @@ import { Settings } from './components/Settings';
 
 import { desktopApi } from './desktopApi';
 
-const BACKEND_URL = 'http://localhost:3001';
-
 type View = 'decks' | 'editor' | 'study' | 'settings';
 type ToastType = 'info' | 'success' | 'error';
 
@@ -37,11 +35,7 @@ function App() {
   const triggerSync = useCallback(async () => {
     addToast('info', 'Syncing with AnkiWeb…');
     try {
-      const res = await fetch(`${BACKEND_URL}/api/sync`, { method: 'POST' });
-      if (!res.ok) {
-        const body = await res.json().catch(() => ({}));
-        throw new Error(body.message ?? `Server error: ${res.status}`);
-      }
+      await desktopApi.anki.sync();
       addToast('success', 'Sync complete');
     } catch (err) {
       addToast(

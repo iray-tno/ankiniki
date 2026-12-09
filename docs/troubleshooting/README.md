@@ -132,39 +132,35 @@ cd ../../apps/cli && npm run build
 
 **Solutions:**
 
-1. **Check logs**:
+1. **Check logs**: run the Tauri app in development mode and read the Rust and
+   Vite output in the terminal:
 
    ```bash
-   # View Electron logs
-   cd apps/desktop
-   mise exec -- npm run dev  # Look for error messages in terminal
+   mise exec -- npm run dev -w apps/desktop
    ```
 
-2. **Clear app data**:
-   - **Windows**: `%APPDATA%/ankiniki/`
-   - **macOS**: `~/Library/Application Support/ankiniki/`
-   - **Linux**: `~/.config/ankiniki/`
+2. **Check the native prerequisites**: Rust and the OS packages from
+   [Tauri's prerequisites](https://v2.tauri.app/start/prerequisites/) (on Windows:
+   C++ build tools and WebView2). See the
+   [environment guide](../developer/environment.md).
 
-3. **Rebuild native modules**:
-   ```bash
-   cd apps/desktop
-   mise exec -- npm run rebuild
-   ```
+3. **Reset settings**: the desktop stores `settings.json` in its config
+   directory (identifier `com.ankiniki.desktop`):
+   - **Windows**: `%APPDATA%\com.ankiniki.desktop\`
+   - **macOS**: `~/Library/Application Support/com.ankiniki.desktop/`
+   - **Linux**: `~/.config/com.ankiniki.desktop/`
 
 #### Issue: White screen / app loads but shows nothing
 
 **Solutions:**
 
-1. **Enable DevTools for debugging**:
-   - Add `--enable-devtools` flag or press `Ctrl+Shift+I`
-   - Check console for JavaScript errors
+1. **Open the webview DevTools** in a development build (right-click →
+   Inspect, or `Ctrl+Shift+I` / `Cmd+Option+I`) and check the console for
+   JavaScript or Content Security Policy errors.
 
-2. **Check renderer process**:
-   ```bash
-   # Start in development mode
-   cd apps/desktop
-   mise exec -- npm run dev
-   ```
+2. **Make sure you are running the Tauri app**, not only the Vite preview:
+   `npm run dev:frontend` shows the layout, but Anki operations need the Tauri
+   host (`mise exec -- npm run dev -w apps/desktop`).
 
 ### UI and Functionality Issues
 

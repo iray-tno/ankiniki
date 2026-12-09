@@ -48,13 +48,13 @@ not a full backup of models, media and review history. Read the
 
 ## Run the desktop
 
-In separate terminals:
+Start Anki with AnkiConnect, then:
 
 ```sh
-mise exec -- npm run dev -w packages/backend
 mise exec -- npm run dev -w apps/desktop
 ```
 
-The desktop uses Tauri and still obtains card/deck/study data from Express.
+The desktop uses Tauri and calls AnkiConnect directly from its Rust host for
+decks, card creation, study and sync; the Express backend is not needed.
 The [architecture](../design/local-first-architecture.md) describes the planned
 shared core and mobile integration.
