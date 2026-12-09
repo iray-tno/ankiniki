@@ -1,11 +1,11 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import axios from 'axios';
 import { createStatusCommand } from '../commands/status';
 
 // mockPing starts with 'mock' so vi.mock hoisting can access it
 const mockPing = vi.fn().mockResolvedValue(true);
+const mockFetch = vi.fn();
+vi.stubGlobal('fetch', mockFetch);
 
-vi.mock('axios');
 vi.mock('../anki-client', () => ({
   AnkiClient: class {
     ping = mockPing;
@@ -14,7 +14,7 @@ vi.mock('../anki-client', () => ({
 vi.mock('../config', () => ({
   loadConfig: vi.fn().mockReturnValue({
     ankiConnectUrl: 'http://localhost:8765',
-    serverUrl: 'http://localhost:3001',
+    mlServiceUrl: 'http://localhost:8000',
     defaultDeck: 'Default',
     defaultModel: 'Basic',
   }),
@@ -22,6 +22,23 @@ vi.mock('../config', () => ({
 
 const consoleSpy = vi.spyOn(console, 'log').mockImplementation(() => {});
 vi.spyOn(console, 'error').mockImplementation(() => {});
+
+function mlHealthy(): void {
+  mockFetch.mockResolvedValue(
+    new Response(
+      JSON.stringify({
+        status: 'healthy',
+        version: '1.0.0',
+        services: { openai: 'available' },
+      }),
+      { status: 200, headers: { 'Content-Type': 'application/json' } }
+    )
+  );
+}
+
+function mlDown(): void {
+  mockFetch.mockRejectedValue(new TypeError('fetch failed'));
+}
 
 describe('status command', () => {
   beforeEach(() => {
@@ -35,116 +52,59 @@ describe('status command', () => {
     await cmd.parseAsync([], { from: 'user' });
   }
 
-  it('reports all-ok when AnkiConnect and backend are up', async () => {
-    vi.mocked(axios.get)
-      .mockResolvedValueOnce({
-        status: 200,
-        data: {
-          success: true,
-          data: {
-            status: 'ok',
-            version: '1.2.3',
-            ankiConnect: { connected: true, url: 'http://localhost:8765' },
-          },
-        },
-      })
-      .mockResolvedValueOnce({
-        status: 200,
-        data: {
-          success: true,
-          data: {
-            available: true,
-            base_url: 'http://localhost:8000',
-            models: { gpt: {} },
-          },
-        },
-      });
+  function output(): string {
+    return consoleSpy.mock.calls.map(c => c[0]).join('\n');
+  }
+
+  it('checks the ML service health endpoint directly', async () => {
+    mlHealthy();
 
     await runStatus();
 
-    const output = consoleSpy.mock.calls.map(c => c[0]).join('\n');
-    expect(output).toContain('All core services are reachable');
+    expect(mockFetch).toHaveBeenCalledTimes(1);
+    expect(mockFetch.mock.calls[0][0]).toBe('http://localhost:8000/health');
+    expect(output()).toContain('All core services are reachable');
+    expect(output()).toContain('openai: available');
   });
 
-  it('reports anki-only when backend is down', async () => {
-    vi.mocked(axios.get).mockRejectedValue(new Error('ECONNREFUSED'));
-    vi.mocked(axios.isAxiosError).mockReturnValue(false);
+  it('reports anki-only when the ML service is down', async () => {
+    mlDown();
 
     await runStatus();
 
-    const output = consoleSpy.mock.calls.map(c => c[0]).join('\n');
-    expect(output).toContain('AnkiConnect is reachable');
-    expect(output).toContain('import and study commands are ready');
-    expect(output).toContain('Backend server (optional)');
-    expect(output).toContain('Start the backend only for note generate');
+    expect(output()).toContain('AnkiConnect is reachable');
+    expect(output()).toContain('import and study commands are ready');
+    expect(output()).toContain('ML service (optional)');
+    expect(output()).toContain('npm run ml-service:dev');
+    expect(output()).toContain('Start the ML service only for note generate');
   });
 
   it('reports fully-down when AnkiConnect ping fails', async () => {
     mockPing.mockResolvedValueOnce(false);
-
-    vi.mocked(axios.get).mockRejectedValue(new Error('ECONNREFUSED'));
-    vi.mocked(axios.isAxiosError).mockReturnValue(false);
+    mlDown();
 
     await runStatus();
 
-    const output = consoleSpy.mock.calls.map(c => c[0]).join('\n');
-    expect(output).toContain('AnkiConnect is not reachable');
+    expect(output()).toContain('AnkiConnect is not reachable');
   });
 
-  it('shows backend version when available', async () => {
-    vi.mocked(axios.get)
-      .mockResolvedValueOnce({
-        status: 200,
-        data: {
-          success: true,
-          data: {
-            status: 'ok',
-            version: '2.0.0',
-            ankiConnect: { connected: true, url: 'http://localhost:8765' },
-          },
-        },
-      })
-      .mockRejectedValueOnce(new Error('ML down'));
-    vi.mocked(axios.isAxiosError).mockReturnValue(false);
+  it('no longer reports an Express backend', async () => {
+    mlHealthy();
 
     await runStatus();
 
-    const output = consoleSpy.mock.calls.map(c => c[0]).join('\n');
-    expect(output).toContain('2.0.0');
-  });
-
-  it('shows backend AnkiConnect warning when backend is up but cannot reach Anki', async () => {
-    vi.mocked(axios.get)
-      .mockResolvedValueOnce({
-        status: 200,
-        data: {
-          success: true,
-          data: {
-            status: 'degraded',
-            version: '1.0.0',
-            ankiConnect: { connected: false, url: 'http://localhost:8765' },
-          },
-        },
-      })
-      .mockRejectedValueOnce(new Error('ML down'));
-    vi.mocked(axios.isAxiosError).mockReturnValue(false);
-
-    await runStatus();
-
-    const output = consoleSpy.mock.calls.map(c => c[0]).join('\n');
-    expect(output).toContain("Backend can't reach AnkiConnect");
+    expect(output()).not.toContain('Backend');
+    expect(output()).not.toContain('3001');
   });
 
   it('outputs configured URLs and deck/model', async () => {
-    vi.mocked(axios.get).mockRejectedValue(new Error('down'));
-    vi.mocked(axios.isAxiosError).mockReturnValue(false);
+    mlDown();
 
     await runStatus();
 
-    const output = consoleSpy.mock.calls.map(c => c[0]).join('\n');
-    expect(output).toContain('http://localhost:8765');
-    expect(output).toContain('http://localhost:3001');
-    expect(output).toContain('Default');
-    expect(output).toContain('Basic');
+    expect(output()).toContain('http://localhost:8765');
+    expect(output()).toContain('http://localhost:8000');
+    expect(output()).toContain('Default');
+    expect(output()).toContain('Basic');
   });
 });

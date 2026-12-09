@@ -1,5 +1,5 @@
 /**
- * Anki-side steps of note import, shared by the CLI and the Express routes.
+ * Anki-side steps of note import used by the CLI.
  * Parsing stays in import-parsers; this module checks models and writes notes.
  */
 

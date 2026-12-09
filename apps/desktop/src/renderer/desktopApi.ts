@@ -29,12 +29,10 @@ async function ankiCommand<T>(
 }
 
 const STORAGE_KEY = 'ankiniki-settings';
-const DEFAULT_SETTINGS: AppSettings = {
+export const DEFAULT_SETTINGS: AppSettings = {
   ankiConnectUrl: 'http://localhost:8765',
   theme: 'system',
-  autoSync: true,
-  newCardsPerDay: 20,
-  reviewCardsPerDay: 200,
+  studySessionSize: 20,
 };
 
 export const desktopApi = {

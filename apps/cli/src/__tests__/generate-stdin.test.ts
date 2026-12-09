@@ -19,16 +19,10 @@ vi.mock('../anki-client', () => ({
   },
 }));
 
-vi.mock('../backend-manager', () => ({
-  BackendManager: {
-    ensure: vi.fn().mockResolvedValue(undefined),
-  },
-}));
-
 vi.mock('../config', () => ({
   loadConfig: vi.fn().mockReturnValue({
     defaultDeck: 'Default',
-    serverUrl: 'http://localhost:3001',
+    mlServiceUrl: 'http://localhost:8000',
   }),
 }));
 
@@ -47,28 +41,34 @@ vi.mock('inquirer', () => ({
   },
 }));
 
-vi.mock('axios', () => ({
-  default: {
-    post: vi.fn().mockResolvedValue({
-      data: {
-        success: true,
-        data: {
-          success: true,
-          cards: [
-            {
-              front: 'What is TypeScript?',
-              back: 'A typed superset of JavaScript',
-              tags: ['typescript'],
-              difficulty: 'beginner',
-              confidence_score: 0.9,
-            },
-          ],
+// Generation calls the ML service directly (no Express backend).
+const mockFetch = vi.fn();
+vi.stubGlobal('fetch', mockFetch);
+
+function mlResponse(): Response {
+  return new Response(
+    JSON.stringify({
+      success: true,
+      total_generated: 1,
+      cards: [
+        {
+          front: 'What is TypeScript?',
+          back: 'A typed superset of JavaScript',
+          tags: ['typescript'],
+          difficulty: 'beginner',
+          confidence_score: 0.9,
         },
-      },
+      ],
     }),
-    isAxiosError: vi.fn().mockReturnValue(false),
-  },
-}));
+    { status: 200, headers: { 'Content-Type': 'application/json' } }
+  );
+}
+
+/** URL and parsed JSON body of the last ML request. */
+function lastMlRequest(): [string, Record<string, unknown>] {
+  const [url, init] = mockFetch.mock.calls.at(-1)!;
+  return [url, JSON.parse(init.body)];
+}
 
 const consoleSpy = vi.spyOn(console, 'log').mockImplementation(() => {});
 const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
@@ -100,6 +100,7 @@ describe('generate --stdin', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    mockFetch.mockImplementation(async () => mlResponse());
     mockAnkiClient.ping.mockResolvedValue(true);
     mockAnkiClient.getDeckNames.mockResolvedValue(['Default']);
     mockAnkiClient.addNote.mockResolvedValue(12345);
@@ -127,14 +128,10 @@ describe('generate --stdin', () => {
 
     await run(['--stdin', '--yes']);
 
-    const { default: axios } = await import('axios');
-    expect(axios.post).toHaveBeenCalledWith(
-      expect.stringContaining('/api/ml/generate/cards'),
-      expect.objectContaining({
-        content: expect.stringContaining('TypeScript'),
-      }),
-      expect.any(Object)
-    );
+    const [url, body] = lastMlRequest();
+    expect(url).toBe('http://localhost:8000/generate/cards');
+    expect(body.content).toContain('TypeScript');
+    expect(mockAnkiClient.addNote).toHaveBeenCalled();
   });
 
   it('shows <stdin> as the source label', async () => {
@@ -151,12 +148,7 @@ describe('generate --stdin', () => {
 
     await run(['--stdin', '--yes']);
 
-    const { default: axios } = await import('axios');
-    expect(axios.post).toHaveBeenCalledWith(
-      expect.any(String),
-      expect.objectContaining({ content_type: 'markdown' }),
-      expect.any(Object)
-    );
+    expect(lastMlRequest()[1]).toMatchObject({ content_type: 'markdown' });
   });
 
   it('auto-detects code from content with function keyword', async () => {
@@ -164,12 +156,7 @@ describe('generate --stdin', () => {
 
     await run(['--stdin', '--yes']);
 
-    const { default: axios } = await import('axios');
-    expect(axios.post).toHaveBeenCalledWith(
-      expect.any(String),
-      expect.objectContaining({ content_type: 'code' }),
-      expect.any(Object)
-    );
+    expect(lastMlRequest()[1]).toMatchObject({ content_type: 'code' });
   });
 
   it('falls back to text when no code or markdown markers', async () => {
@@ -177,12 +164,7 @@ describe('generate --stdin', () => {
 
     await run(['--stdin', '--yes']);
 
-    const { default: axios } = await import('axios');
-    expect(axios.post).toHaveBeenCalledWith(
-      expect.any(String),
-      expect.objectContaining({ content_type: 'text' }),
-      expect.any(Object)
-    );
+    expect(lastMlRequest()[1]).toMatchObject({ content_type: 'text' });
   });
 
   it('--content-type overrides auto-detection', async () => {
@@ -190,12 +172,7 @@ describe('generate --stdin', () => {
 
     await run(['--stdin', '--content-type', 'markdown', '--yes']);
 
-    const { default: axios } = await import('axios');
-    expect(axios.post).toHaveBeenCalledWith(
-      expect.any(String),
-      expect.objectContaining({ content_type: 'markdown' }),
-      expect.any(Object)
-    );
+    expect(lastMlRequest()[1]).toMatchObject({ content_type: 'markdown' });
   });
 
   it('exits when neither file nor --stdin is provided', async () => {
@@ -234,6 +211,22 @@ describe('generate --stdin', () => {
 
     await expect(run(['--stdin'])).rejects.toThrow('process.exit: 1');
 
+    exitSpy.mockRestore();
+  });
+
+  it('explains how to start the ML service when it is unreachable', async () => {
+    setStdin('Some prose to turn into cards.');
+    mockFetch.mockRejectedValueOnce(new TypeError('fetch failed'));
+    const exitSpy = vi.spyOn(process, 'exit').mockImplementation(() => {
+      throw new Error('process.exit: 1');
+    });
+
+    await expect(run(['--stdin', '--yes'])).rejects.toThrow('process.exit: 1');
+
+    expect(consoleErrorSpy).toHaveBeenCalledWith(
+      expect.stringContaining('Cannot reach the ML service')
+    );
+    expect(mockAnkiClient.addNote).not.toHaveBeenCalled();
     exitSpy.mockRestore();
   });
 });

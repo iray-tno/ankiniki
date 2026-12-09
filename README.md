@@ -24,15 +24,14 @@ are planned.
 | ---------- | ------------------------------- | -------------------------------------------------------- |
 | CLI        | TypeScript, Commander           | Note/deck management, import/export, study, AnkiWeb sync |
 | Shared     | TypeScript, Zod                 | AnkiConnect client, parsers, types and validation        |
-| Backend    | Express                         | AI generation proxy for the CLI (to be retired)          |
 | Desktop    | Tauri 2, Rust, React, Hozo/Vite | Decks, card creation, study and settings                 |
 | VS Code    | TypeScript extension            | Selection/code cards and file generation                 |
 | ML service | Python, FastAPI                 | Optional content processing and generation               |
 | Mobile     | Planned React Native + Hozo     | Shared screens; no mobile application exists yet         |
 
-Tauri's Rust layer currently handles settings and menus. Desktop data operations
-still call the Express backend. The CLI imports notes through AnkiConnect directly;
-only `note generate` uses the backend, as a proxy to the optional ML service. Most screens still use DOM elements; installing
+Tauri's Rust layer handles settings, menus and the desktop's AnkiConnect calls.
+The CLI and VS Code extension talk to AnkiConnect directly; `note generate` and
+the extension's file generation call the optional ML service directly. Most screens still use DOM elements; installing
 Hozo's build plugin alone does not make them reusable on React Native.
 
 ## Setup
@@ -81,17 +80,15 @@ and the [exchange design](docs/design/anki-exchange.md) for the current limits.
 
 ## Desktop development
 
-Run in separate terminals:
+Start Anki with AnkiConnect, then:
 
 ```sh
-mise exec -- npm run dev -w packages/backend
 mise exec -- npm run dev -w apps/desktop
 ```
 
-`mise exec -- npm run dev:frontend -w apps/desktop` opens a frontend development
-server on port 1420. The backend defaults to port 3001 and AnkiConnect to 8765.
-The native app and browser preview have different origins; configure backend
-CORS for the origin being used.
+`mise exec -- npm run dev:frontend -w apps/desktop` opens a frontend-only
+preview on port 1420; Anki operations need the Tauri host. AnkiConnect defaults
+to port 8765 and the optional ML service to 8000.
 
 ## Verification
 

@@ -11,6 +11,9 @@ export * from './content-web-bundle';
 // Anki Client
 export * from './anki-client';
 
+// Optional ML service client
+export * from './ml-client';
+
 // Types
 export * from './types';
 

@@ -5,22 +5,6 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { ImportNoteTarget } from '@ankiniki/shared';
 
-// Import must talk to AnkiConnect directly: any backend/HTTP use is a failure.
-vi.mock('../backend-manager', () => ({
-  BackendManager: {
-    ensure: vi.fn(() => {
-      throw new Error('note import must not start the backend');
-    }),
-  },
-}));
-vi.mock('axios', () => ({
-  default: {
-    post: vi.fn(() => {
-      throw new Error('note import must not use HTTP to the backend');
-    }),
-  },
-}));
-
 const { importCommand, runImport } = await import('../commands/import');
 
 const records: Array<{

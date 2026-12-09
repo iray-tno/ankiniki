@@ -6,7 +6,7 @@ The former list of proposed pages has been replaced by the maintained
 Current priorities:
 
 - Keep setup commands consistent with mise.toml and the root scripts.
-- Document the Tauri host and the remaining Express dependency accurately.
+- Document the Tauri host and the optional ML service accurately.
 - Distinguish authoring input, note-content JSON, exchange archives and full
   native collection backups.
 - Mark future mobile, Rust core and independent-learning work as planned.
