@@ -100,8 +100,6 @@ jobs:
             workspace: packages/shared
           - name: learning
             workspace: packages/learning
-          - name: backend
-            workspace: packages/backend
           - name: cli
             workspace: apps/cli
 

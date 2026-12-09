@@ -88,17 +88,11 @@ ankiniki note import cards.json --format json --tags "imported,json"
 ankiniki note import cards.json --format json --dry-run
 ```
 
-### 2. API Import
+### 2. Preview before importing
 
 ```bash
-# Direct API call
-curl -X POST http://localhost:3001/api/import/json \
-  -F "file=@cards.json" \
-  -F 'options={"defaultDeck": "Study Deck", "defaultTags": ["imported"]}'
-
-# Preview mode
-curl -X POST http://localhost:3001/api/import/json/preview \
-  -F "file=@cards.json"
+# Parse and validate without writing to Anki
+ankiniki note import cards.json --preview
 ```
 
 ## 📊 JSON Schema Reference

@@ -1,14 +1,9 @@
 import React, { useEffect, useState } from 'react';
-import type { AppSettings } from '../types';
-import { desktopApi } from '../desktopApi';
+import type { AppSettings, Theme } from '../types';
+import { DEFAULT_SETTINGS, desktopApi } from '../desktopApi';
+import { applyTheme } from '../theme';
 
-const DEFAULTS: AppSettings = {
-  ankiConnectUrl: 'http://localhost:8765',
-  theme: 'system',
-  autoSync: true,
-  newCardsPerDay: 20,
-  reviewCardsPerDay: 200,
-};
+const DEFAULTS = DEFAULT_SETTINGS;
 
 export function Settings() {
   const [settings, setSettings] = useState<AppSettings>(DEFAULTS);
@@ -21,7 +16,16 @@ export function Settings() {
   }, []);
 
   const handleSave = async () => {
-    await desktopApi.settings.set(settings);
+    try {
+      await desktopApi.settings.set(settings);
+    } catch (err) {
+      await desktopApi.dialog.message(
+        `Settings were not saved: ${err instanceof Error ? err.message : String(err)}`,
+        'error'
+      );
+      return;
+    }
+    applyTheme(settings.theme);
     setSaveStatus('saved');
     setTimeout(() => setSaveStatus('idle'), 2000);
   };
@@ -80,7 +84,10 @@ export function Settings() {
               id='theme'
               value={settings.theme}
               onChange={e =>
-                setSettings(prev => ({ ...prev, theme: e.target.value }))
+                setSettings(prev => ({
+                  ...prev,
+                  theme: e.target.value as Theme,
+                }))
               }
               className='theme-select'
             >
@@ -97,61 +104,28 @@ export function Settings() {
         <div className='settings-section'>
           <h2>Study Settings</h2>
           <div className='setting-item'>
-            <label>
-              <input
-                type='checkbox'
-                checked={settings.autoSync}
-                onChange={e =>
-                  setSettings(prev => ({ ...prev, autoSync: e.target.checked }))
-                }
-                className='checkbox'
-              />
-              Auto-sync with Anki
-            </label>
-            <p className='setting-description'>
-              Automatically sync changes with your Anki collection
-            </p>
-          </div>
-
-          <div className='setting-item'>
-            <label htmlFor='new-cards'>New cards per day</label>
+            <label htmlFor='session-size'>Cards per study session</label>
             <input
               type='number'
-              id='new-cards'
-              value={settings.newCardsPerDay}
+              id='session-size'
+              value={
+                Number.isNaN(settings.studySessionSize)
+                  ? ''
+                  : settings.studySessionSize
+              }
               onChange={e =>
                 setSettings(prev => ({
                   ...prev,
-                  newCardsPerDay: parseInt(e.target.value),
+                  studySessionSize: parseInt(e.target.value, 10),
                 }))
               }
               className='number-input'
-              min='0'
-              max='999'
+              min='1'
+              max='100'
             />
             <p className='setting-description'>
-              Maximum number of new cards to study per day
-            </p>
-          </div>
-
-          <div className='setting-item'>
-            <label htmlFor='review-cards'>Review cards per day</label>
-            <input
-              type='number'
-              id='review-cards'
-              value={settings.reviewCardsPerDay}
-              onChange={e =>
-                setSettings(prev => ({
-                  ...prev,
-                  reviewCardsPerDay: parseInt(e.target.value),
-                }))
-              }
-              className='number-input'
-              min='0'
-              max='9999'
-            />
-            <p className='setting-description'>
-              Maximum number of review cards to study per day
+              How many due cards to load when you start studying a deck (1–100).
+              Daily new/review limits come from the deck options in Anki.
             </p>
           </div>
         </div>

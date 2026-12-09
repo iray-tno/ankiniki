@@ -1,6 +1,6 @@
 # Ankiniki ドキュメント
 
-現在の構成はCLI、Expressバックエンド、Tauriデスクトップ、VS Code拡張です。
+現在の構成はCLI、Tauriデスクトップ、VS Code拡張と、任意のPython MLサービスです。
 モバイルはReact Native＋Hozoでの画面共有を計画しています。
 
 当面はAnkiのデータを保った取り込み・書き出しを優先します。

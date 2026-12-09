@@ -8,10 +8,13 @@ import path from 'path';
 import chalk from 'chalk';
 import ora from 'ora';
 import inquirer from 'inquirer';
-import axios from 'axios';
-import { ANKI_MESSAGES, ANKI_MODELS } from '@ankiniki/shared';
+import {
+  ANKI_MESSAGES,
+  ANKI_MODELS,
+  MlServiceClient,
+  type GeneratedCard,
+} from '@ankiniki/shared';
 import { AnkiClient } from '../anki-client';
-import { BackendManager } from '../backend-manager';
 import { loadConfig } from '../config';
 
 type ContentType = 'code' | 'markdown' | 'text';
@@ -26,14 +29,6 @@ interface GenerateOptions {
   tags?: string;
   yes?: boolean;
   stdin?: boolean;
-}
-
-interface GeneratedCard {
-  front: string;
-  back: string;
-  tags: string[];
-  difficulty: string;
-  confidence_score: number;
 }
 
 const CODE_EXTENSIONS = new Set([
@@ -125,8 +120,7 @@ export function createGenerateCommand(): Command {
     .action(async (file: string | undefined, options: GenerateOptions) => {
       const config = loadConfig();
       const deckName = options.deck || config.defaultDeck;
-      const baseUrl = config.serverUrl;
-      let cleanup: (() => void) | undefined;
+      const mlClient = new MlServiceClient({ baseURL: config.mlServiceUrl });
 
       try {
         // ── 1. Validate input source ──────────────────────────────────────
@@ -195,9 +189,6 @@ export function createGenerateCommand(): Command {
         );
         console.log();
 
-        // ── 2. Ensure backend is running ──────────────────────────────────
-        cleanup = await BackendManager.ensure(baseUrl);
-
         // ── 3. Connect to Anki ────────────────────────────────────────────
         const ankiClient = new AnkiClient();
         const connSpinner = ora(ANKI_MESSAGES.CONNECTING).start();
@@ -233,46 +224,24 @@ export function createGenerateCommand(): Command {
         let cards: GeneratedCard[];
 
         try {
-          const response = await axios.post<{
-            success: boolean;
-            data: { success: boolean; cards: GeneratedCard[] };
-            detail?: string;
-          }>(
-            `${baseUrl}/api/ml/generate/cards`,
-            {
-              content,
-              content_type: contentType,
-              difficulty_level: options.difficulty,
-              max_cards: maxCards,
-              ...(options.lang ? { programming_language: options.lang } : {}),
-              ...(additionalTags.length ? { tags: additionalTags } : {}),
-            },
-            { timeout: 60000 }
-          );
+          const response = await mlClient.generateCards({
+            content,
+            content_type: contentType,
+            difficulty_level: options.difficulty,
+            max_cards: maxCards,
+            ...(options.lang ? { programming_language: options.lang } : {}),
+            ...(additionalTags.length ? { tags: additionalTags } : {}),
+          });
 
-          if (!response.data.success) {
-            genSpinner.fail('AI generation failed');
-            console.error(chalk.red(response.data.detail ?? 'Unknown error'));
-            process.exit(1);
-          }
-
-          cards = response.data.data?.cards ?? [];
+          cards = response.cards;
           genSpinner.succeed(
             `Generated ${chalk.green(String(cards.length))} card${cards.length !== 1 ? 's' : ''}`
           );
         } catch (error) {
           genSpinner.fail('Failed to generate cards');
-          if (axios.isAxiosError(error)) {
-            const msg =
-              error.response?.data?.detail ??
-              error.response?.data?.error ??
-              error.message;
-            console.error(chalk.red(msg));
-          } else {
-            console.error(
-              chalk.red(error instanceof Error ? error.message : String(error))
-            );
-          }
+          console.error(
+            chalk.red(error instanceof Error ? error.message : String(error))
+          );
           process.exit(1);
         }
 
@@ -388,10 +357,6 @@ export function createGenerateCommand(): Command {
           error instanceof Error ? error.message : String(error)
         );
         process.exit(1);
-      } finally {
-        if (cleanup) {
-          cleanup();
-        }
       }
     });
 

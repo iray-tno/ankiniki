@@ -23,11 +23,12 @@ Updated 2026-10-15. This file separates existing features from planned milestone
   article widget (`packages/learning-ui`), standalone Storybook and 30 Chromium
   interaction/axe checks (including real browser `cue.wav` playback and
   deterministic mocked-adapter failure/interruption tests).
-- Express API (desktop data and ML proxy, to be retired) and an optional
-  Python processing/generation service. CLI note import runs in-process.
+- Optional Python processing/generation service, called directly by the CLI
+  and VS Code extension. CLI note import runs in-process. (Express removed.)
 - VS Code extension for selection/code creation and file generation.
-- Tauri desktop with settings, menus and React screens backed by Express.
-- Vitest suites for shared/backend/CLI; workspace build/type/lint/format checks.
+- Tauri desktop with settings, menus and React screens backed by Rust
+  AnkiConnect commands.
+- Vitest suites for shared/CLI; workspace build/type/lint/format checks.
 
 ## Milestone 1: compatible exchange
 
@@ -79,7 +80,7 @@ scheduler. The shared-core migration can use their fixtures and screen contracts
 
 - [ ] Implement a portable Rust exchange core using the same compatibility fixtures.
 - [ ] Verify a minimal shared operation from CLI, Tauri and React Native.
-- [ ] Move desktop data operations from Express to the shared core in stages.
+- [ ] Move the desktop's Rust AnkiConnect client into the shared core in stages.
 - [ ] Share screens through Hozo; keep navigation and OS integration per platform.
 - [ ] Validate Native behavior on devices and report reproducible Hozo bugs upstream.
 - [ ] Verify audio interruption/recovery and the same session on React Native devices.

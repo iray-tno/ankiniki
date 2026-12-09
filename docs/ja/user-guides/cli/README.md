@@ -13,11 +13,10 @@ CLI を使用する前に以下が必要です。
 1. **Anki デスクトップアプリ**が起動していること
 2. **AnkiConnect アドオン**が Anki にインストールされていること（コード: `2055492159`）
    - Anki → ツール → アドオン → アドオンを取得 → コードを入力
-3. **Ankiniki バックエンドサーバー**（`note generate` のみ。未起動ならCLIが自動起動する。`note import` では使わない）
+3. **ML サービス（任意）**（`note generate` のみ。CLI が `mlServiceUrl`（既定 `http://localhost:8000`）を直接呼びます。ほかのコマンドでは不要で、CLI は自動起動しません）
    ```bash
-   # プロジェクトルートから
-   mise exec -- npm run dev --workspace=@ankiniki/backend
-   # サーバーが http://localhost:3001 で起動します
+   # プロジェクトルートから（初回のみ: mise exec -- npm run ml-service:install）
+   mise exec -- npm run ml-service:dev
    ```
 
 ---
@@ -79,7 +78,7 @@ ankiniki bundle          Anki 不要で .apkg をオフライン作成
 ankiniki study           ターミナルで学習セッション
 ankiniki stats           レビュー統計ダッシュボード
 ankiniki sync            AnkiWeb 同期を実行
-ankiniki status          Anki・バックエンドの接続確認
+ankiniki status          Anki・ML サービス（任意）の接続確認
 ankiniki config          設定管理
 ```
 
@@ -176,7 +175,7 @@ ankiniki note delete 1700000001 --force   # 確認をスキップ
 
 ## `note generate` — AI でカードを生成
 
-ファイルまたはパイプ経由のコンテンツから AI バックエンドを使ってカードを生成します。
+ファイルまたはパイプ経由のコンテンツから、ML サービス（任意）を使ってカードを生成します。
 
 ```bash
 ankiniki note generate <ファイル>   [オプション]
@@ -372,13 +371,13 @@ ankiniki config --edit
 ankiniki config --reset
 ```
 
-| キー             | デフォルト値            | 説明                                         |
-| ---------------- | ----------------------- | -------------------------------------------- |
-| `ankiConnectUrl` | `http://localhost:8765` | AnkiConnect API のエンドポイント             |
-| `serverUrl`      | `http://localhost:3001` | Ankiniki バックエンド（generate のみで使用） |
-| `defaultDeck`    | `Default`               | デッキ未指定時に使用するデッキ名             |
-| `defaultModel`   | `Basic`                 | モデル未指定時に使用するカードモデル         |
-| `debugMode`      | `false`                 | 詳細ログ出力                                 |
+| キー             | デフォルト値            | 説明                                 |
+| ---------------- | ----------------------- | ------------------------------------ |
+| `ankiConnectUrl` | `http://localhost:8765` | AnkiConnect API のエンドポイント     |
+| `mlServiceUrl`   | `http://localhost:8000` | ML サービス（generate のみで使用）   |
+| `defaultDeck`    | `Default`               | デッキ未指定時に使用するデッキ名     |
+| `defaultModel`   | `Basic`                 | モデル未指定時に使用するカードモデル |
+| `debugMode`      | `false`                 | 詳細ログ出力                         |
 
 設定は `~/.ankiniki.json` に保存されます。
 

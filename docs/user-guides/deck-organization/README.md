@@ -217,20 +217,16 @@ Create progressive learning paths:
 
 ### 3. AI Generation Parameters
 
-Use API calls with specific parameters for targeted deck creation:
+Use `note generate` options for targeted deck creation (requires the optional
+ML service):
 
 ```bash
-curl -X POST http://localhost:3001/api/cards/generate-and-create \
-  -H "Content-Type: application/json" \
-  -d '{
-    "content": "React component with hooks...",
-    "content_type": "code",
-    "deckName": "React Components",
-    "difficulty_level": "intermediate",
-    "programming_language": "javascript",
-    "focus_areas": ["hooks", "state", "props"],
-    "max_cards": 5
-  }'
+ankiniki note generate src/components/TodoList.jsx \
+  --deck "React Components" \
+  --difficulty intermediate \
+  --lang javascript \
+  --tags "hooks,state,props" \
+  --max-cards 5
 ```
 
 ## 📊 Deck Management

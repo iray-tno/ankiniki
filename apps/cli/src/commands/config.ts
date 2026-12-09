@@ -7,7 +7,7 @@ import {
   ANKI_CONNECT,
   ANKI_MODELS,
   ANKI_MESSAGES,
-  SERVER,
+  ML_SERVICE,
 } from '@ankiniki/shared';
 
 export function createConfigCommand(): Command {
@@ -52,7 +52,7 @@ async function showConfig(): Promise<void> {
   console.log(chalk.bold('⚙️  Current Configuration:'));
   console.log(`   Config file: ${chalk.gray(getConfigPath())}`);
   console.log(`   AnkiConnect URL: ${chalk.cyan(config.ankiConnectUrl)}`);
-  console.log(`   Server URL:      ${chalk.cyan(config.serverUrl)}`);
+  console.log(`   ML service URL:  ${chalk.cyan(config.mlServiceUrl)}`);
   console.log(`   Default Deck: ${chalk.cyan(config.defaultDeck)}`);
   console.log(`   Default Model: ${chalk.cyan(config.defaultModel)}`);
   console.log(
@@ -93,9 +93,9 @@ async function editConfig(): Promise<void> {
       },
       {
         type: 'input',
-        name: 'serverUrl',
-        message: 'Ankiniki server URL (for import commands):',
-        default: config.serverUrl,
+        name: 'mlServiceUrl',
+        message: 'ML service URL (optional, for note generate):',
+        default: config.mlServiceUrl,
         validate: (input: string) => {
           try {
             new URL(input);
@@ -146,9 +146,9 @@ async function editConfig(): Promise<void> {
       },
       {
         type: 'input',
-        name: 'serverUrl',
-        message: 'Ankiniki server URL (for import commands):',
-        default: config.serverUrl,
+        name: 'mlServiceUrl',
+        message: 'ML service URL (optional, for note generate):',
+        default: config.mlServiceUrl,
       },
       {
         type: 'input',
@@ -186,7 +186,7 @@ async function setConfig(keyValue: string): Promise<void> {
   const _config = loadConfig();
   const validKeys = [
     'ankiConnectUrl',
-    'serverUrl',
+    'mlServiceUrl',
     'defaultDeck',
     'defaultModel',
     'debugMode',
@@ -219,7 +219,7 @@ async function resetConfig(): Promise<void> {
   if (confirm.reset) {
     saveConfig({
       ankiConnectUrl: ANKI_CONNECT.DEFAULT_URL,
-      serverUrl: SERVER.DEFAULT_URL,
+      mlServiceUrl: ML_SERVICE.DEFAULT_URL,
       defaultDeck: 'Default',
       defaultModel: ANKI_MODELS.BASIC,
       debugMode: false,

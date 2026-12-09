@@ -48,17 +48,11 @@ ankiniki note import cards.csv --delimiter ";" --tags "imported,csv"
 ankiniki note import cards.csv --mapping '{"front": "Question", "back": "Answer", "deck": "Subject"}'
 ```
 
-### 2. API Import
+### 2. Preview before importing
 
 ```bash
-# Direct API call
-curl -X POST http://localhost:3001/api/import/csv \
-  -F "file=@cards.csv" \
-  -F 'options={"defaultDeck": "JavaScript", "defaultTags": ["imported"]}'
-
-# Preview mode
-curl -X POST http://localhost:3001/api/import/csv/preview \
-  -F "file=@cards.csv"
+# Parse and validate without writing to Anki
+ankiniki note import cards.csv --preview
 ```
 
 ## 📊 CSV Format Examples

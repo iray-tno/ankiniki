@@ -28,7 +28,6 @@ entry points are maintained alongside the current implementation.
 - [VS Code extension](../apps/vscode-extension/README.md)
 - [VS Code user guide](user-guides/vscode-extension/README.md)
 - [WSL and AnkiConnect](user-guides/wsl-ankiconnect/README.md)
-- [Backend API](reference/api/README.md)
 - [Lesson content format and offline validation](reference/content-package.md)
 - [Lesson APKG export and update rules](reference/content-apkg.md)
 - [Public Web bundle and article practice widget](reference/web-widget.md)

@@ -21,8 +21,7 @@
     "baseUrl": ".",
     "paths": {
       "@ankiniki/shared": ["./packages/shared/src"],
-      "@ankiniki/learning": ["./packages/learning/src"],
-      "@ankiniki/backend": ["./packages/backend/src"]
+      "@ankiniki/learning": ["./packages/learning/src"]
     }
   },
   "include": ["packages/**/*", "apps/**/*"],
