@@ -76,6 +76,8 @@ export interface PracticeSessionState {
 export interface CreatePracticeSessionOptions {
   activityKinds?: ReadonlyArray<ContentActivity['kind']>;
   activityKeys?: ReadonlyArray<string>;
+  /** Previously rated prefix of this exact selection, in presentation order. */
+  initialAttempts?: ReadonlyArray<PracticeAttempt>;
 }
 
 export interface PracticeSessionSummary {
@@ -134,6 +136,18 @@ export function createPracticeSession(
   if (steps.length === 0) {
     throw new Error('Practice session requires at least one activity step');
   }
+  const attempts = [...(options.initialAttempts ?? [])];
+  if (
+    attempts.length >= steps.length ||
+    attempts.some(
+      (attempt, i) =>
+        attempt.activityKey !== steps[i].key ||
+        attempt.itemId !== steps[i].itemId ||
+        attempt.activityId !== steps[i].activityId
+    )
+  ) {
+    throw new Error('Saved attempts do not match the unfinished session');
+  }
   return {
     packageId: content.packageId,
     revision: content.revision,
@@ -141,9 +155,9 @@ export function createPracticeSession(
     ...(content.license ? { license: content.license } : {}),
     allSteps: steps,
     steps,
-    currentIndex: 0,
+    currentIndex: attempts.length,
     phase: 'prompt',
-    attempts: [],
+    attempts,
     persistenceStatus: 'idle',
   };
 }

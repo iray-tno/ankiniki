@@ -4,11 +4,17 @@ import { DeckList } from './components/DeckList';
 import { CardEditor } from './components/CardEditor';
 import { StudyView } from './components/StudyView';
 import { Settings } from './components/Settings';
+import { PracticeView } from './components/PracticeView';
 
 import { desktopApi } from './desktopApi';
 import { applyTheme } from './theme';
 
-type View = 'decks' | 'editor' | 'study' | 'settings';
+export type DesktopView =
+  | 'decks'
+  | 'editor'
+  | 'study'
+  | 'practice'
+  | 'settings';
 type ToastType = 'info' | 'success' | 'error';
 
 interface Toast {
@@ -20,7 +26,7 @@ interface Toast {
 let toastSeq = 0;
 
 function App() {
-  const [currentView, setCurrentView] = useState<View>('decks');
+  const [currentView, setCurrentView] = useState<DesktopView>('decks');
   const [selectedDeck, setSelectedDeck] = useState<string | null>(null);
   const [toasts, setToasts] = useState<Toast[]>([]);
 
@@ -78,15 +84,20 @@ function App() {
   const renderCurrentView = () => {
     switch (currentView) {
       case 'decks':
-        return <DeckList onSelectDeck={setSelectedDeck} />;
+        return (
+          <DeckList
+            onSelectDeck={setSelectedDeck}
+            onPractice={() => setCurrentView('practice')}
+          />
+        );
       case 'editor':
         return <CardEditor selectedDeck={selectedDeck} />;
       case 'study':
         return <StudyView selectedDeck={selectedDeck} />;
+      case 'practice':
+        return <PracticeView />;
       case 'settings':
         return <Settings />;
-      default:
-        return <DeckList onSelectDeck={setSelectedDeck} />;
     }
   };
 

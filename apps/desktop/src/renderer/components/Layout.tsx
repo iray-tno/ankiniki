@@ -1,10 +1,11 @@
 import React from 'react';
 import { View, Text } from '@hozo/core';
+import type { DesktopView } from '../App';
 
 interface LayoutProps {
   children: React.ReactNode;
-  currentView: string;
-  onViewChange: (view: 'decks' | 'editor' | 'study' | 'settings') => void;
+  currentView: DesktopView;
+  onViewChange: (view: DesktopView) => void;
   selectedDeck: string | null;
 }
 
@@ -42,6 +43,13 @@ export function Layout({
             disabled={!selectedDeck}
           >
             🎯 Study
+          </button>
+
+          <button
+            className={`nav-button ${currentView === 'practice' ? 'active' : ''}`}
+            onClick={() => onViewChange('practice')}
+          >
+            🎧 Practice
           </button>
 
           <button

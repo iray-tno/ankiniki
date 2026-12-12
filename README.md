@@ -15,8 +15,8 @@ collections. The v1/v2 lesson formats, Markdown authoring (`content build`),
 offline validation, stable Anki packages, public Web bundle export
 (`content export-web`), shared session state (`packages/learning`), shared
 practice cards, static article widget (`ArticlePracticeWidget`) and standalone
-Storybook are implemented; live audio playback and local Tauri audio sessions
-are planned.
+Storybook are implemented. The desktop can also open local lessons and play
+audio offline. See [desktop practice](docs/reference/desktop-practice.md).
 
 ## Current components
 
@@ -24,7 +24,7 @@ are planned.
 | ---------- | ------------------------------- | -------------------------------------------------------- |
 | CLI        | TypeScript, Commander           | Note/deck management, import/export, study, AnkiWeb sync |
 | Shared     | TypeScript, Zod                 | AnkiConnect client, parsers, types and validation        |
-| Desktop    | Tauri 2, Rust, React, Hozo/Vite | Decks, card creation, study and settings                 |
+| Desktop    | Tauri 2, Rust, React, Hozo/Vite | Anki decks, cards, study, offline practice and settings  |
 | VS Code    | TypeScript extension            | Selection/code cards and file generation                 |
 | ML service | Python, FastAPI                 | Optional content processing and generation               |
 | Mobile     | Planned React Native + Hozo     | Shared screens; no mobile application exists yet         |
@@ -80,11 +80,14 @@ and the [exchange design](docs/design/anki-exchange.md) for the current limits.
 
 ## Desktop development
 
-Start Anki with AnkiConnect, then:
+After setup, start the desktop app. AnkiConnect is only needed for Anki operations.
 
 ```sh
 mise exec -- npm run dev -w apps/desktop
 ```
+
+Choose **Practice** and open `docs/examples/content/markdown-practice` to try
+the self-authored lesson. Reopen the same folder to resume after a rating.
 
 `mise exec -- npm run dev:frontend -w apps/desktop` opens a frontend-only
 preview on port 1420; Anki operations need the Tauri host. AnkiConnect defaults
@@ -99,8 +102,8 @@ mise exec -- npm run ci
 Install bundled Chromium first with
 `mise exec -- npm exec -- playwright install --no-shell chromium` (add
 `--with-deps` on Linux). This builds the packages, extension, Storybook and desktop
-frontend, type-checks, lints, checks formatting and runs shared/backend/CLI and
-real-browser practice-card tests. Native app packaging
+frontend, type-checks, lints, checks formatting and runs shared/learning/CLI and
+real-browser practice tests. Native app packaging
 is separate: `mise exec -- npm run build:app -w apps/desktop`.
 
 ## Direction and documentation

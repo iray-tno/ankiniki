@@ -135,6 +135,32 @@ describe('practice session state machine', () => {
     ).toThrow('Unknown practice activity key');
   });
 
+  it('resumes the exact rated prefix and rejects mismatched or finished attempts', () => {
+    const first = createPracticeSession(v2Lesson);
+    const { attempts } = recordPracticeRating(
+      revealPracticeAnswer(first),
+      'unsure'
+    );
+    const resumed = createPracticeSession(v2Lesson, {
+      initialAttempts: attempts,
+    });
+    expect(resumed.phase).toBe('prompt');
+    expect(getCurrentPracticeStep(resumed)?.key).toBe(first.steps[1].key);
+    expect(summarizePracticeSession(resumed).needsReviewCount).toBe(1);
+    expect(restartPracticeSession(resumed).attempts).toEqual([]);
+    expect(() =>
+      createPracticeSession(v2Lesson, {
+        activityKeys: [first.steps[0].key],
+        initialAttempts: attempts,
+      })
+    ).toThrow('unfinished');
+    expect(() =>
+      createPracticeSession(v2Lesson, {
+        initialAttempts: [{ ...attempts[0], activityId: 'wrong' }],
+      })
+    ).toThrow('unfinished');
+  });
+
   it('tracks persistence status without blocking session progression', () => {
     const state = withPracticePersistenceStatus(
       createPracticeSession(v2Lesson),

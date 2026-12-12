@@ -1,0 +1,66 @@
+.practice-view {
+  max-width: 46rem;
+  margin: 0 auto;
+  padding: 2rem;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.practice-view header,
+.lesson-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+.practice-view header {
+  justify-content: space-between;
+  margin-bottom: 1rem;
+}
+.lesson-panel {
+  display: grid;
+  gap: 1.25rem;
+  justify-items: start;
+  border: 1px solid var(--border-color);
+  background: var(--bg-secondary);
+  padding: 2rem;
+  border-radius: 1rem;
+}
+.lesson-panel h2 {
+  font-size: 1.25rem;
+}
+.lesson-action {
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  border: 1px solid var(--border-hover);
+  border-radius: 0.625rem;
+  padding: 0.65rem 1rem;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.lesson-action.primary {
+  background: #26654e;
+  color: white;
+  border-color: #26654e;
+}
+.lesson-action:hover {
+  box-shadow: 0 0 0 2px var(--border-hover);
+}
+.lesson-actions,
+.lesson-session {
+  border: 0;
+  min-width: 0;
+}
+.practice-note {
+  font-size: 0.875rem;
+  color: var(--text-secondary);
+}
+.lesson-session .practice-note {
+  min-height: 1.75rem;
+}
+.practice-view [role='alert'] {
+  padding: 0.75rem;
+  margin-bottom: 1rem;
+  border-left: 3px solid var(--warning-color);
+  background: var(--bg-secondary);
+}

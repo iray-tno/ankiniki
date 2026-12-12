@@ -123,7 +123,9 @@ This package uses `@hozo/media@0.7.0` (`@hozo/media/audio`) for its default Web
 and Tauri playback adapter without pulling `react-native` or `expo-audio` into
 Web builds. React Native hosts still require Expo modules + `expo-audio` plus
 host-owned audio-session, silent-switch, and interruption policies verified on
-real devices. This package does not yet implement Tauri local lesson loading,
-persistent SRS scheduling, Anki template rendering, or a Native app. The
+real devices. [Desktop practice](../../docs/reference/desktop-practice.md)
+uses `initialAttempts` and `onRated` with `storage={null}` to resume and save
+through Tauri. Persistent SRS scheduling, Anki template rendering and a Native
+app remain future work. The
 desktop's existing Anki-backed study screen is unchanged. See
 [the implementation stages](../../docs/design/practice-ui-and-authoring.md).

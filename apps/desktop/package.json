@@ -12,12 +12,15 @@
     "clean": "rm -rf dist build src-tauri/target"
   },
   "dependencies": {
+    "@ankiniki/learning": "*",
+    "@ankiniki/learning-ui": "*",
     "@ankiniki/shared": "*",
     "@hozo/core": "0.7.0",
     "@tauri-apps/api": "^2.11.1",
     "@tauri-apps/plugin-dialog": "^2.9.0",
     "react": "^19.0.0",
-    "react-dom": "^19.0.0"
+    "react-dom": "^19.0.0",
+    "zod": "^3.22.2"
   },
   "devDependencies": {
     "@hozo/compiler": "0.7.0",

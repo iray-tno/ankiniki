@@ -1,6 +1,8 @@
 pub mod anki;
 pub mod anki_commands;
 pub mod commands;
+mod lesson;
+mod progress;
 
 use serde::{Deserialize, Serialize};
 use std::sync::Mutex;
@@ -122,6 +124,9 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             commands::get_settings,
             commands::set_settings,
+            lesson::open_lesson,
+            progress::load_progress,
+            progress::save_progress,
             anki_commands::anki_version,
             anki_commands::list_decks,
             anki_commands::create_deck,

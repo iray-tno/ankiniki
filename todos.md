@@ -1,6 +1,6 @@
 # Roadmap
 
-Updated 2026-10-15. This file separates existing features from planned milestones.
+Updated 2026-12-12. This file separates existing features from planned milestones.
 
 ## Existing implementation
 
@@ -50,7 +50,7 @@ Before the full migration, deliver a small content session using the
 The [UI and authoring stages](docs/design/practice-ui-and-authoring.md) cover
 shared practice cards, Markdown authoring, static sessions, MDX article
 embedding, and browser `AudioPractice` UI/adapter (implemented), followed by
-Tauri local lesson loading and Native device validation (planned).
+Tauri local lesson loading (implemented) and Native device validation (planned).
 
 - [x] Specify stable package/item/activity identities and revisioned content.
 - [x] Validate self-authored question and audio fixtures with resolved media.
@@ -72,7 +72,7 @@ Tauri local lesson loading and Native device validation (planned).
 - [x] Build shared `AudioPractice` UI and pluggable playback adapter
       (`@hozo/media/audio` 0.7.0 on Web) with wait timer, speed/wait controls,
       audio-first mode, cancellation guards, and real/mocked browser tests.
-- [ ] Add a local Tauri audio session: load local private lessons and run
+- [x] Add a [local Tauri audio session](docs/reference/desktop-practice.md) to load local private lessons and run
       offline playback, response wait, repeat and self-rating without Express.
 
 These sessions do not require full review-history restoration or an independent

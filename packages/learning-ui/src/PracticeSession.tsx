@@ -17,6 +17,7 @@ import {
   type AudioAssetResolver,
   type AudioPlaybackAdapter,
   type AudioTimerScheduler,
+  type PracticeAttempt,
   type PracticeSessionRecord,
   type PracticeSessionState,
   type PracticeStep,
@@ -32,6 +33,9 @@ export interface PracticeSessionProps {
   content: AnyContentPackage;
   activityKinds?: ReadonlyArray<ContentActivity['kind']>;
   activityKeys?: ReadonlyArray<string>;
+  initialAttempts?: ReadonlyArray<PracticeAttempt>;
+  /** Host checkpoint after an explicit rating, including the last one. */
+  onRated?: (session: PracticeSessionState) => void;
   appearance?: 'light' | 'dark';
   /** Host-provided persistence adapter; omit for default browser localStorage, or pass null to disable persistence. */
   storage?: PracticeStorageAdapter | null;
@@ -66,6 +70,8 @@ function PracticeSessionContent({
   content,
   activityKinds,
   activityKeys,
+  initialAttempts,
+  onRated,
   appearance = 'light',
   storage,
   profileId = DEFAULT_LOCAL_PROFILE_ID,
@@ -79,7 +85,11 @@ function PracticeSessionContent({
   interruptOnBackground = true,
 }: PracticeSessionProps) {
   const [state, setState] = useState<PracticeSessionState>(() =>
-    createPracticeSession(content, { activityKinds, activityKeys })
+    createPracticeSession(content, {
+      activityKinds,
+      activityKeys,
+      initialAttempts,
+    })
   );
   const [audioFirst, setAudioFirst] = useState(defaultAudioFirst);
   const [revealedPromptKey, setRevealedPromptKey] = useState<string | null>(
@@ -104,6 +114,7 @@ function PracticeSessionContent({
 
   const handleRate = (rating: SelfRating) => {
     const next = recordPracticeRating(state, rating);
+    onRated?.(next);
     if (next.phase !== 'completed') {
       setState(next);
       return;

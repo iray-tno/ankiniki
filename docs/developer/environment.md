@@ -27,7 +27,7 @@ mise exec -- npm run test:exchange
 mise exec -- npm run test:content
 ```
 
-The root test command runs the implemented Vitest suites in shared, backend
+The root test command runs the implemented Vitest suites in shared, learning
 and CLI, plus the learning UI's Storybook tests in bundled Chromium. Install the
 browser before running root `test`, `test:ui` or `ci`; on Linux add `--with-deps`
 to the installation command. It uses Chromium's new headless mode, so no separate
@@ -37,6 +37,12 @@ but native Tauri packaging is a separate operation. The Rust host is not part of
 the npm scripts; CI runs `cargo fmt --check` and `cargo test` in
 `apps/desktop/src-tauri` on Ubuntu and Windows. Locally, run them there after
 building the desktop frontend (for example `cargo test -j 1` to limit CPU use).
+
+After building the desktop, `mise exec -- npm run test:desktop` runs the
+production renderer in Chromium with the app's CSP and mocked Tauri commands.
+It covers audio playback, resume, review and storage failures. Full `ci`
+includes this check. See [desktop practice](../reference/desktop-practice.md)
+for the separate native checks.
 
 `test:exchange` runs the built CLI against an isolated Anki stub. It checks
 export, native-field preview/import and failure exit codes, and that neither
