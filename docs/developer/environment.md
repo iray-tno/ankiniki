@@ -27,7 +27,7 @@ mise exec -- npm run test:exchange
 mise exec -- npm run test:content
 ```
 
-The root test command runs the implemented Vitest suites in shared, backend
+The root test command runs the implemented Vitest suites in shared, learning
 and CLI, plus the learning UI's Storybook tests in bundled Chromium. Install the
 browser before running root `test`, `test:ui` or `ci`; on Linux add `--with-deps`
 to the installation command. It uses Chromium's new headless mode, so no separate
@@ -41,6 +41,12 @@ building the desktop frontend (for example `cargo test -j 1` to limit CPU use).
 The portable Rust core in `crates/ankiniki-core` is a separate crate with its own
 lockfile and CI job. It needs no frontend build or system libraries: run
 `mise exec -- cargo fmt --check` and `mise exec -- cargo test --locked` there.
+
+After building the desktop, `mise exec -- npm run test:desktop` runs the
+production renderer in Chromium with the app's CSP and mocked Tauri commands.
+It covers audio playback, resume, review and storage failures. Full `ci`
+includes this check. See [desktop practice](../reference/desktop-practice.md)
+for the separate native checks.
 
 `test:exchange` runs the built CLI against an isolated Anki stub. It checks
 export, native-field preview/import and failure exit codes, and that neither

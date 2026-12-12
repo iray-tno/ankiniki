@@ -45,6 +45,7 @@ function build() {
 function typeCheck() {
   npm(['run', 'build', '-w', 'packages/shared']);
   npm(['run', 'build', '-w', 'packages/learning']);
+  npm(['run', 'build', '-w', 'packages/learning-ui']);
   for (const workspace of [
     'packages/learning',
     'packages/learning-ui',

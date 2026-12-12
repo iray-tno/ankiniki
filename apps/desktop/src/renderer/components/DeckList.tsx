@@ -3,9 +3,10 @@ import { desktopApi } from '../desktopApi';
 
 interface DeckListProps {
   onSelectDeck: (deckName: string) => void;
+  onPractice: () => void;
 }
 
-export function DeckList({ onSelectDeck }: DeckListProps) {
+export function DeckList({ onSelectDeck, onPractice }: DeckListProps) {
   const [decks, setDecks] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -73,13 +74,18 @@ export function DeckList({ onSelectDeck }: DeckListProps) {
 
   if (error) {
     return (
-      <div className='deck-list error'>
-        <div className='error-message'>
-          <h2>Error</h2>
+      <div className='practice-view'>
+        <div className='lesson-panel'>
+          <h2>Anki decks unavailable</h2>
           <p>{error}</p>
-          <button onClick={loadDecks} className='retry-button'>
-            Retry
-          </button>
+          <div className='lesson-actions'>
+            <button onClick={loadDecks} className='lesson-action'>
+              Retry
+            </button>
+            <button onClick={onPractice} className='lesson-action primary'>
+              Practice offline
+            </button>
+          </div>
         </div>
       </div>
     );
@@ -176,36 +182,6 @@ export function DeckList({ onSelectDeck }: DeckListProps) {
         .loading-spinner {
           font-size: 1.125rem;
           color: var(--text-secondary);
-        }
-
-        .deck-list.error {
-          display: flex;
-          align-items: center;
-          justify-content: center;
-        }
-
-        .error-message {
-          text-align: center;
-          padding: 2rem;
-        }
-
-        .error-message h2 {
-          color: var(--danger-color);
-          margin-bottom: 1rem;
-        }
-
-        .error-message p {
-          color: var(--text-secondary);
-          margin-bottom: 1rem;
-        }
-
-        .retry-button {
-          padding: 0.5rem 1rem;
-          background-color: var(--primary-color);
-          color: white;
-          border: none;
-          border-radius: var(--radius-md);
-          cursor: pointer;
         }
 
         .deck-list-header {
