@@ -217,20 +217,15 @@ Ankinikiは以下に基づいてデッキを自動提案：
 
 ### 3. AI生成パラメータ
 
-特定パラメータでAPI呼び出しを使用し、ターゲットデッキ作成：
+`note generate`のオプションで対象デッキを指定して生成する（任意のML serviceが必要）：
 
 ```bash
-curl -X POST http://localhost:3001/api/cards/generate-and-create \
-  -H "Content-Type: application/json" \
-  -d '{
-    "content": "Hooksを使ったReactコンポーネント...",
-    "content_type": "code",
-    "deckName": "Reactコンポーネント",
-    "difficulty_level": "intermediate",
-    "programming_language": "javascript",
-    "focus_areas": ["hooks", "state", "props"],
-    "max_cards": 5
-  }'
+ankiniki note generate src/components/TodoList.jsx \
+  --deck "Reactコンポーネント" \
+  --difficulty intermediate \
+  --lang javascript \
+  --tags "hooks,state,props" \
+  --max-cards 5
 ```
 
 ## 📊 デッキ管理

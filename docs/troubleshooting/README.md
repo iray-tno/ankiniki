@@ -471,7 +471,7 @@ ankiniki config --set ankiConnectUrl="http://localhost:8766"
 
 2. **Request IT exceptions**:
    - AnkiConnect port (default 8765)
-   - Local development ports (3000, 3001, etc.)
+   - Optional ML service port (default 8000)
 
 ## 🔍 Debugging and Diagnostics
 
