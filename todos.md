@@ -41,7 +41,9 @@ Updated 2026-10-15. This file separates existing features from planned milestone
       with `export --format archive`.
 - [x] Preview an archive import plan (`note import <file>.zip --preview`):
       model/media conflicts, decks, new notes, card moves and duplicates.
-- [ ] Apply an archive import plan to Anki (models, media, notes, card decks).
+- [x] Apply an archive import plan to Anki (`note import <file>.zip`): models,
+      decks, media without overwriting, new notes and card decks; stops at the
+      first failed write without rollback. Not yet checked against a real Anki.
 - [ ] Add previewable import plans and identity rules before update/merge modes.
 - [ ] Restore native model/media data only through verified capabilities.
 - [ ] Preserve/recover scheduling and review history through a verified native
