@@ -268,7 +268,39 @@ export class AnkiConnectClient {
     });
   }
 
+  /** Creates a note type; fails if the name is already used. */
+  async createModel(model: {
+    modelName: string;
+    inOrderFields: string[];
+    css: string;
+    isCloze: boolean;
+    cardTemplates: Array<{ Name: string; Front: string; Back: string }>;
+  }): Promise<unknown> {
+    return this.request('createModel', model);
+  }
+
+  /** Moves cards to a deck, creating the deck if needed. */
+  async changeDeck(cardIds: number[], deck: string): Promise<void> {
+    return this.request<void>('changeDeck', { cards: cardIds, deck });
+  }
+
   // Media
+  /**
+   * Stores base64 media. With `deleteExisting: false` Anki keeps an existing
+   * file and may store under another name, so callers check the returned name.
+   */
+  async storeMediaFile(
+    filename: string,
+    data: string,
+    deleteExisting: boolean
+  ): Promise<string> {
+    return this.request<string>('storeMediaFile', {
+      filename,
+      data,
+      deleteExisting,
+    });
+  }
+
   /** Base64 file contents, or false when the media file does not exist. */
   async retrieveMediaFile(filename: string): Promise<string | false> {
     return this.request<string | false>('retrieveMediaFile', { filename });
