@@ -1,6 +1,6 @@
 # 交換アーカイブ（ankiniki-exchange v1）
 
-更新日：2026-12-21。形式の定義、書き出し・読み込み時の検証（`@ankiniki/shared`の`buildExchangeArchiveFiles` / `readExchangeArchiveFiles`）、fixture、AnkiConnectからの書き出し（`ankiniki export <deck> --format archive`）、import計画の表示（`ankiniki note import <file>.zip --preview`）を実装済み。Ankiへ書き込むimportは未実装。
+更新日：2026-12-21。形式の定義、書き出し・読み込み時の検証（`@ankiniki/shared`の`buildExchangeArchiveFiles` / `readExchangeArchiveFiles`）、fixture、AnkiConnectからの書き出し（`ankiniki export <deck> --format archive`）、import計画の表示（`ankiniki note import <file>.zip --preview`）、計画の適用（`ankiniki note import <file>.zip`）を実装済み。実際のAnkiでの確認はまだ。
 
 ノート内容JSONより広く、モデル定義・カードごとのデッキ所属・参照メディアを1つのzipにまとめる。[交換の契約](../design/anki-exchange.md)の「版付き交換アーカイブ」の段階にあたる。コレクションのbackupではない。
 
@@ -56,7 +56,22 @@ ankiniki note import programming.zip --preview
 - デッキ：カードの所属デッキのうち、ないものを作成。
 - ノート：常に新しいノートとして作る（元のIDでupdateしない）。最初のカード（`ord`が最小）のデッキに追加し、ほかのカードは所属デッキへ移す計画にする。既存モデルと一致したノートは`canAddNotes`で確認し、重複や空の先頭フィールドで拒否されるものを止める。作成予定のモデルのノートは確認できない。
 
-食い違いか止まるノートがあれば`canApply: false`、CLIは終了コード1。適用（Ankiへの書き込み）は未実装で、`--preview`なしでは何も書かずに失敗する。zipは1 GiBを超えると展開前に拒否し、フォルダのエントリは無視する。
+食い違いか止まるノートがあれば`canApply: false`、CLIは終了コード1。zipは1 GiBを超えると展開前に拒否し、フォルダのエントリは無視する。
+
+## 適用
+
+```sh
+ankiniki note import programming.zip
+```
+
+CLIは計画を作って表示し、`canApply`のときだけ適用する（`applyExchangeArchiveImport`）。`canApply: false`の計画は受け付けない。書き込む前に`apiReflect`で必要な機能（`createModel`、`createDeck`、`storeMediaFile`、`addNote`、`notesInfo`、`cardsInfo`、`changeDeck`）を確認する。
+
+1. 作成予定のモデルを、フィールド順・テンプレート（名前と表裏）・CSS・clozeかどうかのとおりに作る。
+2. 作成予定のデッキを作る。
+3. 保存予定のメディアを`deleteExisting: false`で保存する。Ankiが別の名前で保存した（計画後に同名のファイルができた）ときは失敗とする。
+4. ノートごとに、最初のカードのデッキへ生のフィールドとタグで追加し、Ankiが作ったカードを`ord`で対応づけて、ほかのカードを所属デッキへ移す。Ankiが作ったカードの`ord`がアーカイブと違うときは警告として報告する（テンプレートの条件や、clozeの番号から作られるカード）。
+
+最初に失敗した書き込みで止まり、そこまでに作ったモデル・デッキ・メディア・ノート・移したカードを返す。取り消しはしない。計画から適用までの間にAnkiが変わったときは、Anki自身の拒否（同名モデル、重複ノート）と保存名の確認でだけ気づく。
 
 ## 単位とメディア
 

@@ -1,5 +1,6 @@
 // Runs the built CLI's `export --format archive` against an AnkiConnect stub
-// that holds the basic-archive fixture, then verifies the written zip.
+// that holds the basic-archive fixture and verifies the written zip, then
+// imports that zip into a second, empty stub and checks what was written.
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -123,19 +124,141 @@ const fakeAnki = createServer(async (req, res) => {
   res.end(JSON.stringify({ result, error: null }));
 });
 
+// An empty collection that accepts writes, with Anki-like card generation
+// (one card per template, or one per cloze number) and first-field duplicates.
+const target = {
+  models: [],
+  decks: ['Default'],
+  media: {},
+  notes: [],
+  cards: [],
+};
+let nextId = 1;
+const firstField = (modelName, fields) =>
+  fields[target.models.find(m => m.name === modelName).flds[0].name];
+const isDuplicate = (modelName, fields) =>
+  target.notes.some(
+    n =>
+      n.modelName === modelName &&
+      firstField(modelName, n.fields) === firstField(modelName, fields)
+  );
+const emptyAnki = createServer(async (req, res) => {
+  let body = '';
+  for await (const chunk of req) body += chunk;
+  const { action, params } = JSON.parse(body);
+  const reply = (result, error = null) => {
+    res.setHeader('Content-Type', 'application/json');
+    res.end(JSON.stringify({ result, error }));
+  };
+  switch (action) {
+    case 'apiReflect':
+      return reply({ scopes: ['actions'], actions: params.actions });
+    case 'deckNames':
+      return reply(target.decks);
+    case 'modelNames':
+      return reply(target.models.map(m => m.name));
+    case 'findModelsByName':
+      return reply(
+        target.models.filter(m => params.modelNames.includes(m.name))
+      );
+    case 'retrieveMediaFile':
+      return reply(target.media[params.filename] ?? false);
+    case 'canAddNotes':
+      return reply(params.notes.map(n => !isDuplicate(n.modelName, n.fields)));
+    case 'createModel':
+      if (target.models.some(m => m.name === params.modelName)) {
+        return reply(null, 'Model name already exists');
+      }
+      target.models.push({
+        id: nextId++,
+        name: params.modelName,
+        type: params.isCloze ? 1 : 0,
+        flds: params.inOrderFields.map((name, ord) => ({ name, ord })),
+        tmpls: params.cardTemplates.map((t, ord) => ({
+          name: t.Name,
+          ord,
+          qfmt: t.Front,
+          afmt: t.Back,
+        })),
+        css: params.css,
+      });
+      return reply({});
+    case 'createDeck':
+      if (!target.decks.includes(params.deck)) target.decks.push(params.deck);
+      return reply(nextId++);
+    case 'storeMediaFile':
+      if (params.deleteExisting !== false) {
+        return reply(null, 'the import must not overwrite media');
+      }
+      if (params.filename in target.media) {
+        return reply(null, 'unexpected existing media');
+      }
+      target.media[params.filename] = params.data;
+      return reply(params.filename);
+    case 'addNote': {
+      const { deckName, modelName, fields, tags } = params.note;
+      const model = target.models.find(m => m.name === modelName);
+      if (!model) return reply(null, `model was not found: ${modelName}`);
+      if (isDuplicate(modelName, fields)) {
+        return reply(null, 'cannot create note because it is a duplicate');
+      }
+      const ords =
+        model.type === 1
+          ? [
+              ...new Set(
+                [
+                  ...Object.values(fields)
+                    .join('')
+                    .matchAll(/\{\{c(\d+)::/g),
+                ].map(m => Number(m[1]) - 1)
+              ),
+            ]
+          : model.tmpls.map(t => t.ord);
+      const noteId = nextId++;
+      for (const ord of ords) {
+        target.cards.push({ cardId: nextId++, note: noteId, ord, deckName });
+      }
+      target.notes.push({ noteId, modelName, fields, tags });
+      return reply(noteId);
+    }
+    case 'notesInfo':
+      return reply(
+        params.notes.map(id => ({
+          noteId: id,
+          cards: target.cards.filter(c => c.note === id).map(c => c.cardId),
+        }))
+      );
+    case 'cardsInfo':
+      return reply(target.cards.filter(c => params.cards.includes(c.cardId)));
+    case 'changeDeck':
+      for (const card of target.cards) {
+        if (params.cards.includes(card.cardId)) card.deckName = params.deck;
+      }
+      return reply(null);
+    default:
+      return reply(null, `unexpected ${action}`);
+  }
+});
+
 const execute = promisify(execFile);
 
 try {
   await new Promise(done => fakeAnki.listen(0, '127.0.0.1', done));
-  const configPath = join(scratch, 'config.json');
-  writeFileSync(
-    configPath,
-    JSON.stringify({
-      ankiConnectUrl: `http://127.0.0.1:${fakeAnki.address().port}`,
-    })
-  );
+  await new Promise(done => emptyAnki.listen(0, '127.0.0.1', done));
+  const writeConfig = (name, server) => {
+    const path = join(scratch, name);
+    writeFileSync(
+      path,
+      JSON.stringify({
+        ankiConnectUrl: `http://127.0.0.1:${server.address().port}`,
+      })
+    );
+    return path;
+  };
+  const sourceConfig = writeConfig('source.json', fakeAnki);
+  const targetConfig = writeConfig('target.json', emptyAnki);
   const output = join(scratch, 'programming.zip');
-  const cli = args =>
+  const cli = (args, configPath = sourceConfig) =>
     execute(process.execPath, [join(root, 'apps/cli/dist/index.js'), ...args], {
       cwd: root,
       windowsHide: true,
@@ -193,20 +316,72 @@ try {
   );
   assert.match(preview.stdout, /Media: 0 to store, 3 already identical/);
   assert.match(preview.stdout, /Notes: 3 to create as new notes/);
-  await assert.rejects(
-    cli(['note', 'import', output]),
-    error => error.code === 1
-  );
-
   assert.ok(
     !actions.some(a => /^(add|update|delete|store|change|create)/.test(a)),
-    `Export must only read from Anki; saw ${[...new Set(actions)].join(', ')}`
+    `Export and preview must only read from Anki; saw ${[...new Set(actions)].join(', ')}`
   );
+
+  // Importing into an empty collection writes the archive's content.
+  const imported = await cli(['note', 'import', output], targetConfig);
+  assert.match(imported.stdout, /Import complete/);
+  assert.deepEqual(
+    target.models
+      .map(m => ({
+        name: m.name,
+        kind: m.type === 1 ? 'cloze' : 'standard',
+        fields: m.flds.map(f => f.name),
+        templates: m.tmpls.map(t => ({
+          name: t.name,
+          front: t.qfmt,
+          back: t.afmt,
+        })),
+        css: m.css,
+      }))
+      .sort((x, y) => (x.name < y.name ? -1 : 1)),
+    [...fixture.models].sort((x, y) => (x.name < y.name ? -1 : 1))
+  );
+  for (const [name, bytes] of Object.entries(media)) {
+    assert.deepEqual(Buffer.from(target.media[name], 'base64'), bytes, name);
+  }
+  const sourceNoteOf = note =>
+    fixture.notes.find(
+      n =>
+        n.modelName === note.modelName &&
+        JSON.stringify(n.fields) === JSON.stringify(note.fields)
+    );
+  assert.deepEqual(
+    target.notes.map(n => {
+      const source = sourceNoteOf(n);
+      return [source.noteId, n.tags];
+    }),
+    fixture.notes.map(n => [n.noteId, n.tags])
+  );
+  assert.deepEqual(
+    target.cards
+      .map(card => {
+        const note = target.notes.find(n => n.noteId === card.note);
+        return `${sourceNoteOf(note).noteId}/${card.ord}=${card.deckName}`;
+      })
+      .sort(),
+    fixture.cards.map(c => `${c.noteId}/${c.ord}=${c.deckName}`).sort()
+  );
+
+  // Importing the same archive again is refused before writing: the notes are duplicates.
+  await assert.rejects(
+    cli(['note', 'import', output], targetConfig),
+    error =>
+      error.code === 1 &&
+      /3 blocked/.test(error.stdout) &&
+      /Nothing was written/.test(error.stdout)
+  );
+  assert.equal(target.notes.length, fixture.notes.length);
+
   console.log(
-    'CLI exchange archive export and import preview passed against an isolated Anki stub: notes, card decks, models and media round-trip, applying is refused and Anki was only read.'
+    'CLI exchange archive export, import preview and import passed against isolated Anki stubs: notes, card decks, models and media round-trip, export only read, and a repeated import was refused as duplicates.'
   );
 } finally {
   await new Promise(done => fakeAnki.close(done));
+  await new Promise(done => emptyAnki.close(done));
   const target = resolve(scratch);
   assert.ok(target.startsWith(resolve(scratchRoot) + sep));
   rmSync(target, { recursive: true, force: true });

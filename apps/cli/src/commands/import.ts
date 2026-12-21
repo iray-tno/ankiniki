@@ -13,10 +13,13 @@ import {
   ANKI_MODELS,
   CsvImportOptionsSchema,
   ExchangeArchiveError,
+  applyExchangeArchiveImport,
   planExchangeArchiveImport,
   readExchangeArchiveFiles,
+  type ExchangeApplyTarget,
   type ExchangeArchive,
   type ExchangeImportPlan,
+  type ExchangeImportResult,
   type ExchangeImportTarget,
   JsonImportOptionsSchema,
   MarkdownImportOptionsSchema,
@@ -65,7 +68,7 @@ function detectFormat(filePath: string): ImportFormat {
 
 export const importCommand = new Command('import')
   .description(
-    'Import flashcards from file (CSV, JSON, Markdown), or preview an exchange archive (.zip)'
+    'Import flashcards from file (CSV, JSON, Markdown) or an exchange archive (.zip)'
   )
   .argument('<file>', 'Path to the import file')
   .option(
@@ -319,21 +322,14 @@ export async function readExchangeArchiveZip(
 }
 
 /**
- * Exchange archives can only be previewed for now: the plan is read-only and
- * applying it to Anki is not implemented.
+ * Plans an exchange archive import and, unless previewing, applies it. Nothing
+ * is written when the plan has conflicts or blocked notes.
  */
 export async function runArchiveImport(
   filePath: string,
   options: ImportOptions,
-  target: ExchangeImportTarget
+  target: ExchangeImportTarget & ExchangeApplyTarget
 ): Promise<void> {
-  if (!options.preview && !options.dryRun) {
-    console.error(
-      '❌ Importing an exchange archive into Anki is not available yet. Run with --preview to see what it would do.'
-    );
-    process.exitCode = 1;
-    return;
-  }
   if (options.deck || options.deckName || options.tags || options.mapping) {
     console.error(
       '❌ --deck, --deck-name, --tags and --mapping do not apply to exchange archives; cards keep their own decks.'
@@ -341,16 +337,38 @@ export async function runArchiveImport(
     process.exitCode = 1;
     return;
   }
+  const previewOnly = Boolean(options.preview || options.dryRun);
 
   const archive = await readExchangeArchiveZip(filePath);
   const { manifest } = archive;
   console.log(
     `📦 ${manifest.format} v${manifest.formatVersion}, created ${manifest.createdAt} by ${manifest.generator.name} ${manifest.generator.version} from ${manifest.source.decks.join(', ')}`
   );
-  console.log('🚀 Previewing (nothing is written to Anki)...');
+  console.log(
+    previewOnly
+      ? '🚀 Previewing (nothing is written to Anki)...'
+      : '🚀 Planning the import...'
+  );
   const plan = await planExchangeArchiveImport(archive, target, sha256Hex);
   displayArchivePlan(plan);
   if (!plan.canApply) {
+    console.log(
+      previewOnly
+        ? '\n⚠️  Resolve the conflicts above before the import can be applied.'
+        : '\n⚠️  Nothing was written. Resolve the conflicts above and import again.'
+    );
+    process.exitCode = 1;
+    return;
+  }
+  if (previewOnly) {
+    console.log('\n✅ No conflicts. Run without --preview to import.');
+    return;
+  }
+
+  console.log('\n✍️  Writing to Anki...');
+  const result = await applyExchangeArchiveImport(archive, plan, target);
+  displayArchiveResult(result);
+  if (result.failure) {
     process.exitCode = 1;
   }
 }
@@ -395,11 +413,28 @@ function displayArchivePlan(plan: ExchangeImportPlan): void {
   console.log(
     '\n  Not imported: scheduling, review history, note GUIDs, deck options'
   );
+}
+
+function displayArchiveResult(result: ExchangeImportResult): void {
   console.log(
-    plan.canApply
-      ? '\n✅ No conflicts. Applying archive imports is not available yet.'
-      : '\n⚠️  Resolve the conflicts above before an import could be applied.'
+    `  Created ${result.modelsCreated.length} model(s) and ${result.decksCreated.length} deck(s), stored ${result.mediaStored.length} media file(s)`
   );
+  console.log(
+    `  Added ${result.notesAdded.length} note(s), moved ${result.cardsMoved} card(s) to their decks`
+  );
+  for (const warning of result.warnings) {
+    console.log(`  ⚠️  ${warning}`);
+  }
+  if (result.failure) {
+    const { step, item, message } = result.failure;
+    const at = step === 'note' || step === 'move' ? item : `${step} "${item}"`;
+    console.error(`\n❌ Import stopped at ${at}: ${message}`);
+    console.error(
+      '   Everything counted above was written and is not rolled back.'
+    );
+  } else {
+    console.log('\n✅ Import complete.');
+  }
 }
 
 interface ImportPreviewData {

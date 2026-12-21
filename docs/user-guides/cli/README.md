@@ -226,19 +226,27 @@ Format is **auto-detected from the file extension** (`.csv`, `.json`, `.md`,
 ankiniki note import <file> [options]
 ```
 
-### Exchange archive (preview only)
+### Exchange archive
 
 ```bash
-ankiniki note import programming.zip --preview
+ankiniki note import programming.zip --preview   # show the plan only
+ankiniki note import programming.zip             # show the plan, then import
 ```
 
-Verifies the archive and shows what importing it would do, without writing to
-Anki: models to create, identical or conflicting (kind, field order, templates,
-CSS); media to store, already identical or conflicting (same name, different
-content); decks to create; notes to create as new notes, cards to move to their
-own decks, and notes Anki would reject as duplicates. It exits with status 1 when
-there is a conflict. Applying an archive is not available yet, so running without
-`--preview` stops with an error.
+Verifies the archive and plans the import by reading Anki: models to create,
+identical or conflicting (kind, field order, templates, CSS); media to store,
+already identical or conflicting (same name, different content); decks to create;
+notes to create as new notes, cards to move to their own decks, and notes Anki
+would reject as duplicates. With `--preview` nothing is written.
+
+Without `--preview`, the import writes nothing and exits with status 1 if the
+plan has any conflict or blocked note. Otherwise it creates the models and decks,
+stores the media (never overwriting a file), adds each note with its raw fields
+and tags, and moves each card to its archived deck. Importing the same archive
+again is refused because the notes are duplicates. If a write fails partway, the
+import stops, reports what was already written and exits with status 1; written
+items are not rolled back. Scheduling, review history, note GUIDs and deck options
+are not imported.
 
 ### CSV
 
@@ -385,8 +393,8 @@ raw field values, model fields/templates/CSS, the deck of every card (cards of
 the selected notes in other decks are included) and the media files they
 reference. It does not include scheduling, review history, note GUIDs or deck
 options. The export fails without writing anything if a referenced media file is
-missing or your AnkiConnect lacks a required action. Importing an archive into Anki is
-not available yet; `note import <file>.zip --preview` shows the plan.
+missing or your AnkiConnect lacks a required action. Import it with
+`note import <file>.zip` (add `--preview` to see the plan first).
 
 ---
 

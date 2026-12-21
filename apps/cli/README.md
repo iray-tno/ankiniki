@@ -56,9 +56,10 @@ ankiniki note delete <noteId> --force
 ankiniki note generate README.md --deck "Docs"
 ankiniki note generate --stdin --deck "Code Review"
 
-# Import cards from CSV, JSON, or Markdown
+# Import cards from CSV, JSON, Markdown, or an exchange archive
 ankiniki note import cards.csv
 ankiniki note import cards.md --preview
+ankiniki note import programming.zip    # models, media, notes and card decks
 
 # Bulk-manage tags
 ankiniki note tag "deck:JavaScript" --add "active" --remove "archived"
