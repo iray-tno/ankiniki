@@ -5,6 +5,7 @@ export * from './anki-exchange';
 export * from './anki-exchange-archive';
 export * from './anki-exchange-collect';
 export * from './anki-exchange-plan';
+export * from './anki-exchange-apply';
 export * from './content-markdown';
 export * from './content-package';
 export * from './content-authoring';

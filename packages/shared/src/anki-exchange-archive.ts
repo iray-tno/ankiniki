@@ -200,6 +200,16 @@ export function decodeBase64Bytes(value: string): Uint8Array {
   return bytes;
 }
 
+/** Encodes bytes as base64 for AnkiConnect without Node's Buffer. */
+export function encodeBase64Bytes(bytes: Uint8Array): string {
+  let binary = '';
+  const chunk = 0x8000;
+  for (let i = 0; i < bytes.length; i += chunk) {
+    binary += String.fromCharCode(...bytes.subarray(i, i + chunk));
+  }
+  return btoa(binary);
+}
+
 // ── Media references ────────────────────────────────────────────────────────
 
 const HTML_ENTITIES: Record<string, string> = {
