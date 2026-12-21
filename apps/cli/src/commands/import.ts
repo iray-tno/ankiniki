@@ -3,13 +3,21 @@
  */
 
 import { Command } from 'commander';
+import { createHash } from 'crypto';
 import fs from 'fs';
+import JSZip from 'jszip';
 import path from 'path';
 import { Readable } from 'stream';
 import csv from 'csv-parser';
 import {
   ANKI_MODELS,
   CsvImportOptionsSchema,
+  ExchangeArchiveError,
+  planExchangeArchiveImport,
+  readExchangeArchiveFiles,
+  type ExchangeArchive,
+  type ExchangeImportPlan,
+  type ExchangeImportTarget,
   JsonImportOptionsSchema,
   MarkdownImportOptionsSchema,
   createImportNotes,
@@ -27,7 +35,7 @@ import {
 } from '@ankiniki/shared';
 import { AnkiClient } from '../anki-client';
 
-type ImportFormat = 'csv' | 'json' | 'markdown';
+type ImportFormat = 'csv' | 'json' | 'markdown' | 'archive';
 
 interface ImportOptions {
   format?: ImportFormat;
@@ -49,15 +57,20 @@ function detectFormat(filePath: string): ImportFormat {
   if (ext === '.md' || ext === '.markdown') {
     return 'markdown';
   }
+  if (ext === '.zip') {
+    return 'archive';
+  }
   return 'csv';
 }
 
 export const importCommand = new Command('import')
-  .description('Import flashcards from file (CSV, JSON, or Markdown)')
+  .description(
+    'Import flashcards from file (CSV, JSON, Markdown), or preview an exchange archive (.zip)'
+  )
   .argument('<file>', 'Path to the import file')
   .option(
     '-f, --format <format>',
-    'Import format: csv | json | markdown (auto-detected from extension)'
+    'Import format: csv | json | markdown | archive (auto-detected from extension)'
   )
   .option('-d, --delimiter <delimiter>', 'CSV delimiter', ',')
   .option('--deck <deck>', 'Default deck name')
@@ -83,6 +96,10 @@ export const importCommand = new Command('import')
       console.log(`📁 Importing from: ${absolutePath}`);
       console.log(`📄 Format: ${format}`);
 
+      if (format === 'archive') {
+        await runArchiveImport(absolutePath, options, new AnkiClient());
+        return;
+      }
       await runImport(absolutePath, format, options, new AnkiClient());
     } catch (error) {
       console.error('❌ Import failed:', describeError(error));
@@ -264,6 +281,125 @@ export async function runImport(
   if (data.failedCards > 0) {
     process.exitCode = 1;
   }
+}
+
+// ── Exchange archive ────────────────────────────────────────────────────────
+
+const sha256Hex = (bytes: Uint8Array) =>
+  createHash('sha256').update(bytes).digest('hex');
+
+/** Archives larger than this are refused before unzipping. */
+export const MAX_ARCHIVE_BYTES = 1024 * 1024 * 1024;
+
+/** Reads and verifies an exchange archive zip (folder entries are ignored). */
+export async function readExchangeArchiveZip(
+  filePath: string
+): Promise<ExchangeArchive> {
+  const size = fs.statSync(filePath).size;
+  if (size > MAX_ARCHIVE_BYTES) {
+    throw new ExchangeArchiveError(
+      `Archive is ${size} bytes; the limit is ${MAX_ARCHIVE_BYTES}`
+    );
+  }
+  let zip: JSZip;
+  try {
+    zip = await JSZip.loadAsync(fs.readFileSync(filePath));
+  } catch (error) {
+    throw new ExchangeArchiveError(
+      `Not a readable zip file: ${error instanceof Error ? error.message : String(error)}`
+    );
+  }
+  const files = new Map<string, Uint8Array>();
+  for (const entry of Object.values(zip.files)) {
+    if (!entry.dir) {
+      files.set(entry.name, await entry.async('uint8array'));
+    }
+  }
+  return readExchangeArchiveFiles(files, sha256Hex);
+}
+
+/**
+ * Exchange archives can only be previewed for now: the plan is read-only and
+ * applying it to Anki is not implemented.
+ */
+export async function runArchiveImport(
+  filePath: string,
+  options: ImportOptions,
+  target: ExchangeImportTarget
+): Promise<void> {
+  if (!options.preview && !options.dryRun) {
+    console.error(
+      '❌ Importing an exchange archive into Anki is not available yet. Run with --preview to see what it would do.'
+    );
+    process.exitCode = 1;
+    return;
+  }
+  if (options.deck || options.deckName || options.tags || options.mapping) {
+    console.error(
+      '❌ --deck, --deck-name, --tags and --mapping do not apply to exchange archives; cards keep their own decks.'
+    );
+    process.exitCode = 1;
+    return;
+  }
+
+  const archive = await readExchangeArchiveZip(filePath);
+  const { manifest } = archive;
+  console.log(
+    `📦 ${manifest.format} v${manifest.formatVersion}, created ${manifest.createdAt} by ${manifest.generator.name} ${manifest.generator.version} from ${manifest.source.decks.join(', ')}`
+  );
+  console.log('🚀 Previewing (nothing is written to Anki)...');
+  const plan = await planExchangeArchiveImport(archive, target, sha256Hex);
+  displayArchivePlan(plan);
+  if (!plan.canApply) {
+    process.exitCode = 1;
+  }
+}
+
+function displayArchivePlan(plan: ExchangeImportPlan): void {
+  const s = plan.summary;
+  console.log('\n📋 Import plan:');
+  console.log(
+    `  Models: ${s.modelsToCreate} to create, ${plan.models.length - s.modelsToCreate - s.modelConflicts} identical, ${s.modelConflicts} conflicting`
+  );
+  for (const model of plan.models) {
+    if (model.action === 'conflict') {
+      console.log(`    ❌ ${model.name}: ${model.differences.join('; ')}`);
+    } else if (model.action === 'create') {
+      console.log(`    ➕ ${model.name}`);
+    }
+  }
+  console.log(
+    `  Media: ${s.mediaToStore} to store, ${s.mediaIdentical} already identical, ${s.mediaConflicts} conflicting`
+  );
+  plan.media
+    .filter(m => m.action === 'conflict')
+    .forEach(m =>
+      console.log(`    ❌ ${m.name}: a different file with this name exists`)
+    );
+  console.log(`  Decks: ${s.decksToCreate} to create of ${plan.decks.length}`);
+  plan.decks
+    .filter(d => d.action === 'create')
+    .forEach(d => console.log(`    ➕ ${d.name}`));
+  console.log(
+    `  Notes: ${s.notesToCreate} to create as new notes, ${s.cardMoves} card${s.cardMoves === 1 ? '' : 's'} to move to another deck, ${s.notesBlocked} blocked`
+  );
+  for (const note of plan.notes) {
+    if (note.action === 'blocked') {
+      const reason =
+        note.reason === 'model-conflict'
+          ? 'its model conflicts'
+          : 'Anki reports a duplicate or empty first field';
+      console.log(`    ❌ note ${note.noteId}: ${reason}`);
+    }
+  }
+  console.log(
+    '\n  Not imported: scheduling, review history, note GUIDs, deck options'
+  );
+  console.log(
+    plan.canApply
+      ? '\n✅ No conflicts. Applying archive imports is not available yet.'
+      : '\n⚠️  Resolve the conflicts above before an import could be applied.'
+  );
 }
 
 interface ImportPreviewData {

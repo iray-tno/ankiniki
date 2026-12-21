@@ -37,8 +37,11 @@ Updated 2026-10-15. This file separates existing features from planned milestone
 - [x] Specify note-content guarantees, unsupported data and existing-model checks.
 - [x] Test custom fields, empty values, HTML, Cloze text, tags and invalid models.
 - [x] Define a versioned archive covering models, card/deck membership and media
-      ([format](docs/reference/exchange-archive.md)); AnkiConnect export and import
-      preview are in progress (#165).
+      ([format](docs/reference/exchange-archive.md)), exported from AnkiConnect
+      with `export --format archive`.
+- [x] Preview an archive import plan (`note import <file>.zip --preview`):
+      model/media conflicts, decks, new notes, card moves and duplicates.
+- [ ] Apply an archive import plan to Anki (models, media, notes, card decks).
 - [ ] Add previewable import plans and identity rules before update/merge modes.
 - [ ] Restore native model/media data only through verified capabilities.
 - [ ] Preserve/recover scheduling and review history through a verified native

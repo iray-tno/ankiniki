@@ -190,6 +190,16 @@ export interface ExchangeArchive {
   mediaBytes: Map<string, Uint8Array>;
 }
 
+/** Decodes AnkiConnect's base64 media payloads without Node's Buffer. */
+export function decodeBase64Bytes(value: string): Uint8Array {
+  const binary = atob(value);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) {
+    bytes[i] = binary.charCodeAt(i);
+  }
+  return bytes;
+}
+
 // ── Media references ────────────────────────────────────────────────────────
 
 const HTML_ENTITIES: Record<string, string> = {

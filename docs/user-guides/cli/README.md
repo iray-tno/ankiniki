@@ -219,11 +219,26 @@ ankiniki note generate README.md --deck "Docs" --yes
 
 ## `note import` — Bulk import from file
 
-Format is **auto-detected from the file extension** (`.csv`, `.json`, `.md`).
+Format is **auto-detected from the file extension** (`.csv`, `.json`, `.md`,
+`.zip` for exchange archives).
 
 ```bash
 ankiniki note import <file> [options]
 ```
+
+### Exchange archive (preview only)
+
+```bash
+ankiniki note import programming.zip --preview
+```
+
+Verifies the archive and shows what importing it would do, without writing to
+Anki: models to create, identical or conflicting (kind, field order, templates,
+CSS); media to store, already identical or conflicting (same name, different
+content); decks to create; notes to create as new notes, cards to move to their
+own decks, and notes Anki would reject as duplicates. It exits with status 1 when
+there is a conflict. Applying an archive is not available yet, so running without
+`--preview` stops with an error.
 
 ### CSV
 
@@ -370,8 +385,8 @@ raw field values, model fields/templates/CSS, the deck of every card (cards of
 the selected notes in other decks are included) and the media files they
 reference. It does not include scheduling, review history, note GUIDs or deck
 options. The export fails without writing anything if a referenced media file is
-missing or your AnkiConnect lacks a required action. Importing an archive is not
-available yet.
+missing or your AnkiConnect lacks a required action. Importing an archive into Anki is
+not available yet; `note import <file>.zip --preview` shows the plan.
 
 ---
 

@@ -57,6 +57,12 @@ const fakeAnki = createServer(async (req, res) => {
     case 'deckNames':
       result = ['Programming', 'Review::Reversed'];
       break;
+    case 'modelNames':
+      result = fixture.models.map(m => m.name);
+      break;
+    case 'canAddNotes':
+      result = params.notes.map(() => true);
+      break;
     case 'apiReflect':
       result = { scopes: ['actions'], actions: params.actions };
       break;
@@ -129,17 +135,8 @@ try {
     })
   );
   const output = join(scratch, 'programming.zip');
-  await execute(
-    process.execPath,
-    [
-      join(root, 'apps/cli/dist/index.js'),
-      'export',
-      'Programming',
-      output,
-      '--format',
-      'archive',
-    ],
-    {
+  const cli = args =>
+    execute(process.execPath, [join(root, 'apps/cli/dist/index.js'), ...args], {
       cwd: root,
       windowsHide: true,
       timeout: 15000,
@@ -149,8 +146,8 @@ try {
         NODE_ENV: 'test',
         LOG_LEVEL: 'error',
       },
-    }
-  );
+    });
+  await cli(['export', 'Programming', output, '--format', 'archive']);
 
   // Verified independently of @ankiniki/shared (covered by its unit tests).
   const zip = await JSZip.loadAsync(readFileSync(output));
@@ -188,12 +185,25 @@ try {
   for (const entry of mediaIndex) {
     assert.deepEqual(files.get(entry.path), media[entry.name], entry.name);
   }
+  // Previewing the archive against the same collection: everything matches.
+  const preview = await cli(['note', 'import', output, '--preview']);
+  assert.match(
+    preview.stdout,
+    /Models: 0 to create, 3 identical, 0 conflicting/
+  );
+  assert.match(preview.stdout, /Media: 0 to store, 3 already identical/);
+  assert.match(preview.stdout, /Notes: 3 to create as new notes/);
+  await assert.rejects(
+    cli(['note', 'import', output]),
+    error => error.code === 1
+  );
+
   assert.ok(
     !actions.some(a => /^(add|update|delete|store|change|create)/.test(a)),
     `Export must only read from Anki; saw ${[...new Set(actions)].join(', ')}`
   );
   console.log(
-    'CLI exchange archive export passed against an isolated Anki stub: notes, card decks, models and media round-trip and Anki was only read.'
+    'CLI exchange archive export and import preview passed against an isolated Anki stub: notes, card decks, models and media round-trip, applying is refused and Anki was only read.'
   );
 } finally {
   await new Promise(done => fakeAnki.close(done));
