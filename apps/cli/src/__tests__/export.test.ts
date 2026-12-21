@@ -1,7 +1,12 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import path from 'path';
-import { processJsonCards, JsonImportOptionsSchema } from '@ankiniki/shared';
-import { createExportCommand } from '../commands/export';
+import JSZip from 'jszip';
+import {
+  processJsonCards,
+  JsonImportOptionsSchema,
+  readExchangeArchiveFiles,
+} from '@ankiniki/shared';
+import { createExportCommand, sha256Hex } from '../commands/export';
 
 // ── Fixtures ───────────────────────────────────────────────────────────────
 
@@ -54,6 +59,31 @@ const mockClient = {
   exportPackage: vi.fn().mockResolvedValue(true),
   findNotes: vi.fn().mockResolvedValue([101, 102]),
   notesInfo: vi.fn().mockResolvedValue(NOTES),
+  version: vi.fn().mockResolvedValue(6),
+  supportedActions: vi.fn(async (actions: string[]) => actions),
+  findCards: vi.fn().mockResolvedValue([1001, 1002]),
+  cardsInfo: vi.fn(async (ids: number[]) =>
+    ids.map(id => ({
+      cardId: id,
+      note: id - 900,
+      ord: 0,
+      deckName: 'TypeScript',
+    }))
+  ),
+  findModelsByName: vi.fn().mockResolvedValue([
+    {
+      id: 1,
+      name: 'Basic',
+      type: 0,
+      flds: [
+        { name: 'Front', ord: 0 },
+        { name: 'Back', ord: 1 },
+      ],
+      tmpls: [{ name: 'Card 1', ord: 0, qfmt: '{{Front}}', afmt: '{{Back}}' }],
+      css: '.card {}',
+    },
+  ]),
+  retrieveMediaFile: vi.fn().mockResolvedValue(false),
 };
 
 vi.mock('../anki-client', () => ({
@@ -302,5 +332,93 @@ describe('export command', () => {
 
     expect(mockClient.getDeckNames).not.toHaveBeenCalled();
     exitSpy.mockRestore();
+  });
+
+  // ── archive ───────────────────────────────────────────────────────────────
+
+  describe('--format archive', () => {
+    async function writtenArchive() {
+      const [, bytes] = mockWriteFileSync.mock.calls.at(-1)!;
+      const zip = await JSZip.loadAsync(bytes as Buffer);
+      const files = new Map<string, Uint8Array>();
+      for (const name of Object.keys(zip.files)) {
+        files.set(name, await zip.files[name].async('uint8array'));
+      }
+      return readExchangeArchiveFiles(files, sha256Hex);
+    }
+
+    it('writes a verifiable archive with models, card decks and media', async () => {
+      mockClient.notesInfo.mockResolvedValueOnce([
+        NOTES[0],
+        {
+          ...NOTES[1],
+          fields: {
+            ...NOTES[1].fields,
+            Back: { value: 'A | B <img src="union.png">', order: 1 },
+          },
+        },
+      ]);
+      mockClient.retrieveMediaFile.mockImplementation(async (name: string) =>
+        name === 'union.png'
+          ? Buffer.from('png-bytes').toString('base64')
+          : false
+      );
+      await run(['TypeScript', '/tmp/out.zip', '--format', 'archive']);
+
+      expect(mockClient.findCards).toHaveBeenCalledWith('deck:"TypeScript"');
+      expect(mockWriteFileSync.mock.calls.at(-1)![0]).toBe(
+        path.resolve('/tmp/out.zip')
+      );
+      const archive = await writtenArchive();
+      expect(archive.manifest.generator.name).toBe('ankiniki-cli');
+      const zip = await JSZip.loadAsync(
+        mockWriteFileSync.mock.calls.at(-1)![1] as Buffer
+      );
+      expect(Object.values(zip.files).filter(f => f.dir)).toEqual([]);
+      expect(archive.models.map(m => m.name)).toEqual(['Basic']);
+      expect(archive.notes.map(n => n.noteId)).toEqual([101, 102]);
+      expect(archive.cards.map(c => c.deckName)).toEqual([
+        'TypeScript',
+        'TypeScript',
+      ]);
+      expect(archive.media.map(m => m.name)).toEqual(['union.png']);
+      expect(
+        Buffer.from(archive.mediaBytes.get(archive.media[0].path)!).toString()
+      ).toBe('png-bytes');
+      mockClient.retrieveMediaFile.mockResolvedValue(false);
+    });
+
+    it('defaults the output name to <deck>.zip', async () => {
+      await run(['TypeScript', '--format', 'archive']);
+      expect(mockWriteFileSync.mock.calls.at(-1)![0]).toBe(
+        path.resolve(process.cwd(), 'TypeScript.zip')
+      );
+    });
+
+    it('rejects --deck-name and writes nothing', async () => {
+      const exitSpy = vi.spyOn(process, 'exit').mockImplementation(() => {
+        throw new Error('process.exit: 1');
+      });
+      await expect(
+        run(['TypeScript', '--format', 'archive', '--deck-name', 'Other'])
+      ).rejects.toThrow('process.exit: 1');
+      expect(mockWriteFileSync).not.toHaveBeenCalled();
+      exitSpy.mockRestore();
+    });
+
+    it('writes nothing when AnkiConnect lacks a required action', async () => {
+      mockClient.supportedActions.mockImplementationOnce(
+        async (actions: string[]) =>
+          actions.filter(a => a !== 'retrieveMediaFile')
+      );
+      const exitSpy = vi.spyOn(process, 'exit').mockImplementation(() => {
+        throw new Error('process.exit: 1');
+      });
+      await expect(
+        run(['TypeScript', '/tmp/out.zip', '--format', 'archive'])
+      ).rejects.toThrow('process.exit: 1');
+      expect(mockWriteFileSync).not.toHaveBeenCalled();
+      exitSpy.mockRestore();
+    });
   });
 });

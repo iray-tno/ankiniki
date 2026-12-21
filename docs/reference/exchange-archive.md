@@ -1,6 +1,6 @@
 # 交換アーカイブ（ankiniki-exchange v1）
 
-更新日：2026-12-21。形式の定義、書き出し・読み込み時の検証（`@ankiniki/shared`の`buildExchangeArchiveFiles` / `readExchangeArchiveFiles`）とfixtureを実装済み。AnkiConnectからの書き出しCLIとimport計画の表示は後続（#165のスタック）。Ankiへ書き込むimportは未実装。
+更新日：2026-12-21。形式の定義、書き出し・読み込み時の検証（`@ankiniki/shared`の`buildExchangeArchiveFiles` / `readExchangeArchiveFiles`）、fixture、AnkiConnectからの書き出し（`ankiniki export <deck> --format archive`）を実装済み。import計画の表示は後続（#165のスタック）。Ankiへ書き込むimportは未実装。
 
 ノート内容JSONより広く、モデル定義・カードごとのデッキ所属・参照メディアを1つのzipにまとめる。[交換の契約](../design/anki-exchange.md)の「版付き交換アーカイブ」の段階にあたる。コレクションのbackupではない。
 
@@ -33,6 +33,15 @@ media/<sha256>
 - `media.json`：`name`（Ankiのメディアフォルダでの名前）、`sha256`、`byteLength`、`path`（`media/<sha256>`）。
 
 JSONはUTF-8、2スペースのインデント、末尾改行。モデルは名前順、ノート・カードはID順、メディアは名前順に並べ、同じ入力から同じバイト列を作る。メディアの実体は内容ハッシュで置き、元のファイル名をzip内のパスに使わない。
+
+## 書き出し
+
+```sh
+ankiniki export "Programming" programming.zip --format archive
+ankiniki export "Programming" --format archive --query "tag:rust"
+```
+
+最初にAnkiConnectの版と、`apiReflect`で必要な機能（`findCards`、`cardsInfo`、`notesInfo`、`findModelsByName`、`retrieveMediaFile`）を確認する。足りなければ、どれが足りないかを示して何も読まずに止まる。書き出しはAnkiを読むだけで、ノート・モデル・メディアを変更しない。zipのエントリは固定の時刻で書き、フォルダのエントリを作らない。
 
 ## 単位とメディア
 

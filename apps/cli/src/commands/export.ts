@@ -3,18 +3,52 @@
  */
 
 import { Command } from 'commander';
+import { createHash } from 'crypto';
 import fs from 'fs';
 import path from 'path';
 import chalk from 'chalk';
+import JSZip from 'jszip';
 import ora from 'ora';
 import {
   ANKI_MESSAGES,
+  APP_CONFIG,
+  buildExchangeArchiveFiles,
+  collectExchangeArchiveInput,
+  ExchangeArchiveError,
   serializeAnkiNotes,
   type NoteInfo,
 } from '@ankiniki/shared';
 import { AnkiClient } from '../anki-client';
 
-type Format = 'apkg' | 'csv' | 'json';
+type Format = 'apkg' | 'csv' | 'json' | 'archive';
+
+const FORMATS: Format[] = ['apkg', 'csv', 'json', 'archive'];
+const EXTENSIONS: Record<Format, string> = {
+  apkg: 'apkg',
+  csv: 'csv',
+  json: 'json',
+  archive: 'zip',
+};
+
+export const sha256Hex = (bytes: Uint8Array) =>
+  createHash('sha256').update(bytes).digest('hex');
+
+/** Zips archive files with a fixed timestamp so equal content gives equal bytes. */
+export async function zipArchiveFiles(
+  files: Map<string, Uint8Array>,
+  createdAt: string
+): Promise<Buffer> {
+  const zip = new JSZip();
+  const date = new Date(createdAt);
+  for (const [name, bytes] of files) {
+    zip.file(name, bytes, { date, binary: true, createFolders: false });
+  }
+  return zip.generateAsync({
+    type: 'nodebuffer',
+    compression: 'DEFLATE',
+    compressionOptions: { level: 9 },
+  });
+}
 
 const DEFAULT_FORMAT: Format = 'apkg';
 
@@ -59,17 +93,19 @@ export function createExportCommand(): Command {
   const command = new Command('export');
 
   command
-    .description('Export notes from Anki to .apkg, CSV, or JSON')
+    .description(
+      'Export notes from Anki to .apkg, CSV, JSON, or an exchange archive (.zip)'
+    )
     .argument('<deck>', 'Deck name to export')
     .argument('[output]', 'Output file path (default: <deck>.<format>)')
     .option(
       '-f, --format <fmt>',
-      'Output format: apkg | csv | json',
+      'Output format: apkg | csv | json | archive',
       DEFAULT_FORMAT
     )
     .option(
       '-q, --query <query>',
-      'Extra query to filter notes (csv/json only, e.g. "tag:js")'
+      'Extra query to filter notes (csv/json/archive, e.g. "tag:js")'
     )
     .option(
       '--include-sched',
@@ -91,9 +127,19 @@ export function createExportCommand(): Command {
         }
       ) => {
         const format = options.format as Format;
-        if (!['apkg', 'csv', 'json'].includes(format)) {
+        if (!FORMATS.includes(format)) {
           console.error(
-            chalk.red(`Unknown format "${format}". Use apkg, csv, or json.`)
+            chalk.red(
+              `Unknown format "${format}". Use apkg, csv, json, or archive.`
+            )
+          );
+          process.exit(1);
+        }
+        if (format === 'archive' && options.deckName) {
+          console.error(
+            chalk.red(
+              '--deck-name applies to JSON only; an archive keeps each card in its own deck.'
+            )
           );
           process.exit(1);
         }
@@ -120,7 +166,7 @@ export function createExportCommand(): Command {
         const safeName = deck.replace(/[^a-zA-Z0-9_\-. ]/g, '_');
         const outputPath = output
           ? path.resolve(output)
-          : path.resolve(process.cwd(), `${safeName}.${format}`);
+          : path.resolve(process.cwd(), `${safeName}.${EXTENSIONS[format]}`);
 
         const outputDir = path.dirname(outputPath);
         if (!fs.existsSync(outputDir)) {
@@ -166,6 +212,43 @@ export function createExportCommand(): Command {
             exportSpinner.fail(
               chalk.red(
                 `Export failed: ${error instanceof Error ? error.message : String(error)}`
+              )
+            );
+            process.exit(1);
+          }
+          return;
+        }
+
+        // ── Exchange archive (models, card decks, media) ──────────────────
+        if (format === 'archive') {
+          const spinner = ora('Reading notes, models and media…').start();
+          try {
+            const createdAt = new Date().toISOString();
+            const input = await collectExchangeArchiveInput(client, {
+              deck,
+              query: options.query,
+              createdAt,
+              generator: { name: 'ankiniki-cli', version: APP_CONFIG.VERSION },
+            });
+            const files = buildExchangeArchiveFiles(input, sha256Hex);
+            fs.writeFileSync(
+              outputPath,
+              await zipArchiveFiles(files, createdAt)
+            );
+            spinner.succeed(
+              `Exported ${input.notes.length} note${input.notes.length !== 1 ? 's' : ''}, ${input.cards.length} card${input.cards.length !== 1 ? 's' : ''}, ${input.models.length} model${input.models.length !== 1 ? 's' : ''} and ${input.media.length} media file${input.media.length !== 1 ? 's' : ''} → ${chalk.cyan(outputPath)}`
+            );
+            console.log(
+              chalk.gray(
+                '  Not included: scheduling, review history, note GUIDs, deck options'
+              )
+            );
+          } catch (error) {
+            spinner.fail(
+              chalk.red(
+                error instanceof ExchangeArchiveError
+                  ? error.message
+                  : `Export failed: ${error instanceof Error ? error.message : String(error)}`
               )
             );
             process.exit(1);
