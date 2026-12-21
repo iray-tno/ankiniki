@@ -212,11 +212,19 @@ ankiniki note generate README.md --deck "Docs" --yes
 
 ## `note import` — ファイルから一括インポート
 
-**ファイル拡張子から形式が自動判別されます**（`.csv`, `.json`, `.md`）。
+**ファイル拡張子から形式が自動判別されます**（`.csv`, `.json`, `.md`、交換アーカイブは`.zip`）。
 
 ```bash
 ankiniki note import <ファイル> [オプション]
 ```
+
+### 交換アーカイブ（計画の表示のみ）
+
+```bash
+ankiniki note import programming.zip --preview
+```
+
+アーカイブを検証し、importした場合に何が起きるかをAnkiへ書き込まずに表示する。モデルは新規作成・同一・食い違い（種類、フィールド順、テンプレート、CSS）、メディアは保存・同一のため省略・食い違い（同じ名前で中身が違う）、作成するデッキ、新しいノートとして作る数、所属デッキへ移すカード、Ankiが重複として拒否するノートを示す。食い違いがあれば終了コード1になる。アーカイブの適用はまだないため、`--preview`なしでは実行せずにエラーで止まる。
 
 ### CSV
 
@@ -342,7 +350,7 @@ ankiniki export "JavaScript" --format csv --query "tag:hard"
 ankiniki export "JavaScript" --format archive             # → JavaScript.zip
 ```
 
-`archive`は[交換アーカイブ](../../../reference/exchange-archive.md)を書き出す。フィールドの生の値、モデルのフィールド・テンプレート・CSS、カードごとのデッキ（選んだノートの別デッキのカードも含む）、参照されるメディアを含む。予定・復習履歴・ノートのGUID・デッキ設定は含まない。参照メディアが見つからないとき、またはAnkiConnectに必要な機能がないときは、何も書かずに失敗する。アーカイブのimportはまだない。
+`archive`は[交換アーカイブ](../../../reference/exchange-archive.md)を書き出す。フィールドの生の値、モデルのフィールド・テンプレート・CSS、カードごとのデッキ（選んだノートの別デッキのカードも含む）、参照されるメディアを含む。予定・復習履歴・ノートのGUID・デッキ設定は含まない。参照メディアが見つからないとき、またはAnkiConnectに必要な機能がないときは、何も書かずに失敗する。Ankiへのimportはまだなく、`note import <file>.zip --preview`で計画を表示できる。
 
 ---
 
