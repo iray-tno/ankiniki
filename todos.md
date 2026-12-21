@@ -36,7 +36,9 @@ Updated 2026-10-15. This file separates existing features from planned milestone
 - [x] Import the JSON produced by CLI export without losing field names or values.
 - [x] Specify note-content guarantees, unsupported data and existing-model checks.
 - [x] Test custom fields, empty values, HTML, Cloze text, tags and invalid models.
-- [ ] Define a versioned archive covering models, card/deck membership and media.
+- [x] Define a versioned archive covering models, card/deck membership and media
+      ([format](docs/reference/exchange-archive.md)); AnkiConnect export and import
+      preview are in progress (#165).
 - [ ] Add previewable import plans and identity rules before update/merge modes.
 - [ ] Restore native model/media data only through verified capabilities.
 - [ ] Preserve/recover scheduling and review history through a verified native

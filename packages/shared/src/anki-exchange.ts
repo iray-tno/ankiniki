@@ -1,6 +1,23 @@
 import { z } from 'zod';
 import type { NoteInfo } from './anki-client';
 
+/**
+ * Raw note fields: names to stored values (HTML strings), unchanged.
+ * A record parser can discard keys such as __proto__, so the dictionary is
+ * validated as-is without rebuilding its keys or values.
+ */
+export const AnkiRawFieldsSchema = z.custom<Record<string, string>>(
+  value =>
+    value !== null &&
+    typeof value === 'object' &&
+    !Array.isArray(value) &&
+    Object.keys(value).length > 0 &&
+    Object.entries(value).every(
+      ([name, field]) => name.length > 0 && typeof field === 'string'
+    ),
+  'Fields must be a non-empty object with non-empty names and string values'
+);
+
 /** Note content, not a backup of models, media, card decks or review state. */
 export const AnkiNoteRecordSchema = z
   .object({
@@ -8,19 +25,7 @@ export const AnkiNoteRecordSchema = z
     deckName: z.string().min(1),
     modelName: z.string().min(1),
     tags: z.array(z.string()).default([]),
-    // A record parser can discard keys such as __proto__. Validate the raw
-    // dictionary without changing its keys or field values.
-    fields: z.custom<Record<string, string>>(
-      value =>
-        value !== null &&
-        typeof value === 'object' &&
-        !Array.isArray(value) &&
-        Object.keys(value).length > 0 &&
-        Object.entries(value).every(
-          ([name, field]) => name.length > 0 && typeof field === 'string'
-        ),
-      'Fields must be a non-empty object with non-empty names and string values'
-    ),
+    fields: AnkiRawFieldsSchema,
   })
   .strict();
 
