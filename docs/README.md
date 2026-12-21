@@ -31,6 +31,7 @@ entry points are maintained alongside the current implementation.
 - [Lesson content format and offline validation](reference/content-package.md)
 - [Lesson APKG export and update rules](reference/content-apkg.md)
 - [Public Web bundle and article practice widget](reference/web-widget.md)
+- [Anki exchange archive format](reference/exchange-archive.md)
 - [Practice cards and Storybook](../packages/learning-ui/README.md)
 - [Lesson package verification](developer/content-apkg-verification.md)
 - [Troubleshooting](troubleshooting/README.md)

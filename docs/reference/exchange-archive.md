@@ -1,0 +1,69 @@
+# 交換アーカイブ（ankiniki-exchange v1）
+
+更新日：2026-12-21。形式の定義、書き出し・読み込み時の検証（`@ankiniki/shared`の`buildExchangeArchiveFiles` / `readExchangeArchiveFiles`）とfixtureを実装済み。AnkiConnectからの書き出しCLIとimport計画の表示は後続（#165のスタック）。Ankiへ書き込むimportは未実装。
+
+ノート内容JSONより広く、モデル定義・カードごとのデッキ所属・参照メディアを1つのzipにまとめる。[交換の契約](../design/anki-exchange.md)の「版付き交換アーカイブ」の段階にあたる。コレクションのbackupではない。
+
+## 含むもの・含まないもの
+
+| 含む                                                              | 含まない                              |
+| ----------------------------------------------------------------- | ------------------------------------- |
+| ノートのフィールド値（生のHTML文字列）、タグ、元のノートID        | 復習の予定・記憶状態・履歴            |
+| モデルの種類（standard / cloze）、フィールド順、テンプレート、CSS | ノートのGUID（AnkiConnectで取れない） |
+| カードID、テンプレート番号、カードごとのデッキ                    | デッキの設定（オプショングループ）    |
+| フィールド・テンプレート・CSSから参照されるメディアの実体         | 参照されていないメディア              |
+
+これらの保証は`manifest.json`の`guarantees`に固定値で書く。v1では`scheduling`、`noteGuids`、`consistentSnapshot`は常に`false`。AnkiConnectには書き出し中の状態を固定する手段がないため、複数APIの結果が同じ時点を表すとは主張しない。
+
+## 構成
+
+```text
+manifest.json
+models.json
+notes.json
+cards.json
+media.json
+media/<sha256>
+```
+
+- `manifest.json`：`format: "ankiniki-exchange"`、`formatVersion: 1`、`createdAt`（UTC）、`generator`、`source`（`kind: "ankiconnect"`、AnkiConnectの版、対象デッキ、追加の検索条件）、`guarantees`、件数、manifest以外の全ファイルのパス・SHA-256・バイト数。
+- `models.json`：`name`、`kind`、`fields`（順序つき）、`templates`（`name`、`front`、`back`）、`css`。
+- `notes.json`：`noteId`、`modelName`、`tags`、`fields`（フィールド名 → 保存値）。
+- `cards.json`：`cardId`、`noteId`、`ord`（standardはテンプレート番号、clozeはcloze番号−1）、`deckName`。
+- `media.json`：`name`（Ankiのメディアフォルダでの名前）、`sha256`、`byteLength`、`path`（`media/<sha256>`）。
+
+JSONはUTF-8、2スペースのインデント、末尾改行。モデルは名前順、ノート・カードはID順、メディアは名前順に並べ、同じ入力から同じバイト列を作る。メディアの実体は内容ハッシュで置き、元のファイル名をzip内のパスに使わない。
+
+## 単位とメディア
+
+単位はノート。指定デッキのカードから対象ノートを決め、そのノートのカードは別デッキにあっても実際の所属デッキと一緒に含める。
+
+参照メディアとして次を集める。URLスキーム（`https:`、`data:`など）付きの参照は対象外。HTMLエンティティとURLエンコードは解いて名前にする。
+
+- フィールド：`[sound:名前]`と、`img`・`audio`・`video`・`source`・`track`・`embed`・`object`の`src`/`data`属性。
+- ノートが使うモデルのテンプレートとCSS：上記に加え、CSSの`url()`と、引用符などで区切られた`_`始まりのファイル名（Ankiがテンプレート用として残すファイル）。
+
+メディア名は1つのパス区切りを含まない名前に限る（`/`、`\`、NUL、`.`、`..`、前後の空白は不可）。
+
+## 検証
+
+書き出し時も読み込み時も、問題をすべて列挙して失敗する。一部だけのアーカイブを作らない。
+
+- 形式名と版を最初に確認し、他の形式や未対応の版は内容を推測せずに拒否する。
+- どのJSONでも、未定義のキーは拒否する。
+- manifestに載ったファイルの欠落、バイト数・SHA-256の不一致、manifestに載っていないファイル、`media.json`に説明のない`media/`のファイル、件数の不一致を拒否する。
+- 次の内容の不整合を拒否する。
+  - モデル・ノート・カード・メディアの重複
+  - 未定義のモデルを使うノート
+  - モデルとフィールドの集合が一致しないノート
+  - カードのないノート
+  - 存在しないノートを指すカード
+  - standardモデルでテンプレート数を超える`ord`
+  - どのノートも使わないモデル
+  - 参照されているのに含まれないメディア、含まれているのに参照されないメディア
+
+SHA-256は呼び出し側が渡す（`@ankiniki/shared`はブラウザでも使うため、Nodeの`crypto`に依存しない）。
+
+## fixture
+
+[`docs/examples/exchange/basic-archive`](../examples/exchange/basic-archive/input.json)：表裏2枚のカードが別デッキに入るBasic、cloze 2つのCloze、日本語名のモデル（CSSから`_code.css`を参照）、前後空白・HTML・空値・タグなし、画像・音声参照を含む。音声は教材fixtureの自作`cue.wav`を共有する。

@@ -1,0 +1,84 @@
+{
+  "createdAt": "2026-12-21T09:00:00Z",
+  "generator": { "name": "ankiniki-fixture", "version": "1" },
+  "source": {
+    "kind": "ankiconnect",
+    "ankiConnectVersion": 6,
+    "decks": ["Programming"]
+  },
+  "models": [
+    {
+      "name": "Basic (and reversed card)",
+      "kind": "standard",
+      "fields": ["Front", "Back"],
+      "templates": [
+        { "name": "Card 1", "front": "{{Front}}", "back": "{{FrontSide}}<hr id=answer>{{Back}}" },
+        { "name": "Card 2", "front": "{{Back}}", "back": "{{FrontSide}}<hr id=answer>{{Front}}" }
+      ],
+      "css": ".card { font-family: arial; }"
+    },
+    {
+      "name": "Cloze",
+      "kind": "cloze",
+      "fields": ["Text", "Back Extra"],
+      "templates": [{ "name": "Cloze", "front": "{{cloze:Text}}", "back": "{{cloze:Text}}<br>{{Back Extra}}" }],
+      "css": ".cloze { font-weight: bold; }"
+    },
+    {
+      "name": "日本語ノート",
+      "kind": "standard",
+      "fields": ["Question", "Code", "Explanation", "Source"],
+      "templates": [
+        {
+          "name": "表",
+          "front": "{{Question}}<pre>{{Code}}</pre>",
+          "back": "{{FrontSide}}<hr id=answer>{{Explanation}}<br>{{Source}}"
+        }
+      ],
+      "css": "@import url(\"_code.css\");\n.card { line-height: 1.6; }"
+    }
+  ],
+  "notes": [
+    {
+      "noteId": 1700000000001,
+      "modelName": "Basic (and reversed card)",
+      "tags": ["code", "日本語"],
+      "fields": {
+        "Front": "  <p>What does &lt;T&gt; mean?</p>\n",
+        "Back": "<pre>const message = 'こんにちは';\nconsole.log(message);</pre>  "
+      }
+    },
+    {
+      "noteId": 1700000000002,
+      "modelName": "Cloze",
+      "tags": ["cloze"],
+      "fields": {
+        "Text": "Rust uses {{c1::ownership::memory management}} and {{c2::borrowing}}.\n<img src=\"diagram.svg\">",
+        "Back Extra": ""
+      }
+    },
+    {
+      "noteId": 1700000000003,
+      "modelName": "日本語ノート",
+      "tags": [],
+      "fields": {
+        "Question": "<p>Explain borrowing.</p>",
+        "Code": "<pre>let value = 1;\nlet borrowed = &amp;value;</pre>",
+        "Explanation": "",
+        "Source": "[sound:cue.wav]\nnotes/example.md"
+      }
+    }
+  ],
+  "cards": [
+    { "cardId": 1700000001001, "noteId": 1700000000001, "ord": 0, "deckName": "Programming::Basics" },
+    { "cardId": 1700000001002, "noteId": 1700000000001, "ord": 1, "deckName": "Review::Reversed" },
+    { "cardId": 1700000001003, "noteId": 1700000000002, "ord": 0, "deckName": "Programming::Memory" },
+    { "cardId": 1700000001004, "noteId": 1700000000002, "ord": 1, "deckName": "Programming::Memory" },
+    { "cardId": 1700000001005, "noteId": 1700000000003, "ord": 0, "deckName": "Programming::Rust" }
+  ],
+  "mediaFiles": {
+    "_code.css": "media/_code.css",
+    "cue.wav": "../../content/basic-practice/audio/cue.wav",
+    "diagram.svg": "media/diagram.svg"
+  }
+}
