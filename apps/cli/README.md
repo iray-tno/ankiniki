@@ -24,7 +24,7 @@ ankiniki deck <subcommand>   # deck management
 ankiniki content validate   # validate lesson content and audio offline
 ankiniki content export     # build a stable lesson APKG with audio offline
 ankiniki content diff       # check a lesson revision before releasing it
-ankiniki export              # export to .apkg / CSV / JSON
+ankiniki export              # export to .apkg / CSV / JSON / exchange archive
 ankiniki bundle              # build .apkg offline (no Anki needed)
 ankiniki study               # in-terminal study session
 ankiniki stats               # review statistics
@@ -123,6 +123,7 @@ ankiniki export "JavaScript" --format csv               # → JavaScript.csv
 ankiniki export "JavaScript" --format json              # → JavaScript.json
 ankiniki export "JavaScript" notes.apkg --include-sched
 ankiniki export "JavaScript" --format csv --query "tag:hard"
+ankiniki export "JavaScript" --format archive           # → JavaScript.zip (models, card decks, media)
 ```
 
 ### Utility commands

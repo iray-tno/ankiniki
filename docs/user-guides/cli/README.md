@@ -75,7 +75,7 @@ ankiniki deck list       List all decks with card counts
 ankiniki deck create     Create a new deck
 ankiniki deck delete     Delete a deck and its cards
 
-ankiniki export          Export a deck to .apkg / CSV / JSON
+ankiniki export          Export a deck to .apkg / CSV / JSON / exchange archive
 ankiniki bundle          Build .apkg offline (no Anki required)
 ankiniki study           In-terminal study session
 ankiniki stats           Review statistics dashboard
@@ -344,14 +344,15 @@ ankiniki deck delete "Old Deck" --force    # skip confirmation
 ## `export` — Export a deck
 
 ```bash
-ankiniki export <deck> [output] [--format apkg|csv|json] [--query <query>] [--include-sched]
+ankiniki export <deck> [output] [--format apkg|csv|json|archive] [--query <query>] [--include-sched]
 ```
 
-| Format | Description                                        |
-| ------ | -------------------------------------------------- |
-| `apkg` | Anki package — import directly into Anki (default) |
-| `csv`  | Spreadsheet-friendly, all fields + tags            |
-| `json` | Machine-readable array of note objects             |
+| Format    | Description                                                                   |
+| --------- | ----------------------------------------------------------------------------- |
+| `apkg`    | Anki package — import directly into Anki (default)                            |
+| `csv`     | Spreadsheet-friendly, all fields + tags                                       |
+| `json`    | Machine-readable array of note objects                                        |
+| `archive` | Exchange archive (.zip): notes, models, each card's deck and referenced media |
 
 **Examples:**
 
@@ -361,7 +362,16 @@ ankiniki export "JavaScript" --format csv               # → JavaScript.csv
 ankiniki export "JavaScript" --format json              # → JavaScript.json
 ankiniki export "JavaScript" notes.apkg --include-sched
 ankiniki export "JavaScript" --format csv --query "tag:hard"
+ankiniki export "JavaScript" --format archive           # → JavaScript.zip
 ```
+
+`archive` writes the [exchange archive](../../reference/exchange-archive.md):
+raw field values, model fields/templates/CSS, the deck of every card (cards of
+the selected notes in other decks are included) and the media files they
+reference. It does not include scheduling, review history, note GUIDs or deck
+options. The export fails without writing anything if a referenced media file is
+missing or your AnkiConnect lacks a required action. Importing an archive is not
+available yet.
 
 ---
 

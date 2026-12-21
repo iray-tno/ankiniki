@@ -14,6 +14,17 @@ export interface NoteInfo {
   cards: number[];
 }
 
+/** Model as returned by AnkiConnect `findModelsByName` (subset used here). */
+export interface AnkiModelDefinition {
+  id: number;
+  name: string;
+  /** 0 = standard, 1 = cloze */
+  type: number;
+  flds: Array<{ name: string; ord: number }>;
+  tmpls: Array<{ name: string; ord: number; qfmt: string; afmt: string }>;
+  css: string;
+}
+
 export interface CardInfo {
   cardId: number;
   fields: Record<string, { value: string; order: number }>;
@@ -248,6 +259,33 @@ export class AnkiConnectClient {
 
   async modelFieldNames(modelName: string): Promise<string[]> {
     return this.request<string[]>('modelFieldNames', { modelName });
+  }
+
+  /** Full model definitions (fields, templates, CSS) as Anki stores them. */
+  async findModelsByName(modelNames: string[]): Promise<AnkiModelDefinition[]> {
+    return this.request<AnkiModelDefinition[]>('findModelsByName', {
+      modelNames,
+    });
+  }
+
+  // Media
+  /** Base64 file contents, or false when the media file does not exist. */
+  async retrieveMediaFile(filename: string): Promise<string | false> {
+    return this.request<string | false>('retrieveMediaFile', { filename });
+  }
+
+  // Capabilities
+  async version(): Promise<number> {
+    return this.request<number>('version');
+  }
+
+  /** The subset of `actions` this AnkiConnect supports (via apiReflect). */
+  async supportedActions(actions: string[]): Promise<string[]> {
+    const result = await this.request<{ actions: string[] }>('apiReflect', {
+      scopes: ['actions'],
+      actions,
+    });
+    return result.actions;
   }
 
   // Utilities

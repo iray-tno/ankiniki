@@ -73,7 +73,7 @@ ankiniki deck list       デッキ一覧（カード数つき）
 ankiniki deck create     デッキを作成
 ankiniki deck delete     デッキとカードを削除
 
-ankiniki export          デッキを .apkg / CSV / JSON でエクスポート
+ankiniki export          デッキを .apkg / CSV / JSON / 交換アーカイブでエクスポート
 ankiniki bundle          Anki 不要で .apkg をオフライン作成
 ankiniki study           ターミナルで学習セッション
 ankiniki stats           レビュー統計ダッシュボード
@@ -321,14 +321,15 @@ ankiniki deck delete "古いデッキ" --force
 ## `export` — デッキをエクスポート
 
 ```bash
-ankiniki export <デッキ名> [出力先] [--format apkg|csv|json] [--query <クエリ>] [--include-sched]
+ankiniki export <デッキ名> [出力先] [--format apkg|csv|json|archive] [--query <クエリ>] [--include-sched]
 ```
 
-| 形式   | 説明                                                    |
-| ------ | ------------------------------------------------------- |
-| `apkg` | Anki パッケージ — Anki に直接インポート可（デフォルト） |
-| `csv`  | スプレッドシート向け（全フィールド + タグ）             |
-| `json` | ノートオブジェクトの JSON 配列                          |
+| 形式      | 説明                                                                     |
+| --------- | ------------------------------------------------------------------------ |
+| `apkg`    | Anki パッケージ — Anki に直接インポート可（デフォルト）                  |
+| `csv`     | スプレッドシート向け（全フィールド + タグ）                              |
+| `json`    | ノートオブジェクトの JSON 配列                                           |
+| `archive` | 交換アーカイブ（.zip）：ノート、モデル、カードごとのデッキ、参照メディア |
 
 **使用例:**
 
@@ -338,7 +339,10 @@ ankiniki export "JavaScript" --format csv                 # → JavaScript.csv
 ankiniki export "JavaScript" --format json                # → JavaScript.json
 ankiniki export "JavaScript" notes.apkg --include-sched
 ankiniki export "JavaScript" --format csv --query "tag:hard"
+ankiniki export "JavaScript" --format archive             # → JavaScript.zip
 ```
+
+`archive`は[交換アーカイブ](../../../reference/exchange-archive.md)を書き出す。フィールドの生の値、モデルのフィールド・テンプレート・CSS、カードごとのデッキ（選んだノートの別デッキのカードも含む）、参照されるメディアを含む。予定・復習履歴・ノートのGUID・デッキ設定は含まない。参照メディアが見つからないとき、またはAnkiConnectに必要な機能がないときは、何も書かずに失敗する。アーカイブのimportはまだない。
 
 ---
 
