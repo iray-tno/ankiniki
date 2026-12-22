@@ -105,7 +105,7 @@ TypeScript版ではSHA-256を呼び出し側が渡す（`@ankiniki/shared`はブ
 
 ## Rustの実装
 
-`crates/ankiniki-core`の`archive::build_archive_files` / `read_archive_files`は、同じ形式を組み立て・検証する。zip化、ファイル入出力、Ankiとの通信、import計画は含まない。CLIやデスクトップからはまだ使っていない。
+`crates/ankiniki-core`の`archive::build_archive_files` / `read_archive_files`は、同じ形式を組み立て・検証する。zip化、ファイル入出力、Ankiとの通信は含まない。CLIやデスクトップからはまだ使っていない。
 
 同じ入力からは、TypeScript版とバイト単位で同じファイルを作る。そのため、次の点はJavaScriptの規則に合わせる。
 
@@ -115,13 +115,17 @@ TypeScript版ではSHA-256を呼び出し側が渡す（`@ankiniki/shared`はブ
 
 エラーの文面は実装ごとに異なることがある。文字列に単独のサロゲート（対になっていないUTF-16の片割れ）を含むJSONは、Rustでは表せないため拒否する。
 
+`import_plan::plan_import`は、TypeScript版の`planExchangeArchiveImport`と同じ計画を作る。Ankiを読むのは呼び出し側で、モデル定義、メディアのSHA-256、デッキ名を`TargetState`にまとめて渡す。重複の確認が必要なノートは`notes_to_check`が返すので、`canAddNotes`の結果を同じ順で渡す。調べていないメディアがある場合や、結果の数が合わない場合は、計画を作らずエラーにする。適用はまだ移植していない。
+
 ## fixture
 
 [`docs/examples/exchange/basic-archive`](../examples/exchange/basic-archive/input.json)：表裏2枚のカードが別デッキに入るBasic、cloze 2つのCloze、日本語名のモデル（CSSから`_code.css`を参照）、前後空白・HTML・空値・タグなし、画像・音声参照を含む。音声は教材fixtureの自作`cue.wav`を共有する。
 
 [`docs/examples/exchange/interop-edge-cases`](../examples/exchange/interop-edge-cases/input.json)：2つの実装がずれやすい値を集めたもの。絵文字と半角カナの並び順、数字のフィールド名、制御文字、特殊な空白、エンティティやURLエンコードを含むメディア参照、同じ中身のメディアを含む。
 
-どちらも`expected/`にTypeScript版が書いた正解のファイル一式を置き、TypeScriptとRustの両方のテストが、組み立てた結果とバイト単位で比べる。形式を意図して変えたときは、`packages/shared`で次を実行して書き直し、差分を確認する。
+[`docs/examples/exchange/import-plans`](../examples/exchange/import-plans/conflicts.json)：import計画のシナリオ。上のアーカイブと、Ankiにあるもの（モデル定義、メディア、デッキ、重複として断るノート）を書く。`expected/`には、TypeScript版が`canAddNotes`に渡したノートと計画を記録してある。書き直すときは、下のコマンドのファイル名を`anki-exchange-plan.test.ts`に変える。
+
+アーカイブのfixtureは、どちらも`expected/`にTypeScript版が書いた正解のファイル一式を置き、TypeScriptとRustの両方のテストが、組み立てた結果とバイト単位で比べる。形式を意図して変えたときは、`packages/shared`で次を実行して書き直し、差分を確認する。
 
 ```sh
 UPDATE_EXCHANGE_EXPECTED=1 mise exec -- npx vitest run src/__tests__/anki-exchange-archive.test.ts

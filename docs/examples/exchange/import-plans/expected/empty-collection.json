@@ -1,0 +1,88 @@
+{
+  "canAddNotes": [],
+  "plan": {
+    "models": [
+      {
+        "name": "Basic (and reversed card)",
+        "action": "create"
+      },
+      {
+        "name": "Cloze",
+        "action": "create"
+      },
+      {
+        "name": "日本語ノート",
+        "action": "create"
+      }
+    ],
+    "media": [
+      {
+        "name": "_code.css",
+        "action": "store"
+      },
+      {
+        "name": "cue.wav",
+        "action": "store"
+      },
+      {
+        "name": "diagram.svg",
+        "action": "store"
+      }
+    ],
+    "decks": [
+      {
+        "name": "Programming::Basics",
+        "action": "create"
+      },
+      {
+        "name": "Programming::Memory",
+        "action": "create"
+      },
+      {
+        "name": "Programming::Rust",
+        "action": "create"
+      },
+      {
+        "name": "Review::Reversed",
+        "action": "create"
+      }
+    ],
+    "notes": [
+      {
+        "noteId": 1700000000001,
+        "action": "create",
+        "deckName": "Programming::Basics",
+        "moves": [
+          {
+            "ord": 1,
+            "deckName": "Review::Reversed"
+          }
+        ]
+      },
+      {
+        "noteId": 1700000000002,
+        "action": "create",
+        "deckName": "Programming::Memory",
+        "moves": []
+      },
+      {
+        "noteId": 1700000000003,
+        "action": "create",
+        "deckName": "Programming::Rust",
+        "moves": []
+      }
+    ],
+    "summary": {
+      "modelsToCreate": 3,
+      "modelConflicts": 0,
+      "mediaToStore": 3,
+      "mediaIdentical": 0,
+      "mediaConflicts": 0,
+      "decksToCreate": 4,
+      "notesToCreate": 3,
+      "cardMoves": 1,
+      "notesBlocked": 0
+    },
+    "canApply": true
+  }
+}

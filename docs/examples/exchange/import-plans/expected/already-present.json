@@ -1,0 +1,122 @@
+{
+  "canAddNotes": [
+    {
+      "deckName": "Programming::Basics",
+      "modelName": "Basic (and reversed card)",
+      "fields": {
+        "Front": "  <p>What does &lt;T&gt; mean?</p>\n",
+        "Back": "<pre>const message = 'こんにちは';\nconsole.log(message);</pre>  "
+      },
+      "tags": [
+        "code",
+        "日本語"
+      ]
+    },
+    {
+      "deckName": "Programming::Memory",
+      "modelName": "Cloze",
+      "fields": {
+        "Text": "Rust uses {{c1::ownership::memory management}} and {{c2::borrowing}}.\n<img src=\"diagram.svg\">",
+        "Back Extra": ""
+      },
+      "tags": [
+        "cloze"
+      ]
+    },
+    {
+      "deckName": "Programming::Rust",
+      "modelName": "日本語ノート",
+      "fields": {
+        "Question": "<p>Explain borrowing.</p>",
+        "Code": "<pre>let value = 1;\nlet borrowed = &amp;value;</pre>",
+        "Explanation": "",
+        "Source": "[sound:cue.wav]\nnotes/example.md"
+      },
+      "tags": []
+    }
+  ],
+  "plan": {
+    "models": [
+      {
+        "name": "Basic (and reversed card)",
+        "action": "match"
+      },
+      {
+        "name": "Cloze",
+        "action": "match"
+      },
+      {
+        "name": "日本語ノート",
+        "action": "match"
+      }
+    ],
+    "media": [
+      {
+        "name": "_code.css",
+        "action": "skip-identical"
+      },
+      {
+        "name": "cue.wav",
+        "action": "skip-identical"
+      },
+      {
+        "name": "diagram.svg",
+        "action": "skip-identical"
+      }
+    ],
+    "decks": [
+      {
+        "name": "Programming::Basics",
+        "action": "exists"
+      },
+      {
+        "name": "Programming::Memory",
+        "action": "exists"
+      },
+      {
+        "name": "Programming::Rust",
+        "action": "create"
+      },
+      {
+        "name": "Review::Reversed",
+        "action": "create"
+      }
+    ],
+    "notes": [
+      {
+        "noteId": 1700000000001,
+        "action": "create",
+        "deckName": "Programming::Basics",
+        "moves": [
+          {
+            "ord": 1,
+            "deckName": "Review::Reversed"
+          }
+        ]
+      },
+      {
+        "noteId": 1700000000002,
+        "action": "create",
+        "deckName": "Programming::Memory",
+        "moves": []
+      },
+      {
+        "noteId": 1700000000003,
+        "action": "blocked",
+        "reason": "duplicate-or-empty"
+      }
+    ],
+    "summary": {
+      "modelsToCreate": 0,
+      "modelConflicts": 0,
+      "mediaToStore": 0,
+      "mediaIdentical": 3,
+      "mediaConflicts": 0,
+      "decksToCreate": 2,
+      "notesToCreate": 2,
+      "cardMoves": 1,
+      "notesBlocked": 1
+    },
+    "canApply": false
+  }
+}

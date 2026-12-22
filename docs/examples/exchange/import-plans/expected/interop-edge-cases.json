@@ -1,0 +1,140 @@
+{
+  "canAddNotes": [
+    {
+      "deckName": "Interop::二",
+      "modelName": "😀 番号",
+      "fields": {
+        "1": "<IMG src=\"pic%20one.svg\"> <img src=\"%E5%9B%B3.svg\"> <img src=\"%FF.svg\"> <object data=o&#39;clock.svg></object>",
+        "2": "[sound: a b.svg ] [sound:　全角.svg﻿] <img src=\"q&amp;a.svg\"> <img alt=\"x\" SRC = '100%.svg'>",
+        "10": "😀",
+        "名前": "control \u0001\b\f\t\u001f, separators   , slash / \\ and \"quotes\"",
+        "01": ""
+      },
+      "tags": [
+        "b",
+        "a"
+      ]
+    }
+  ],
+  "plan": {
+    "models": [
+      {
+        "name": "😀 番号",
+        "action": "match"
+      },
+      {
+        "name": "｡半角",
+        "action": "create"
+      }
+    ],
+    "media": [
+      {
+        "name": "%FF.svg",
+        "action": "store"
+      },
+      {
+        "name": "&lt;.svg",
+        "action": "store"
+      },
+      {
+        "name": "100%.svg",
+        "action": "store"
+      },
+      {
+        "name": "_a.svg",
+        "action": "store"
+      },
+      {
+        "name": "_b.svg",
+        "action": "store"
+      },
+      {
+        "name": "_base style.css",
+        "action": "store"
+      },
+      {
+        "name": "_bg.svg",
+        "action": "store"
+      },
+      {
+        "name": "_c.svg",
+        "action": "store"
+      },
+      {
+        "name": "_font.ttf",
+        "action": "store"
+      },
+      {
+        "name": "_helper.js",
+        "action": "store"
+      },
+      {
+        "name": "a b.svg",
+        "action": "store"
+      },
+      {
+        "name": "o'clock.svg",
+        "action": "store"
+      },
+      {
+        "name": "pic one.svg",
+        "action": "store"
+      },
+      {
+        "name": "q&a.svg",
+        "action": "store"
+      },
+      {
+        "name": "全角.svg",
+        "action": "store"
+      },
+      {
+        "name": "図.svg",
+        "action": "store"
+      },
+      {
+        "name": "😀.svg",
+        "action": "skip-identical"
+      },
+      {
+        "name": "｡.svg",
+        "action": "conflict"
+      }
+    ],
+    "decks": [
+      {
+        "name": "Interop",
+        "action": "exists"
+      },
+      {
+        "name": "Interop::二",
+        "action": "create"
+      }
+    ],
+    "notes": [
+      {
+        "noteId": 1,
+        "action": "create",
+        "deckName": "Interop",
+        "moves": []
+      },
+      {
+        "noteId": 2,
+        "action": "blocked",
+        "reason": "duplicate-or-empty"
+      }
+    ],
+    "summary": {
+      "modelsToCreate": 1,
+      "modelConflicts": 0,
+      "mediaToStore": 16,
+      "mediaIdentical": 1,
+      "mediaConflicts": 1,
+      "decksToCreate": 1,
+      "notesToCreate": 1,
+      "cardMoves": 0,
+      "notesBlocked": 1
+    },
+    "canApply": false
+  }
+}
