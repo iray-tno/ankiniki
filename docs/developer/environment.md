@@ -38,6 +38,10 @@ the npm scripts; CI runs `cargo fmt --check` and `cargo test` in
 `apps/desktop/src-tauri` on Ubuntu and Windows. Locally, run them there after
 building the desktop frontend (for example `cargo test -j 1` to limit CPU use).
 
+The portable Rust core in `crates/ankiniki-core` is a separate crate with its own
+lockfile and CI job. It needs no frontend build or system libraries: run
+`mise exec -- cargo fmt --check` and `mise exec -- cargo test --locked` there.
+
 `test:exchange` runs the built CLI against an isolated Anki stub. It checks
 export, native-field preview/import and failure exit codes, and that neither
 command contacts the optional ML service. Build packages first when running this check separately.

@@ -22,6 +22,7 @@ packages/learning-ui/    Shared Hozo practice cards, article widget and Storyboo
 apps/cli/                Commander CLI; bundles into dist/index.js
 apps/desktop/            React/Hozo frontend and Tauri Rust host
 apps/vscode-extension/   VS Code extension
+crates/ankiniki-core/    Portable Rust exchange core (not used by the apps yet)
 services/ml-service/     Optional Python service
 ```
 
@@ -34,8 +35,9 @@ The desktop calls AnkiConnect directly through Tauri Rust commands
 and persists settings in Rust. CLI `note import` runs in-process through
 `@ankiniki/shared`; CLI `note generate` and the VS Code extension call the
 optional ML service directly (`MlServiceClient`). There is no Express backend.
-See the ML plan in the architecture document. The planned shared
-Rust core is not implemented yet. The project has no mobile app or independent collection.
+See the ML plan in the architecture document. The portable
+Rust core (`crates/ankiniki-core`) covers exchange data only, and neither the CLI
+nor the desktop calls it yet. The project has no mobile app or independent collection.
 
 ## Scope and design
 

@@ -36,6 +36,7 @@ coverage/
 apps/desktop/dist/
 apps/desktop/build/
 apps/desktop/src-tauri/target/
+crates/*/target/
 src-tauri/target/
 apps/desktop/src-tauri/gen/
 src-tauri/gen/
