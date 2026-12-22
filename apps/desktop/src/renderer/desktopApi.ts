@@ -1,7 +1,7 @@
 import { invoke } from '@tauri-apps/api/core';
 import { listen, type UnlistenFn } from '@tauri-apps/api/event';
 import { ask, message } from '@tauri-apps/plugin-dialog';
-import type { AppSettings, DueCards } from './types';
+import type { AppSettings, ArchivePreview, DueCards } from './types';
 
 export const isTauri = (): boolean => {
   return typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window;
@@ -77,6 +77,9 @@ export const desktopApi = {
     answerCard: (cardId: number, ease: 1 | 2 | 3 | 4): Promise<void> =>
       ankiCommand('answer_card', { cardId, ease }),
     sync: (): Promise<void> => ankiCommand('sync_anki'),
+    /** Asks for an archive and plans its import; null when cancelled. */
+    previewArchiveImport: (): Promise<ArchivePreview | null> =>
+      ankiCommand('preview_archive_import'),
   },
   settings: {
     get: async (): Promise<AppSettings> => {

@@ -5,6 +5,7 @@ import { CardEditor } from './components/CardEditor';
 import { StudyView } from './components/StudyView';
 import { Settings } from './components/Settings';
 import { PracticeView } from './components/PracticeView';
+import { ArchiveImportView } from './components/ArchiveImportView';
 
 import { desktopApi } from './desktopApi';
 import { applyTheme } from './theme';
@@ -14,6 +15,7 @@ export type DesktopView =
   | 'editor'
   | 'study'
   | 'practice'
+  | 'import'
   | 'settings';
 type ToastType = 'info' | 'success' | 'error';
 
@@ -96,6 +98,8 @@ function App() {
         return <StudyView selectedDeck={selectedDeck} />;
       case 'practice':
         return <PracticeView />;
+      case 'import':
+        return <ArchiveImportView />;
       case 'settings':
         return <Settings />;
     }

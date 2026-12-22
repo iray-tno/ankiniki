@@ -1,5 +1,6 @@
 pub mod anki;
 pub mod anki_commands;
+mod archive_import;
 pub mod commands;
 mod lesson;
 mod progress;
@@ -131,6 +132,7 @@ pub fn run() {
             recent::forget_recent_lesson,
             progress::load_progress,
             progress::save_progress,
+            archive_import::preview_archive_import,
             anki_commands::anki_version,
             anki_commands::list_decks,
             anki_commands::create_deck,

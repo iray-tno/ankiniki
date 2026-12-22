@@ -1,4 +1,4 @@
-// Exercise the production renderer with the native picker and disk IPC stubbed.
+// Practice and import preview: exercise the production renderer with the native picker and disk IPC stubbed.
 // Rust tests separately verify actual filesystem access and persistence.
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
@@ -8,6 +8,11 @@ const read = path => readFile(new URL(`../${path}`, import.meta.url));
 const fixture = 'docs/examples/content/markdown-practice';
 const content = JSON.parse(await read(`${fixture}/content.json`));
 const audio = [(await read(`${fixture}/audio/cue.wav`)).toString('base64')];
+const plans = {};
+for (const name of ['empty-collection', 'conflicts']) {
+  const file = `docs/examples/exchange/import-plans/expected/${name}.json`;
+  plans[name] = JSON.parse(await read(file)).plan;
+}
 const { app } = JSON.parse(
   await read('apps/desktop/src-tauri/tauri.conf.json')
 );
@@ -44,6 +49,7 @@ try {
   let invalid = false;
   let recent = [];
   let missing = false;
+  let archive = 'empty-collection';
   await page.exposeFunction('mockInvoke', (command, args) => {
     switch (command) {
       case 'plugin:event|listen':
@@ -63,6 +69,17 @@ try {
           throw 'folder';
         }
         return { content, audio };
+      case 'preview_archive_import':
+        if (!archive) {
+          throw 'Invalid exchange archive\n- notes.json: changed';
+        }
+        return {
+          fileName: 'deck.zip',
+          createdAt: '2026-12-21T09:00:00Z',
+          generator: 'ankiniki-fixture 1',
+          sourceDecks: ['Programming'],
+          plan: plans[archive],
+        };
       case 'forget_recent_lesson':
         recent = recent.filter(lesson => lesson.id !== args.id);
         return null;
@@ -144,9 +161,28 @@ try {
   await page.getByText(/教材フォルダが見つかりません/).waitFor();
   await click(`${content.title} を一覧から外す`);
   await page.getByText('最近の教材').waitFor({ state: 'detached' });
+
+  await click(/📦 Import/);
+  await click('Open archive');
+  await visible('No conflicts. This archive can be imported.');
+  await visible('3 new, 0 blocked, 1 card to move to another deck');
+  await visible('Programming::Rust');
+  archive = 'conflicts';
+  await click('Open archive');
+  await visible(
+    'This archive cannot be imported until the conflicts are resolved.'
+  );
+  await visible('Media "diagram.svg": a different file with this name exists');
+  archive = null;
+  await click('Open archive');
+  await page
+    .getByRole('alert')
+    .getByText(/notes\.json: changed/)
+    .waitFor();
+  assert.equal(await page.getByText('deck.zip').count(), 0);
   assert.deepEqual(errors, []);
   console.log(
-    'Desktop practice, audio, resume, review, recent lessons and unavailable history passed.'
+    'Desktop practice, audio, resume, review, recent lessons, unavailable history and archive import preview passed.'
   );
 } finally {
   await browser.close();

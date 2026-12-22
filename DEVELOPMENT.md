@@ -22,7 +22,7 @@ packages/learning-ui/    Shared Hozo practice cards, article widget and Storyboo
 apps/cli/                Commander CLI; bundles into dist/index.js
 apps/desktop/            React/Hozo frontend and Tauri Rust host
 apps/vscode-extension/   VS Code extension
-crates/ankiniki-core/    Portable Rust exchange core (not used by the apps yet)
+crates/ankiniki-core/    Portable Rust exchange core (import plans in the desktop)
 services/ml-service/     Optional Python service
 ```
 
@@ -36,8 +36,8 @@ and persists settings in Rust. CLI `note import` runs in-process through
 `@ankiniki/shared`; CLI `note generate` and the VS Code extension call the
 optional ML service directly (`MlServiceClient`). There is no Express backend.
 See the ML plan in the architecture document. The portable
-Rust core (`crates/ankiniki-core`) covers exchange data only, and neither the CLI
-nor the desktop calls it yet. The project has no mobile app or independent collection.
+Rust core (`crates/ankiniki-core`) covers exchange data only; the desktop uses it to preview archive
+imports, and the CLI still uses TypeScript. The project has no mobile app or independent collection.
 
 ## Scope and design
 
