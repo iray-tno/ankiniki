@@ -101,8 +101,28 @@ CLIは計画を作って表示し、`canApply`のときだけ適用する（`app
   - どのノートも使わないモデル
   - 参照されているのに含まれないメディア、含まれているのに参照されないメディア
 
-SHA-256は呼び出し側が渡す（`@ankiniki/shared`はブラウザでも使うため、Nodeの`crypto`に依存しない）。
+TypeScript版ではSHA-256を呼び出し側が渡す（`@ankiniki/shared`はブラウザでも使うため、Nodeの`crypto`に依存しない）。
+
+## Rustの実装
+
+`crates/ankiniki-core`の`archive::build_archive_files` / `read_archive_files`は、同じ形式を組み立て・検証する。zip化、ファイル入出力、Ankiとの通信、import計画は含まない。CLIやデスクトップからはまだ使っていない。
+
+同じ入力からは、TypeScript版とバイト単位で同じファイルを作る。そのため、次の点はJavaScriptの規則に合わせる。
+
+- 名前の並びはUTF-16のコード単位の順。
+- `fields`のキーは、`"1"`のような配列の添字にあたる名前を数値順で先に書き、残りは元の順で書く。フィールドの順序は`models.json`の`fields`が決めるので、意味は変わらない。
+- 空白の扱いとURLのデコードは、`\s`・`trim()`・`decodeURIComponent`に合わせる。
+
+エラーの文面は実装ごとに異なることがある。文字列に単独のサロゲート（対になっていないUTF-16の片割れ）を含むJSONは、Rustでは表せないため拒否する。
 
 ## fixture
 
 [`docs/examples/exchange/basic-archive`](../examples/exchange/basic-archive/input.json)：表裏2枚のカードが別デッキに入るBasic、cloze 2つのCloze、日本語名のモデル（CSSから`_code.css`を参照）、前後空白・HTML・空値・タグなし、画像・音声参照を含む。音声は教材fixtureの自作`cue.wav`を共有する。
+
+[`docs/examples/exchange/interop-edge-cases`](../examples/exchange/interop-edge-cases/input.json)：2つの実装がずれやすい値を集めたもの。絵文字と半角カナの並び順、数字のフィールド名、制御文字、特殊な空白、エンティティやURLエンコードを含むメディア参照、同じ中身のメディアを含む。
+
+どちらも`expected/`にTypeScript版が書いた正解のファイル一式を置き、TypeScriptとRustの両方のテストが、組み立てた結果とバイト単位で比べる。形式を意図して変えたときは、`packages/shared`で次を実行して書き直し、差分を確認する。
+
+```sh
+UPDATE_EXCHANGE_EXPECTED=1 mise exec -- npx vitest run src/__tests__/anki-exchange-archive.test.ts
+```

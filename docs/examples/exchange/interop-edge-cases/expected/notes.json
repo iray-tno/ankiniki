@@ -1,0 +1,25 @@
+[
+  {
+    "noteId": 1,
+    "modelName": "｡半角",
+    "tags": [],
+    "fields": {
+      "Front": "<img src=\"😀.svg\"><img src=\"｡.svg\"> <image src=\"ignored.svg\"> <img ſrc=\"ignored.svg\"> <img data-src=\"ignored.svg\"> <img src=\"HTTPS://example.com/x.svg\"> <img src=\"//example.com/x.svg\"> <img src=\"#x\"> <img src=\"\"> &amp;lt; <img src=\"&amp;lt;.svg\">"
+    }
+  },
+  {
+    "noteId": 2,
+    "modelName": "😀 番号",
+    "tags": [
+      "b",
+      "a"
+    ],
+    "fields": {
+      "1": "<IMG src=\"pic%20one.svg\"> <img src=\"%E5%9B%B3.svg\"> <img src=\"%FF.svg\"> <object data=o&#39;clock.svg></object>",
+      "2": "[sound: a b.svg ] [sound:　全角.svg﻿] <img src=\"q&amp;a.svg\"> <img alt=\"x\" SRC = '100%.svg'>",
+      "10": "😀",
+      "名前": "control \u0001\b\f\t\u001f, separators   , slash / \\ and \"quotes\"",
+      "01": ""
+    }
+  }
+]

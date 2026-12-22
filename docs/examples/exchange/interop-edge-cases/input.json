@@ -1,0 +1,97 @@
+{
+  "createdAt": "2026-12-23T09:00:00.123Z",
+  "generator": {
+    "name": "ankiniki-fixture",
+    "version": "1"
+  },
+  "source": {
+    "kind": "ankiconnect",
+    "ankiConnectVersion": 6,
+    "decks": ["Interop"],
+    "query": "tag:\"edge\" \\ 日本語"
+  },
+  "models": [
+    {
+      "name": "\uff61半角",
+      "kind": "standard",
+      "fields": ["Front"],
+      "templates": [
+        {
+          "name": "Card 1",
+          "front": "<script src='_helper.js'></script>{{Front}}",
+          "back": "<img src=_a.svg><p title=\"_b.svg _c.svg\">"
+        }
+      ],
+      "css": "@import url( '_base%20style.css' ); .card { background: URL(_bg.svg); src: \"_font.ttf\" }"
+    },
+    {
+      "name": "😀 番号",
+      "kind": "standard",
+      "fields": ["1", "2", "10", "01", "名前"],
+      "templates": [
+        {
+          "name": "Card 1",
+          "front": "{{1}}",
+          "back": "{{2}}"
+        }
+      ],
+      "css": ""
+    }
+  ],
+  "notes": [
+    {
+      "noteId": 2,
+      "modelName": "😀 番号",
+      "tags": ["b", "a"],
+      "fields": {
+        "名前": "control \u0001\b\f\t\u001f\u007f, separators \u2028\u2029, slash / \\ and \"quotes\"",
+        "01": "",
+        "10": "😀",
+        "2": "[sound: a b.svg ] [sound:\u3000全角.svg\ufeff] <img\u00a0src=\"q&amp;a.svg\"> <img alt=\"x\" SRC = '100%.svg'>",
+        "1": "<IMG src=\"pic%20one.svg\"> <img src=\"%E5%9B%B3.svg\"> <img src=\"%FF.svg\"> <object data=o&#39;clock.svg></object>"
+      }
+    },
+    {
+      "noteId": 1,
+      "modelName": "\uff61半角",
+      "tags": [],
+      "fields": {
+        "Front": "<img src=\"😀.svg\"><img src=\"\uff61.svg\"> <image src=\"ignored.svg\"> <img \u017frc=\"ignored.svg\"> <img data-src=\"ignored.svg\"> <img src=\"HTTPS://example.com/x.svg\"> <img src=\"//example.com/x.svg\"> <img src=\"#x\"> <img src=\"\"> &amp;lt; <img src=\"&amp;lt;.svg\">"
+      }
+    }
+  ],
+  "cards": [
+    {
+      "cardId": 20,
+      "noteId": 2,
+      "ord": 0,
+      "deckName": "Interop::二"
+    },
+    {
+      "cardId": 3,
+      "noteId": 1,
+      "ord": 0,
+      "deckName": "Interop"
+    }
+  ],
+  "mediaFiles": {
+    "_helper.js": "media/dot.svg",
+    "_a.svg": "media/dot.svg",
+    "_b.svg": "media/dot.svg",
+    "_c.svg": "media/dot.svg",
+    "_base style.css": "media/dot.svg",
+    "_bg.svg": "media/dot.svg",
+    "_font.ttf": "media/dot.svg",
+    "a b.svg": "media/dot.svg",
+    "全角.svg": "media/dot.svg",
+    "q&a.svg": "media/dot.svg",
+    "100%.svg": "media/dot.svg",
+    "pic one.svg": "media/dot.svg",
+    "図.svg": "media/dot.svg",
+    "%FF.svg": "media/dot.svg",
+    "o'clock.svg": "media/dot.svg",
+    "😀.svg": "media/dot.svg",
+    "\uff61.svg": "media/dot.svg",
+    "&lt;.svg": "media/dot.svg"
+  }
+}

@@ -1,0 +1,57 @@
+[
+  {
+    "name": "Basic (and reversed card)",
+    "kind": "standard",
+    "fields": [
+      "Front",
+      "Back"
+    ],
+    "templates": [
+      {
+        "name": "Card 1",
+        "front": "{{Front}}",
+        "back": "{{FrontSide}}<hr id=answer>{{Back}}"
+      },
+      {
+        "name": "Card 2",
+        "front": "{{Back}}",
+        "back": "{{FrontSide}}<hr id=answer>{{Front}}"
+      }
+    ],
+    "css": ".card { font-family: arial; }"
+  },
+  {
+    "name": "Cloze",
+    "kind": "cloze",
+    "fields": [
+      "Text",
+      "Back Extra"
+    ],
+    "templates": [
+      {
+        "name": "Cloze",
+        "front": "{{cloze:Text}}",
+        "back": "{{cloze:Text}}<br>{{Back Extra}}"
+      }
+    ],
+    "css": ".cloze { font-weight: bold; }"
+  },
+  {
+    "name": "日本語ノート",
+    "kind": "standard",
+    "fields": [
+      "Question",
+      "Code",
+      "Explanation",
+      "Source"
+    ],
+    "templates": [
+      {
+        "name": "表",
+        "front": "{{Question}}<pre>{{Code}}</pre>",
+        "back": "{{FrontSide}}<hr id=answer>{{Explanation}}<br>{{Source}}"
+      }
+    ],
+    "css": "@import url(\"_code.css\");\n.card { line-height: 1.6; }"
+  }
+]

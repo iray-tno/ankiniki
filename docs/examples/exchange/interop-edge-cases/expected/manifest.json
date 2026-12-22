@@ -1,0 +1,59 @@
+{
+  "format": "ankiniki-exchange",
+  "formatVersion": 1,
+  "createdAt": "2026-12-23T09:00:00.123Z",
+  "generator": {
+    "name": "ankiniki-fixture",
+    "version": "1"
+  },
+  "source": {
+    "kind": "ankiconnect",
+    "ankiConnectVersion": 6,
+    "decks": [
+      "Interop"
+    ],
+    "query": "tag:\"edge\" \\ 日本語"
+  },
+  "guarantees": {
+    "noteContent": true,
+    "modelDefinitions": true,
+    "cardDecks": true,
+    "media": true,
+    "noteGuids": false,
+    "scheduling": false,
+    "consistentSnapshot": false
+  },
+  "counts": {
+    "models": 2,
+    "notes": 2,
+    "cards": 2,
+    "media": 18
+  },
+  "files": [
+    {
+      "path": "models.json",
+      "sha256": "50f64bc46df8b03593381242270074893dba0cd3ec15109b9c5a8adea447eda7",
+      "byteLength": 672
+    },
+    {
+      "path": "notes.json",
+      "sha256": "23cdfdceb0834be51ea605875d9081ba302d0b4a67f260dddb16d4ea61afdae5",
+      "byteLength": 884
+    },
+    {
+      "path": "cards.json",
+      "sha256": "4776b8471f77c918009d09512fcb51223a976eff349bdc4375d9d3ad809b91fd",
+      "byteLength": 175
+    },
+    {
+      "path": "media.json",
+      "sha256": "00bea29b27b70a6dcd043b1ed711bce44746a0f37eb4a98b149f1977b1c1b4fd",
+      "byteLength": 4005
+    },
+    {
+      "path": "media/92f30707cf0263dc056e2e228bdd0ba6a686f3684ecdb6db1ec9f6be37749c97",
+      "sha256": "92f30707cf0263dc056e2e228bdd0ba6a686f3684ecdb6db1ec9f6be37749c97",
+      "byteLength": 94
+    }
+  ]
+}

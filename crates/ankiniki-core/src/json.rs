@@ -57,6 +57,22 @@ impl Reader<'_> {
         value
     }
 
+    pub fn string(&mut self, map: &Map<String, Value>, path: &str, key: &str) -> Option<String> {
+        let value = self.required(map, path, key)?;
+        self.as_string(value, &join(path, key))
+    }
+
+    /// A required value of the root object, read by `read`.
+    pub fn nested<T>(
+        &mut self,
+        map: &Map<String, Value>,
+        key: &str,
+        read: impl FnOnce(&mut Self, &Value, &str) -> Option<T>,
+    ) -> Option<T> {
+        let value = self.required(map, "", key)?;
+        read(self, value, key)
+    }
+
     pub fn as_string(&mut self, value: &Value, path: &str) -> Option<String> {
         match value {
             Value::String(text) => Some(text.clone()),

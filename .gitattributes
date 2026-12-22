@@ -9,3 +9,6 @@
 *.ico binary
 *.apkg binary
 *.db binary
+
+# Compared byte for byte (hashes are part of the content)
+docs/examples/exchange/*/expected/** -text

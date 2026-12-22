@@ -1,0 +1,20 @@
+[
+  {
+    "name": "_code.css",
+    "sha256": "6ad2ec9297350e967b05850c237795661c9aca075625a18012edb64828dacc29",
+    "byteLength": 48,
+    "path": "media/6ad2ec9297350e967b05850c237795661c9aca075625a18012edb64828dacc29"
+  },
+  {
+    "name": "cue.wav",
+    "sha256": "8fa1e39eaac38c3a6aa94bc2953c50f4e258a373fae084d36a99740c731f4abc",
+    "byteLength": 16044,
+    "path": "media/8fa1e39eaac38c3a6aa94bc2953c50f4e258a373fae084d36a99740c731f4abc"
+  },
+  {
+    "name": "diagram.svg",
+    "sha256": "d58d147decd335fbe0492caf96210ceae8b954fc53df845989b61bc8527b750e",
+    "byteLength": 288,
+    "path": "media/d58d147decd335fbe0492caf96210ceae8b954fc53df845989b61bc8527b750e"
+  }
+]
