@@ -51,8 +51,19 @@ pub struct Snapshot {
     progress: Progress,
 }
 
-fn digest(data: &[u8]) -> String {
+pub(crate) fn digest(data: &[u8]) -> String {
     format!("{:x}", Sha256::digest(data))
+}
+
+/// Replaces `file` in one step, so a failed write leaves the old content.
+pub(crate) fn write_atomic(file: &Path, bytes: &[u8]) -> std::io::Result<()> {
+    let dir = file.parent().ok_or(ErrorKind::InvalidInput)?;
+    fs::create_dir_all(dir)?;
+    let mut tmp = NamedTempFile::new_in(dir)?;
+    tmp.write_all(bytes)?;
+    tmp.as_file().sync_all()?;
+    tmp.persist(file)?;
+    Ok(())
 }
 
 fn path(dir: &Path, package: &str, revision: u64) -> PathBuf {
@@ -87,11 +98,7 @@ fn save(dir: &Path, progress: &Progress, token: Option<String>) -> Result<String
     if bytes.len() > MAX_BYTES {
         return Err(ERROR);
     }
-    fs::create_dir_all(dir).map_err(|_| ERROR)?;
-    let mut tmp = NamedTempFile::new_in(dir).map_err(|_| ERROR)?;
-    tmp.write_all(&bytes).map_err(|_| ERROR)?;
-    tmp.as_file().sync_all().map_err(|_| ERROR)?;
-    tmp.persist(file).map_err(|_| ERROR)?;
+    write_atomic(&file, &bytes).map_err(|_| ERROR)?;
     Ok(digest(&bytes))
 }
 

@@ -11,6 +11,11 @@ import {
 import { z } from 'zod';
 import { isTauri } from './desktopApi';
 
+interface LessonSnapshot {
+  content: unknown;
+  audio: string[];
+}
+
 const errors: Record<string, string> = {
   manifest:
     'content.json がある教材フォルダを選んでください。対応形式は v1 と v2 です。',
@@ -18,15 +23,35 @@ const errors: Record<string, string> = {
   path: '音声ファイルには教材フォルダ内の相対パスを指定してください。',
   size: '音声サイズが宣言と一致しないか、教材の定義が 4 MiB を超えています。',
   limit: '音声の合計が 32 MiB を超えています。教材を分割してください。',
+  folder:
+    '教材フォルダが見つかりません。移動した場合は、フォルダを選び直してください。',
   hash: '音声の SHA-256 が一致しません。教材を再構築してください。',
 };
 
-export async function openLesson() {
+export interface RecentLesson {
+  id: string;
+  title: string;
+  folder: string;
+}
+
+/** Lessons opened before on this device; empty outside the desktop app. */
+export async function listRecentLessons(): Promise<RecentLesson[]> {
+  return isTauri() ? invoke<RecentLesson[]>('list_recent_lessons') : [];
+}
+
+export async function forgetRecentLesson(id: string): Promise<void> {
+  await invoke('forget_recent_lesson', { id });
+}
+
+/** Opens a listed lesson by id, or asks for a folder. Null when cancelled. */
+export async function openLesson(recentId?: string) {
   if (!isTauri()) {
     throw new Error('教材を開くにはデスクトップアプリを使用してください。');
   }
-  const snapshot = await invoke<{ content: unknown; audio: string[] } | null>(
-    'open_lesson'
+  const snapshot = await (
+    recentId === undefined
+      ? invoke<LessonSnapshot | null>('open_lesson')
+      : invoke<LessonSnapshot>('open_recent_lesson', { id: recentId })
   ).catch((err: unknown) => {
     throw new Error(
       typeof err === 'string' && Object.hasOwn(errors, err)

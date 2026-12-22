@@ -5,7 +5,13 @@ import {
   type AudioAssetResolver,
   type PracticeSessionState,
 } from '@ankiniki/learning';
-import { loadHistory, openLesson } from '../lesson';
+import {
+  forgetRecentLesson,
+  listRecentLessons,
+  loadHistory,
+  openLesson,
+  type RecentLesson,
+} from '../lesson';
 import { desktopApi } from '../desktopApi';
 import '../styles/practice.css';
 
@@ -112,11 +118,31 @@ export function PracticeView() {
   const [mode, setMode] = useState<Mode>();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const open = async () => {
+  const [recent, setRecent] = useState<RecentLesson[]>([]);
+  const refreshRecent = () =>
+    listRecentLessons()
+      .then(setRecent)
+      .catch(() => setRecent([]));
+  useEffect(() => {
+    void refreshRecent();
+  }, []);
+  const forget = async (id: string) => {
+    setError('');
+    await forgetRecentLesson(id).catch(() =>
+      setError('一覧を更新できませんでした。')
+    );
+    await refreshRecent();
+  };
+  const close = () => {
+    setOpened(undefined);
+    setError('');
+    void refreshRecent();
+  };
+  const open = async (recentId?: string) => {
     setBusy(true);
     setError('');
     try {
-      const lesson = await openLesson();
+      const lesson = await openLesson(recentId);
       if (!lesson) {
         return;
       }
@@ -155,8 +181,8 @@ export function PracticeView() {
           </button>
         ) : (
           opened && (
-            <button className='lesson-action' disabled={busy} onClick={open}>
-              別の教材を開く
+            <button className='lesson-action' disabled={busy} onClick={close}>
+              教材を選び直す
             </button>
           )
         )}
@@ -176,7 +202,7 @@ export function PracticeView() {
           </p>
           <button
             className='lesson-action primary'
-            onClick={open}
+            onClick={() => open()}
             disabled={busy}
           >
             {busy ? '読み込み中…' : '教材フォルダを選択'}
@@ -184,6 +210,33 @@ export function PracticeView() {
           <p className='practice-note'>
             自己評価は端末内に保存されます。教材フォルダには書き込みません。
           </p>
+          {recent.length > 0 && (
+            <div className='lesson-recent'>
+              <h3 id='recent-lessons'>最近の教材</h3>
+              <ul aria-labelledby='recent-lessons'>
+                {recent.map(({ id, title, folder }) => (
+                  <li key={id}>
+                    <button
+                      className='lesson-action'
+                      disabled={busy}
+                      onClick={() => open(id)}
+                    >
+                      {title || folder}
+                      <span className='practice-note'>{folder}</span>
+                    </button>
+                    <button
+                      className='lesson-action'
+                      disabled={busy}
+                      aria-label={`${title || folder} を一覧から外す`}
+                      onClick={() => forget(id)}
+                    >
+                      外す
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
         </div>
       ) : mode ? (
         <fieldset className='lesson-session' disabled={busy}>
