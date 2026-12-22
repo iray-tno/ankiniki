@@ -1,5 +1,11 @@
 import { createHash } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import {
+  mkdirSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
   EXCHANGE_ARCHIVE_FILES,
@@ -146,6 +152,61 @@ describe('exchange archive round trip', () => {
     expect(mediaPaths).toHaveLength(3);
     mediaPaths.forEach(path => expect(path).toMatch(/^media\/[a-f0-9]{64}$/));
   });
+});
+
+/**
+ * The committed files are the contract shared with crates/ankiniki-core, which
+ * must build the same bytes. After an intended format change, rewrite them with
+ * UPDATE_EXCHANGE_EXPECTED=1.
+ */
+describe('exchange archive expected files', () => {
+  it.each(['basic-archive', 'interop-edge-cases'])(
+    'builds %s byte for byte and reads it back',
+    name => {
+      const dir = new URL(`../${name}/`, fixtureDir);
+      const { mediaFiles, ...rest } = JSON.parse(
+        readFileSync(new URL('input.json', dir), 'utf8')
+      ) as typeof fixture;
+      const files = buildExchangeArchiveFiles(
+        {
+          ...rest,
+          media: Object.entries(mediaFiles).map(([mediaName, path]) => ({
+            name: mediaName,
+            bytes: new Uint8Array(readFileSync(new URL(path, dir))),
+          })),
+        },
+        sha256
+      );
+      const expectedDir = new URL('expected/', dir);
+      if (process.env.UPDATE_EXCHANGE_EXPECTED) {
+        rmSync(expectedDir, { recursive: true, force: true });
+        mkdirSync(new URL('media/', expectedDir), { recursive: true });
+        files.forEach((bytes, path) =>
+          writeFileSync(new URL(path, expectedDir), bytes)
+        );
+      }
+
+      const expectedPaths = ['', 'media/'].flatMap(prefix =>
+        readdirSync(new URL(prefix, expectedDir), { withFileTypes: true })
+          .filter(entry => entry.isFile())
+          .map(entry => prefix + entry.name)
+      );
+      expect([...files.keys()].sort()).toEqual(expectedPaths.sort());
+      const expected = new Map(
+        expectedPaths.map(path => [
+          path,
+          new Uint8Array(readFileSync(new URL(path, expectedDir))),
+        ])
+      );
+      for (const [path, bytes] of files) {
+        expect(text(bytes), path).toBe(text(expected.get(path)));
+        expect(sha256(bytes), path).toBe(sha256(expected.get(path)!));
+      }
+      expect(readExchangeArchiveFiles(expected, sha256).notes).toHaveLength(
+        rest.notes.length
+      );
+    }
+  );
 });
 
 describe('exchange archive writing errors', () => {

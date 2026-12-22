@@ -1,5 +1,6 @@
 use indexmap::IndexMap;
 use serde::ser::{Serialize, SerializeMap, Serializer};
+use serde::Deserialize;
 
 /// Raw note fields: names to stored values (HTML strings), unchanged.
 ///
@@ -8,7 +9,8 @@ use serde::ser::{Serialize, SerializeMap, Serializer};
 /// both implementations write the same bytes.
 ///
 /// Equality ignores order: the model defines the order of its fields.
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
+#[serde(transparent)]
 pub struct RawFields(pub IndexMap<String, String>);
 
 impl<K: Into<String>, V: Into<String>> FromIterator<(K, V)> for RawFields {

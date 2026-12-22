@@ -8,7 +8,9 @@ edition = "2021"
 publish = false
 
 [dependencies]
-indexmap = "2"
+indexmap = { version = "2", features = ["serde"] }
 serde = { version = "1.0", features = ["derive"] }
 # Field order is part of the exchange data, so objects keep their key order.
 serde_json = { version = "1.0", features = ["preserve_order"] }
+regex = "1"
+sha2 = "0.10"

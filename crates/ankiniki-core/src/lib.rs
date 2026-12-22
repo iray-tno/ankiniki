@@ -4,11 +4,17 @@
 //! the same contracts as `@ankiniki/shared` and is tested with the same
 //! fixtures. See `docs/design/anki-exchange.md`.
 
+pub mod archive;
+mod archive_schema;
+mod consistency;
 mod error;
 mod fields;
+mod js;
 mod json;
+mod media_refs;
 mod notes;
 
 pub use error::ExchangeError;
 pub use fields::RawFields;
+pub use media_refs::{archive_media_references, field_media_references, model_media_references};
 pub use notes::{parse_note_records, serialize_note_records, NoteRecord};

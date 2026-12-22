@@ -1,0 +1,36 @@
+[
+  {
+    "name": "😀 番号",
+    "kind": "standard",
+    "fields": [
+      "1",
+      "2",
+      "10",
+      "01",
+      "名前"
+    ],
+    "templates": [
+      {
+        "name": "Card 1",
+        "front": "{{1}}",
+        "back": "{{2}}"
+      }
+    ],
+    "css": ""
+  },
+  {
+    "name": "｡半角",
+    "kind": "standard",
+    "fields": [
+      "Front"
+    ],
+    "templates": [
+      {
+        "name": "Card 1",
+        "front": "<script src='_helper.js'></script>{{Front}}",
+        "back": "<img src=_a.svg><p title=\"_b.svg _c.svg\">"
+      }
+    ],
+    "css": "@import url( '_base%20style.css' ); .card { background: URL(_bg.svg); src: \"_font.ttf\" }"
+  }
+]

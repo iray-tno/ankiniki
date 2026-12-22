@@ -59,3 +59,6 @@ pnpm-lock.yaml
 .agents/skills/gh-stack/references/
 .claude/skills/gh-stack/SKILL.md
 .claude/skills/gh-stack/references/
+
+# Compared byte for byte by the TypeScript and Rust exchange tests
+docs/examples/exchange/*/expected/

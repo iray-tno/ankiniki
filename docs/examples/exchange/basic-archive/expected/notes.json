@@ -1,0 +1,36 @@
+[
+  {
+    "noteId": 1700000000001,
+    "modelName": "Basic (and reversed card)",
+    "tags": [
+      "code",
+      "日本語"
+    ],
+    "fields": {
+      "Front": "  <p>What does &lt;T&gt; mean?</p>\n",
+      "Back": "<pre>const message = 'こんにちは';\nconsole.log(message);</pre>  "
+    }
+  },
+  {
+    "noteId": 1700000000002,
+    "modelName": "Cloze",
+    "tags": [
+      "cloze"
+    ],
+    "fields": {
+      "Text": "Rust uses {{c1::ownership::memory management}} and {{c2::borrowing}}.\n<img src=\"diagram.svg\">",
+      "Back Extra": ""
+    }
+  },
+  {
+    "noteId": 1700000000003,
+    "modelName": "日本語ノート",
+    "tags": [],
+    "fields": {
+      "Question": "<p>Explain borrowing.</p>",
+      "Code": "<pre>let value = 1;\nlet borrowed = &amp;value;</pre>",
+      "Explanation": "",
+      "Source": "[sound:cue.wav]\nnotes/example.md"
+    }
+  }
+]
