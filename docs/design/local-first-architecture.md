@@ -19,7 +19,8 @@
 - `apps/desktop`：Tauri。Rust側が設定、メニュー、AnkiConnect呼び出しを扱い、React画面はTauriコマンド経由でデータを操作する。
 - HozoのViteプラグインは導入済み。画面にはDOM要素とWeb用CSSが多く、Nativeとの共有は未完了。
 - `ankiniki sync`：AnkiConnectを通してAnkiWeb同期を起動する。独自端末間同期ではない。
-- モバイル、共有Rustコア、独自コレクションはまだ存在しない。
+- `crates/ankiniki-core`：移植可能なRustの交換コア。ノート内容JSONの読み込み・検証・書き出しまで。CLIやデスクトップからはまだ使っていない。
+- モバイルと独自コレクションはまだ存在しない。
 
 ## まずAnki交換を独立した機能にする
 

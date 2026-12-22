@@ -17,7 +17,7 @@
 
 ## 現行のノート内容JSON
 
-CLI exportの配列をそのまま受け取れるようにする。
+CLI exportの配列をそのまま受け取れるようにする。同じ契約をTypeScript（`@ankiniki/shared`）とRust（`crates/ankiniki-core`）で実装し、同じfixtureで確かめる。Rustは交換用の配列だけを受け取り、`front`/`back`の作成用入力は扱わない。
 
 ```json
 [

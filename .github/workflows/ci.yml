@@ -87,6 +87,27 @@ jobs:
         working-directory: apps/desktop/src-tauri
         run: cargo test --locked
 
+  rust-core:
+    name: Rust core / ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    defaults:
+      run:
+        working-directory: crates/ankiniki-core
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: crates/ankiniki-core
+      - run: cargo fmt --check
+      - run: cargo test --locked
+
   # ── Tests ─────────────────────────────────────────────────────────────────────
   test:
     name: Test / ${{ matrix.name }}
