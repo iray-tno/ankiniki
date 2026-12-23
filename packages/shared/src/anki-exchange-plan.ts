@@ -228,6 +228,19 @@ export async function planExchangeArchiveImport(
     };
   });
 
+  return completeImportPlan({ models, media, decks, notes });
+}
+
+/** Adds the summary and whether the plan can be applied. */
+export function completeImportPlan({
+  models,
+  media,
+  decks,
+  notes,
+}: Pick<
+  ExchangeImportPlan,
+  'models' | 'media' | 'decks' | 'notes'
+>): ExchangeImportPlan {
   const count = <T>(items: T[], test: (item: T) => boolean) =>
     items.filter(test).length;
   const summary = {

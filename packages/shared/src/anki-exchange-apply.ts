@@ -47,9 +47,9 @@ export interface ExchangeImportResult {
   failure?: { step: ExchangeApplyStep; item: string; message: string };
 }
 
-class StepFailure extends Error {
+export class StepFailure extends Error {
   constructor(
-    readonly step: ExchangeApplyStep,
+    readonly step: string,
     readonly item: string,
     cause: unknown
   ) {
@@ -57,8 +57,8 @@ class StepFailure extends Error {
   }
 }
 
-async function step<T>(
-  name: ExchangeApplyStep,
+export async function runStep<T>(
+  name: string,
   item: string,
   run: () => Promise<T>
 ): Promise<T> {
@@ -67,6 +67,20 @@ async function step<T>(
   } catch (error) {
     throw new StepFailure(name, item, error);
   }
+}
+
+/** Undefined when Anki has exactly the archive's card ordinals. */
+export function describeCardDifference(
+  cards: Array<{ ord: number }>,
+  archived: number[]
+): string | undefined {
+  const list = (ords: Iterable<number>) =>
+    [...new Set(ords)].sort((a, b) => a - b).join(', ');
+  const generated = list(cards.map(card => card.ord));
+  const expected = list(archived);
+  return generated === expected
+    ? undefined
+    : `Anki generated card ordinals [${generated}], archive has [${expected}]`;
 }
 
 /**
@@ -119,7 +133,7 @@ export async function applyExchangeArchiveImport(
   try {
     for (const entry of plan.models.filter(m => m.action === 'create')) {
       const model = models.get(entry.name)!;
-      await step('model', model.name, () =>
+      await runStep('model', model.name, () =>
         target.createModel({
           modelName: model.name,
           inOrderFields: model.fields,
@@ -136,13 +150,13 @@ export async function applyExchangeArchiveImport(
     }
 
     for (const deck of plan.decks.filter(d => d.action === 'create')) {
-      await step('deck', deck.name, () => target.createDeck(deck.name));
+      await runStep('deck', deck.name, () => target.createDeck(deck.name));
       result.decksCreated.push(deck.name);
     }
 
     for (const entry of plan.media.filter(m => m.action === 'store')) {
       const file = media.get(entry.name)!;
-      const stored = await step('media', file.name, () =>
+      const stored = await runStep('media', file.name, () =>
         target.storeMediaFile(
           file.name,
           encodeBase64Bytes(archive.mediaBytes.get(file.path)!),
@@ -165,30 +179,29 @@ export async function applyExchangeArchiveImport(
       }
       const note = notes.get(entry.noteId)!;
       const item = `note ${note.noteId}`;
-      const noteId = await step('note', item, () =>
+      const noteId = await runStep('note', item, () =>
         target.addNote(entry.deckName, note.modelName, note.fields, note.tags)
       );
       result.notesAdded.push({ sourceNoteId: note.noteId, noteId });
 
-      const generated = await step('move', item, async () => {
+      const generated = await runStep('move', item, async () => {
         const [info] = await target.notesInfo([noteId]);
         return target.cardsInfo(info?.cards ?? []);
       });
       const byOrd = new Map(generated.map(card => [card.ord, card.cardId]));
-      const expected = cardOrds.get(note.noteId) ?? [];
-      const missing = expected.filter(ord => !byOrd.has(ord));
-      const extra = [...byOrd.keys()].filter(ord => !expected.includes(ord));
-      if (missing.length > 0 || extra.length > 0) {
-        result.warnings.push(
-          `${item}: Anki generated card ordinals [${[...byOrd.keys()].sort((a, b) => a - b).join(', ')}], archive has [${[...expected].sort((a, b) => a - b).join(', ')}]`
-        );
+      const difference = describeCardDifference(
+        generated,
+        cardOrds.get(note.noteId) ?? []
+      );
+      if (difference) {
+        result.warnings.push(`${item}: ${difference}`);
       }
       for (const move of entry.moves) {
         const cardId = byOrd.get(move.ord);
         if (cardId === undefined) {
           continue;
         }
-        await step('move', `${item} card ${move.ord}`, () =>
+        await runStep('move', `${item} card ${move.ord}`, () =>
           target.changeDeck([cardId], move.deckName)
         );
         result.cardsMoved++;
@@ -199,7 +212,7 @@ export async function applyExchangeArchiveImport(
       throw error;
     }
     result.failure = {
-      step: error.step,
+      step: error.step as ExchangeApplyStep,
       item: error.item,
       message: error.message,
     };
