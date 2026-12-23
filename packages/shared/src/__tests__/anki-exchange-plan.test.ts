@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
 import type { AnkiModelDefinition } from '../anki-client';
 import {
@@ -204,5 +204,63 @@ describe('planning an archive import', () => {
     ).rejects.toThrow(/cannot plan an archive import[\s\S]*canAddNotes/);
     expect(t.modelNames).not.toHaveBeenCalled();
     expect(t.supportedActions).toHaveBeenCalledWith([...EXCHANGE_PLAN_ACTIONS]);
+  });
+
+  // The Rust core compares its plans with the same files.
+  // UPDATE_EXCHANGE_EXPECTED=1 rewrites them after an intended change.
+  it.each([
+    'empty-collection',
+    'already-present',
+    'conflicts',
+    'interop-edge-cases',
+  ])('plans the shared scenario %s as recorded', async name => {
+    const root = new URL('../', fixtureDir);
+    const scenario = JSON.parse(
+      readFileSync(new URL(`import-plans/${name}.json`, root), 'utf8')
+    ) as {
+      archive: string;
+      target: {
+        models: AnkiModelDefinition[];
+        media: Record<string, string>;
+        decks: string[];
+        refusedNoteIds: number[];
+      };
+    };
+    const files = new Map<string, Uint8Array>();
+    const expectedDir = new URL(`${scenario.archive}/expected/`, root);
+    const read = (path: string) =>
+      files.set(path, readFileSync(new URL(path, expectedDir)));
+    read('manifest.json');
+    const manifest = JSON.parse(
+      Buffer.from(files.get('manifest.json')!).toString('utf8')
+    ) as ExchangeArchive['manifest'];
+    manifest.files.forEach(file => read(file.path));
+    const scenarioArchive = readExchangeArchiveFiles(files, sha256);
+
+    const refused = scenarioArchive.notes
+      .filter(n => scenario.target.refusedNoteIds.includes(n.noteId))
+      .map(n => JSON.stringify(n.fields));
+    expect(refused).toHaveLength(scenario.target.refusedNoteIds.length);
+    const t = target({
+      models: scenario.target.models,
+      media: Object.fromEntries(
+        Object.entries(scenario.target.media).map(([media, path]) => [
+          media,
+          readFileSync(new URL(path, root)),
+        ])
+      ),
+      decks: scenario.target.decks,
+      addable: note => !refused.includes(JSON.stringify(note.fields)),
+    });
+    const plan = await planExchangeArchiveImport(scenarioArchive, t, sha256);
+    const actual = {
+      canAddNotes: t.canAddNotes.mock.calls[0]?.[0] ?? [],
+      plan,
+    };
+    const expectedFile = new URL(`import-plans/expected/${name}.json`, root);
+    if (process.env.UPDATE_EXCHANGE_EXPECTED) {
+      writeFileSync(expectedFile, `${JSON.stringify(actual, null, 2)}\n`);
+    }
+    expect(actual).toEqual(JSON.parse(readFileSync(expectedFile, 'utf8')));
   });
 });

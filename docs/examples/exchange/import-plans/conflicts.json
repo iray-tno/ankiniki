@@ -1,0 +1,98 @@
+{
+  "archive": "basic-archive",
+  "target": {
+    "models": [
+      {
+        "id": 1000,
+        "name": "Basic (and reversed card)",
+        "type": 0,
+        "flds": [
+          {
+            "name": "Front",
+            "ord": 0
+          },
+          {
+            "name": "Back",
+            "ord": 1
+          }
+        ],
+        "tmpls": [
+          {
+            "name": "Card 2",
+            "ord": 0,
+            "qfmt": "{{Back}}",
+            "afmt": "{{FrontSide}}<hr id=answer>{{Front}}"
+          },
+          {
+            "name": "Card 1",
+            "ord": 1,
+            "qfmt": "{{Front}}",
+            "afmt": "{{FrontSide}}<hr id=answer>{{Back}}"
+          }
+        ],
+        "css": ".card { font-family: arial; }"
+      },
+      {
+        "id": 1001,
+        "name": "Cloze",
+        "type": 0,
+        "flds": [
+          {
+            "name": "Text",
+            "ord": 0
+          },
+          {
+            "name": "Back Extra",
+            "ord": 1
+          }
+        ],
+        "tmpls": [
+          {
+            "name": "Cloze",
+            "ord": 0,
+            "qfmt": "{{cloze:Text}}",
+            "afmt": "{{cloze:Text}}"
+          }
+        ],
+        "css": ".cloze { font-weight: bold; }"
+      },
+      {
+        "id": 1002,
+        "name": "日本語ノート",
+        "type": 0,
+        "flds": [
+          {
+            "name": "出典",
+            "ord": 3
+          },
+          {
+            "name": "Explanation",
+            "ord": 2
+          },
+          {
+            "name": "Code",
+            "ord": 1
+          },
+          {
+            "name": "Question",
+            "ord": 0
+          }
+        ],
+        "tmpls": [
+          {
+            "name": "表",
+            "ord": 0,
+            "qfmt": "{{Question}}",
+            "afmt": "{{FrontSide}}<hr id=answer>{{Explanation}}<br>{{Source}}"
+          }
+        ],
+        "css": ""
+      }
+    ],
+    "media": {
+      "diagram.svg": "basic-archive/media/_code.css"
+    },
+    "decks": ["Default"],
+    "refusedNoteIds": []
+  }
+}

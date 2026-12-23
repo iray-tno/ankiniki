@@ -88,7 +88,8 @@ scheduler. The shared-core migration can use their fixtures and screen contracts
 - [x] Implement a portable Rust exchange core (`crates/ankiniki-core`) using the
       same compatibility fixtures: note-content JSON and archive v1, byte-identical
       to TypeScript.
-- [ ] Port import planning to the Rust core.
+- [x] Port import planning to the Rust core, compared with TypeScript on shared
+      scenarios.
 - [ ] Verify a minimal shared operation from CLI, Tauri and React Native.
 - [ ] Move the desktop's Rust AnkiConnect client into the shared core in stages.
 - [ ] Share screens through Hozo; keep navigation and OS integration per platform.

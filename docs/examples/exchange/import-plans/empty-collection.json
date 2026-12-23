@@ -1,0 +1,9 @@
+{
+  "archive": "basic-archive",
+  "target": {
+    "models": [],
+    "media": {},
+    "decks": ["Default"],
+    "refusedNoteIds": []
+  }
+}

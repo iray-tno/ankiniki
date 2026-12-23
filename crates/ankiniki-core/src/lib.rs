@@ -9,6 +9,7 @@ mod archive_schema;
 mod consistency;
 mod error;
 mod fields;
+pub mod import_plan;
 mod js;
 mod json;
 mod media_refs;

@@ -1,0 +1,100 @@
+{
+  "archive": "basic-archive",
+  "target": {
+    "models": [
+      {
+        "id": 1000,
+        "name": "Basic (and reversed card)",
+        "type": 0,
+        "flds": [
+          {
+            "name": "Front",
+            "ord": 0
+          },
+          {
+            "name": "Back",
+            "ord": 1
+          }
+        ],
+        "tmpls": [
+          {
+            "name": "Card 1",
+            "ord": 0,
+            "qfmt": "{{Front}}",
+            "afmt": "{{FrontSide}}<hr id=answer>{{Back}}"
+          },
+          {
+            "name": "Card 2",
+            "ord": 1,
+            "qfmt": "{{Back}}",
+            "afmt": "{{FrontSide}}<hr id=answer>{{Front}}"
+          }
+        ],
+        "css": ".card { font-family: arial; }"
+      },
+      {
+        "id": 1001,
+        "name": "Cloze",
+        "type": 1,
+        "flds": [
+          {
+            "name": "Text",
+            "ord": 0
+          },
+          {
+            "name": "Back Extra",
+            "ord": 1
+          }
+        ],
+        "tmpls": [
+          {
+            "name": "Cloze",
+            "ord": 0,
+            "qfmt": "{{cloze:Text}}",
+            "afmt": "{{cloze:Text}}<br>{{Back Extra}}"
+          }
+        ],
+        "css": ".cloze { font-weight: bold; }"
+      },
+      {
+        "id": 1002,
+        "name": "日本語ノート",
+        "type": 0,
+        "flds": [
+          {
+            "name": "Question",
+            "ord": 0
+          },
+          {
+            "name": "Code",
+            "ord": 1
+          },
+          {
+            "name": "Explanation",
+            "ord": 2
+          },
+          {
+            "name": "Source",
+            "ord": 3
+          }
+        ],
+        "tmpls": [
+          {
+            "name": "表",
+            "ord": 0,
+            "qfmt": "{{Question}}<pre>{{Code}}</pre>",
+            "afmt": "{{FrontSide}}<hr id=answer>{{Explanation}}<br>{{Source}}"
+          }
+        ],
+        "css": "@import url(\"_code.css\");\n.card { line-height: 1.6; }"
+      }
+    ],
+    "media": {
+      "_code.css": "basic-archive/media/_code.css",
+      "cue.wav": "../content/basic-practice/audio/cue.wav",
+      "diagram.svg": "basic-archive/media/diagram.svg"
+    },
+    "decks": ["Default", "Programming::Basics", "Programming::Memory"],
+    "refusedNoteIds": [1700000000003]
+  }
+}

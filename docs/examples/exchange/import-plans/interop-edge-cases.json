@@ -1,0 +1,49 @@
+{
+  "archive": "interop-edge-cases",
+  "target": {
+    "models": [
+      {
+        "id": 1000,
+        "name": "😀 番号",
+        "type": 0,
+        "flds": [
+          {
+            "name": "名前",
+            "ord": 4
+          },
+          {
+            "name": "01",
+            "ord": 3
+          },
+          {
+            "name": "10",
+            "ord": 2
+          },
+          {
+            "name": "2",
+            "ord": 1
+          },
+          {
+            "name": "1",
+            "ord": 0
+          }
+        ],
+        "tmpls": [
+          {
+            "name": "Card 1",
+            "ord": 0,
+            "qfmt": "{{1}}",
+            "afmt": "{{2}}"
+          }
+        ],
+        "css": ""
+      }
+    ],
+    "media": {
+      "😀.svg": "interop-edge-cases/media/dot.svg",
+      "｡.svg": "basic-archive/media/_code.css"
+    },
+    "decks": ["interop", "Interop"],
+    "refusedNoteIds": [2]
+  }
+}
