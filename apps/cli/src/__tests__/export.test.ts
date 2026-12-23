@@ -215,7 +215,7 @@ describe('export command', () => {
       ]);
 
       expect(mockClient.findNotes).toHaveBeenCalledWith(
-        'deck:"TypeScript" tag:beginner'
+        'deck:"TypeScript" (tag:beginner)'
       );
     });
 

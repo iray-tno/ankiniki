@@ -6,8 +6,7 @@ use indexmap::IndexMap;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Map, Value};
 
-use super::study::deck_search;
-use super::{AnkiClient, AnkiError, DEFAULT_TIMEOUT, READ_TIMEOUT};
+use super::{deck_search, AnkiClient, AnkiError, DEFAULT_TIMEOUT, READ_TIMEOUT};
 
 #[derive(Debug, Clone, Serialize, PartialEq)]
 pub struct NoteField {
@@ -137,12 +136,9 @@ impl AnkiClient {
                 "limit must be between 1 and 100".into(),
             ));
         }
-        let query = query.trim();
-        let search = match deck.map(deck_search) {
-            // Parentheses keep the deck on both sides of an "or".
-            Some(deck) if !query.is_empty() => format!("{deck} ({query})"),
-            Some(deck) => deck,
-            None => query.to_string(),
+        let search = match deck {
+            Some(deck) => deck_search(deck, query),
+            None => query.trim().to_string(),
         };
         let mut ids: Vec<i64> = self
             .request("findNotes", json!({ "query": search }), READ_TIMEOUT)

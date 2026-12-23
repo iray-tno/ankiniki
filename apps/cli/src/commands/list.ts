@@ -1,7 +1,7 @@
 import { Command } from 'commander';
 import chalk from 'chalk';
 import ora from 'ora';
-import { ANKI_MESSAGES } from '@ankiniki/shared';
+import { deckSearch, ANKI_MESSAGES } from '@ankiniki/shared';
 import { AnkiClient } from '../anki-client';
 
 export function createListCommand(): Command {
@@ -46,7 +46,7 @@ async function listCards(
   const spinner = ora(`Loading cards from "${deckName}"...`).start();
 
   try {
-    const noteIds = await client.findNotes(`deck:"${deckName}"`);
+    const noteIds = await client.findNotes(deckSearch(deckName));
 
     if (noteIds.length === 0) {
       spinner.succeed(`No cards found in deck "${deckName}"`);

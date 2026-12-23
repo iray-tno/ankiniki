@@ -10,6 +10,7 @@ import chalk from 'chalk';
 import JSZip from 'jszip';
 import ora from 'ora';
 import {
+  deckSearch,
   ANKI_MESSAGES,
   APP_CONFIG,
   buildExchangeArchiveFiles,
@@ -257,10 +258,7 @@ export function createExportCommand(): Command {
         }
 
         // ── CSV / JSON export (via findNotes + notesInfo) ──────────────────
-        const baseQuery = `deck:"${deck}"`;
-        const fullQuery = options.query
-          ? `${baseQuery} ${options.query}`
-          : baseQuery;
+        const fullQuery = deckSearch(deck, options.query);
 
         const searchSpinner = ora('Fetching notes…').start();
         let noteIds: number[];

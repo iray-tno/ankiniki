@@ -103,7 +103,7 @@ describe('tag command', () => {
     await run(['type:note', '--add', 'x', '--deck', 'Spanish', '--yes']);
 
     expect(mockClient.findNotes).toHaveBeenCalledWith(
-      'deck:"Spanish" type:note'
+      'deck:"Spanish" (type:note)'
     );
   });
 

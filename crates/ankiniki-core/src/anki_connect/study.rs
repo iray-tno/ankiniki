@@ -5,7 +5,7 @@ use std::collections::HashMap;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 
-use super::{AnkiClient, AnkiError, DEFAULT_TIMEOUT};
+use super::{deck_search, AnkiClient, AnkiError, DEFAULT_TIMEOUT};
 
 #[derive(Debug, Clone, Serialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
@@ -23,20 +23,6 @@ struct DeckStats {
     new_count: usize,
 }
 
-/// A search for the cards in a deck and its subdecks. Unescaped, `_` and `*`
-/// would also match other decks.
-pub(super) fn deck_search(deck: &str) -> String {
-    let mut search = String::from("deck:\"");
-    for c in deck.chars() {
-        if matches!(c, '\\' | '"' | '*' | '_') {
-            search.push('\\');
-        }
-        search.push(c);
-    }
-    search.push('"');
-    search
-}
-
 impl AnkiClient {
     /// Up to `limit` (1-100) cards of a deck: due cards first, then new cards
     /// within the daily limit of the deck's options.
@@ -48,8 +34,7 @@ impl AnkiClient {
         }
         // getDeckStats creates a deck that does not exist.
         self.assert_deck_exists(deck).await?;
-        let search = deck_search(deck);
-        let mut ids = self.find_cards(&format!("{search} is:due")).await?;
+        let mut ids = self.find_cards(&deck_search(deck, "is:due")).await?;
         let due = ids.len();
 
         // The search alone knows nothing of the daily limit.
@@ -60,7 +45,7 @@ impl AnkiClient {
         let mut new = Vec::new();
         if allowed > 0 {
             new = self
-                .find_cards(&format!("{search} is:new -is:suspended -is:buried"))
+                .find_cards(&deck_search(deck, "is:new -is:suspended -is:buried"))
                 .await?;
             // IDs are creation times, so the oldest cards come first.
             new.sort_unstable();
@@ -129,7 +114,7 @@ mod tests {
     /// A deck "Rust" with the given due and new cards and remaining new limit.
     async fn deck(server: &mut ServerGuard, due: Value, new: Value, allowed: usize) {
         mock(server, "deckNames", json!({}), json!(["Rust"])).await;
-        let query = |rest: &str| json!({ "query": format!("deck:\"Rust\" {rest}") });
+        let query = |rest: &str| json!({ "query": format!("deck:\"Rust\" ({rest})") });
         mock(server, "findCards", query("is:due"), due).await;
         let unseen = query("is:new -is:suspended -is:buried");
         mock(server, "findCards", unseen, new).await;
@@ -191,11 +176,6 @@ mod tests {
             ));
         }
         stats.assert_async().await;
-    }
-
-    #[test]
-    fn deck_search_matches_only_the_named_deck() {
-        assert_eq!(deck_search(r#"a_b*::"c"\d"#), r#"deck:"a\_b\*::\"c\"\\d""#);
     }
 
     #[tokio::test]

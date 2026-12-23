@@ -364,6 +364,8 @@ ankiniki export "JavaScript" --format csv --query "tag:hard"
 ankiniki export "JavaScript" --format archive             # → JavaScript.zip
 ```
 
+デッキは名前どおりのものとそのサブデッキだけが対象で、`*`と`_`はワイルドカードにならない。`--query`は`or`を含んでいても、そのデッキの中だけを絞り込む。`note edit`と`note tag`の`--deck`も同じ。
+
 `archive`は[交換アーカイブ](../../../reference/exchange-archive.md)を書き出す。フィールドの生の値、モデルのフィールド・テンプレート・CSS、カードごとのデッキ（選んだノートの別デッキのカードも含む）、参照されるメディアを含む。予定・復習履歴・ノートのGUID・デッキ設定は含まない。参照メディアが見つからないとき、またはAnkiConnectに必要な機能がないときは、何も書かずに失敗する。`note import <file>.zip`で取り込める（先に計画だけ見るときは`--preview`）。
 
 ---

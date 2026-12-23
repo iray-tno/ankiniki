@@ -11,6 +11,16 @@ export function sanitizeCardContent(content: string): string {
     .trim();
 }
 
+/**
+ * An Anki search for the notes or cards in a deck and its subdecks, optionally
+ * narrowed by another search. Unescaped, `_` and `*` would also match other
+ * decks; without parentheses, an "or" in the query would leave the deck.
+ */
+export function deckSearch(deck: string, query = ''): string {
+  const search = `deck:"${deck.replace(/[\\"*_]/g, '\\$&')}"`;
+  return query.trim() ? `${search} (${query.trim()})` : search;
+}
+
 // Array utilities
 export function shuffleArray<T>(array: T[]): T[] {
   const shuffled = [...array];

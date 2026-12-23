@@ -62,6 +62,27 @@ impl fmt::Display for AnkiError {
 
 impl std::error::Error for AnkiError {}
 
+/// An Anki search for the notes or cards in a deck and its subdecks, narrowed by
+/// `query` unless that is empty. Matches `deckSearch` in `@ankiniki/shared`.
+///
+/// Unescaped, `_` and `*` would also match other decks; without parentheses, an
+/// "or" in the query would leave the deck.
+fn deck_search(deck: &str, query: &str) -> String {
+    let mut search = String::from("deck:\"");
+    for c in deck.chars() {
+        if matches!(c, '\\' | '"' | '*' | '_') {
+            search.push('\\');
+        }
+        search.push(c);
+    }
+    search.push('"');
+    let query = query.trim();
+    if !query.is_empty() {
+        search = format!("{search} ({query})");
+    }
+    search
+}
+
 #[derive(Deserialize)]
 struct Envelope {
     #[serde(default)]
@@ -241,6 +262,14 @@ impl AnkiClient {
 mod tests {
     use super::*;
     use mockito::{Matcher, Server, ServerGuard};
+
+    // Keep in step with the `deckSearch` tests in packages/shared.
+    #[test]
+    fn deck_search_matches_only_the_named_deck() {
+        let plain = r#"deck:"a\_b\*::\"c\"\\d""#;
+        assert_eq!(deck_search(r#"a_b*::"c"\d"#, " "), plain);
+        assert_eq!(deck_search("A", " x or y "), r#"deck:"A" (x or y)"#);
+    }
 
     async fn mock_action(server: &mut ServerGuard, action: &str, response: Value) -> mockito::Mock {
         server

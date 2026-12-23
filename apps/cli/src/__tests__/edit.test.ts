@@ -99,7 +99,7 @@ describe('edit command', () => {
     await run(['TypeScript', '--deck', 'Japanese']);
 
     expect(mockClient.findNotes).toHaveBeenCalledWith(
-      'deck:"Japanese" TypeScript'
+      'deck:"Japanese" (TypeScript)'
     );
   });
 
@@ -232,7 +232,9 @@ describe('edit command — non-interactive (--field)', () => {
   it('uses deck-scoped query for non-numeric queries', async () => {
     await run(['しかし', '--deck', 'Japanese', '--field', 'Back=new']);
 
-    expect(mockClient.findNotes).toHaveBeenCalledWith('deck:"Japanese" しかし');
+    expect(mockClient.findNotes).toHaveBeenCalledWith(
+      'deck:"Japanese" (しかし)'
+    );
   });
 
   it('exits with error when --field query matches multiple notes', async () => {
