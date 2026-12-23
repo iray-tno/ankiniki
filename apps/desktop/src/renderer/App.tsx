@@ -5,6 +5,7 @@ import { CardEditor } from './components/CardEditor';
 import { StudyView } from './components/StudyView';
 import { Settings } from './components/Settings';
 import { PracticeView } from './components/PracticeView';
+import { ArchiveExportView } from './components/ArchiveExportView';
 import { ArchiveImportView } from './components/ArchiveImportView';
 
 import { desktopApi } from './desktopApi';
@@ -16,6 +17,7 @@ export type DesktopView =
   | 'study'
   | 'practice'
   | 'import'
+  | 'export'
   | 'settings';
 type ToastType = 'info' | 'success' | 'error';
 
@@ -99,6 +101,7 @@ function App() {
       case 'practice':
         return <PracticeView />;
       case 'import':
+      case 'export':
         return null; // Always mounted below.
       case 'settings':
         return <Settings />;
@@ -116,6 +119,9 @@ function App() {
         {/* An import keeps running, so its result must outlive a view change. */}
         <div hidden={currentView !== 'import'}>
           <ArchiveImportView />
+        </div>
+        <div hidden={currentView !== 'export'}>
+          <ArchiveExportView active={currentView === 'export'} />
         </div>
       </Layout>
 

@@ -92,7 +92,7 @@ scheduler. The shared-core migration can use their fixtures and screen contracts
       scenarios.
 - [x] Preview an exchange archive import in the desktop with the Rust core; not
       yet checked against a real Anki.
-- [x] Import an exchange archive from the desktop; not yet checked against a
+- [x] Import and export an exchange archive from the desktop; not yet checked against a
       real Anki.
 - [ ] Verify a minimal shared operation from CLI, Tauri and React Native.
 - [x] Move the desktop's Rust AnkiConnect client into the shared core, behind

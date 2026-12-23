@@ -45,8 +45,8 @@ and the tests again with `--all-features` for the AnkiConnect client.
 
 After building the desktop, `mise exec -- npm run test:desktop` runs the
 production renderer in Chromium with the app's CSP and mocked Tauri commands.
-It covers audio playback, resume, review, storage failures and previewing
-and importing an archive. Full `ci`
+It covers audio playback, resume, review, storage failures and previewing,
+importing and exporting an archive. Full `ci`
 includes this check. See [desktop practice](../reference/desktop-practice.md)
 for the separate native checks.
 

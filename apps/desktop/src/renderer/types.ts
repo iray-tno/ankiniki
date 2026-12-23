@@ -14,6 +14,14 @@ export interface ArchivePreview {
   plan: ExchangeImportPlan;
 }
 
+export interface ArchiveExport {
+  fileName: string;
+  notes: number;
+  cards: number;
+  models: number;
+  media: number;
+}
+
 export type ArchiveImport =
   | { status: 'applied'; result: ExchangeImportResult }
   /** Something changed since the preview; nothing was written. */

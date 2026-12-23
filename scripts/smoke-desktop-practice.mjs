@@ -1,4 +1,4 @@
-// Practice and archive import: exercise the production renderer with the native picker and disk IPC stubbed.
+// Practice, archive import and export: exercise the production renderer with the native picker and disk IPC stubbed.
 // Rust tests separately verify actual filesystem access and persistence.
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
@@ -68,6 +68,8 @@ try {
     warnings: [],
   };
   const answers = [];
+  let decks = null;
+  const exports = [];
   await page.exposeFunction('mockInvoke', (command, args) => {
     switch (command) {
       case 'plugin:event|listen':
@@ -75,7 +77,14 @@ try {
       case 'get_settings':
         return { theme: 'light' };
       case 'list_decks':
-        throw new Error('Anki offline');
+        if (!decks) {
+          throw new Error('Anki offline');
+        }
+        return decks;
+      case 'export_archive':
+        assert.equal(args.deck, 'Programming');
+        assert.match(args.createdAt, /^\d{4}-.*Z$/);
+        return exports.shift()();
       case 'open_lesson':
         recent = [{ id: 'lesson-1', title: content.title, folder: 'sample' }];
         return { content, audio };
@@ -239,9 +248,42 @@ try {
     .getByText(/notes\.json: changed/)
     .waitFor();
   assert.equal(await page.getByText('deck.zip').count(), 0);
+
+  await click(/📤 Export/);
+  await page.getByRole('alert').getByText('Anki offline').waitFor();
+  const exportButton = page.getByRole('button', { name: 'Export archive' });
+  assert.ok(await exportButton.isDisabled());
+  decks = ['Default', 'Programming'];
+  await click(/🎧 Practice/);
+  await click(/📤 Export/);
+  await page.getByLabel('Deck').selectOption('Programming');
+  exports.push(
+    () => {
+      throw 'Referenced media files are missing\n- cue.wav';
+    },
+    () => null,
+    () => ({
+      fileName: 'Programming.zip',
+      notes: 3,
+      cards: 5,
+      models: 3,
+      media: 3,
+    })
+  );
+  await exportButton.click();
+  await page
+    .getByRole('alert')
+    .getByText(/- cue\.wav/)
+    .waitFor();
+  await exportButton.click();
+  await page.getByRole('alert').waitFor({ state: 'detached' });
+  await exportButton.click();
+  await visible(
+    'Saved Programming.zip: 3 notes, 5 cards, 3 note types, 3 media files.'
+  );
   assert.deepEqual(errors, []);
   console.log(
-    'Desktop practice, audio, resume, review, recent lessons, unavailable history and archive import passed.'
+    'Desktop practice, audio, resume, review, recent lessons, unavailable history, archive import and archive export passed.'
   );
 } finally {
   await browser.close();

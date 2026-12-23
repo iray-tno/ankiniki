@@ -20,7 +20,7 @@ use tauri_plugin_dialog::DialogExt;
 use crate::SettingsState;
 
 /// Same limit as the CLI, applied to the zip and to its unpacked contents.
-const MAX_ARCHIVE_BYTES: u64 = 1024 * 1024 * 1024;
+pub(crate) const MAX_ARCHIVE_BYTES: u64 = 1024 * 1024 * 1024;
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ArchivePreview {
@@ -106,7 +106,7 @@ fn read_zip(source: impl Read + Seek, limit: u64) -> Result<ArchiveFiles, String
     Ok(files)
 }
 
-fn read_archive(path: &Path) -> Result<Archive, String> {
+pub(crate) fn read_archive(path: &Path) -> Result<Archive, String> {
     let file = File::open(path).map_err(|e| format!("Cannot open the archive: {e}"))?;
     let size = file
         .metadata()
@@ -126,7 +126,7 @@ async fn read_in_background(path: PathBuf) -> Result<Archive, String> {
         .map_err(|e| format!("Cannot open the archive: {e}"))?
 }
 
-fn anki_url(settings: &SettingsState) -> Result<String, String> {
+pub(crate) fn anki_url(settings: &SettingsState) -> Result<String, String> {
     let settings = settings
         .settings
         .lock()
@@ -246,7 +246,7 @@ pub async fn apply_archive_import(
 mod fake_anki;
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::fake_anki::fake_anki;
     use super::*;
     use base64::{engine::general_purpose::STANDARD, Engine};
@@ -305,6 +305,19 @@ mod tests {
 
     async fn show(zip: &NamedTempFile, url: &str) -> Previewed {
         preview(zip.path().into(), url.into()).await.unwrap().0
+    }
+
+    /// An Anki holding the fixture.
+    pub(crate) async fn filled_anki() -> (mockito::ServerGuard, fake_anki::Shared) {
+        let (server, anki) = fake_anki().await;
+        let zip = temp_zip();
+        let shown = show(&zip, &server.url()).await;
+        let applied = apply_previewed(&shown, shown.url.clone(), &ImportState::default()).await;
+        let ArchiveImport::Applied { result } = applied.unwrap() else {
+            panic!("not applied");
+        };
+        assert_eq!(result.failure, None);
+        (server, anki)
     }
 
     #[tokio::test]
