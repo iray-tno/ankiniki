@@ -104,6 +104,8 @@ scheduler. The shared-core migration can use their fixtures and screen contracts
 - [ ] Verify audio interruption/recovery and the same session on React Native devices.
 - [ ] Expose browser-needed pure Rust logic through WASM when required; keep
       Native storage and FFI outside the static widget.
+- [x] Study new cards from the desktop, within the deck's daily limit; not yet
+      checked against a real Anki.
 
 ## Milestone 3: independent learning
 

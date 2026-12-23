@@ -124,7 +124,8 @@ export function Settings() {
               max='100'
             />
             <p className='setting-description'>
-              How many due cards to load when you start studying a deck (1–100).
+              How many cards to load when you start studying a deck (1–100): due
+              cards first, then new cards within the deck’s daily limit in Anki.
               Daily new/review limits come from the deck options in Anki.
             </p>
           </div>

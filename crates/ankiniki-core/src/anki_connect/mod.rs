@@ -4,13 +4,15 @@
 mod apply;
 mod collect;
 mod plan;
+mod study;
 
 pub use apply::{apply_import, AddedNote, Failure, ImportResult, Step, APPLY_ACTIONS};
 pub use collect::{collect_archive, CollectOptions, EXPORT_ACTIONS};
 pub use plan::{plan_import_with, PLAN_ACTIONS};
+pub use study::StudyCards;
 
 use serde::de::DeserializeOwned;
-use serde::{Deserialize, Serialize};
+use serde::Deserialize;
 use serde_json::{json, Value};
 use std::collections::HashMap;
 use std::fmt;
@@ -69,15 +71,6 @@ struct Envelope {
 #[derive(Deserialize)]
 struct Reflection {
     actions: Vec<String>,
-}
-
-#[derive(Debug, Clone, Serialize, PartialEq)]
-#[serde(rename_all = "camelCase")]
-pub struct DueCards {
-    /// Raw `cardsInfo` entries, passed through unchanged.
-    pub cards: Vec<Value>,
-    /// Number of due cards before applying the limit.
-    pub total: usize,
 }
 
 pub struct AnkiClient {
@@ -197,45 +190,6 @@ impl AnkiClient {
             DEFAULT_TIMEOUT,
         )
         .await
-    }
-
-    /// Due cards for a deck (or every deck), limited to `limit` (1-100).
-    pub async fn due_cards(&self, deck: Option<&str>, limit: usize) -> Result<DueCards, AnkiError> {
-        if !(1..=100).contains(&limit) {
-            return Err(AnkiError::Validation(
-                "limit must be between 1 and 100".into(),
-            ));
-        }
-        let query = match deck {
-            Some(deck) => format!("deck:\"{deck}\" is:due"),
-            None => "is:due".to_string(),
-        };
-        let ids: Vec<i64> = self
-            .request("findCards", json!({ "query": query }), DEFAULT_TIMEOUT)
-            .await?;
-        let total = ids.len();
-        let selected: Vec<i64> = ids.into_iter().take(limit).collect();
-        let cards: Vec<Value> = if selected.is_empty() {
-            Vec::new()
-        } else {
-            self.request("cardsInfo", json!({ "cards": selected }), DEFAULT_TIMEOUT)
-                .await?
-        };
-        Ok(DueCards { cards, total })
-    }
-
-    /// Records an answer (ease 1-4) for a card.
-    pub async fn answer_card(&self, card_id: i64, ease: u8) -> Result<(), AnkiError> {
-        if !(1..=4).contains(&ease) {
-            return Err(AnkiError::Validation("ease must be between 1 and 4".into()));
-        }
-        self.request::<Value>(
-            "answerCards",
-            json!({ "answers": [{ "cardId": card_id, "ease": ease }] }),
-            DEFAULT_TIMEOUT,
-        )
-        .await
-        .map(|_| ())
     }
 
     /// Syncs the local collection with AnkiWeb.
@@ -472,88 +426,5 @@ mod tests {
             ))
         );
         add.assert_async().await;
-    }
-
-    #[tokio::test]
-    async fn due_cards_limits_and_reports_total() {
-        let mut server = Server::new_async().await;
-        server
-            .mock("POST", "/")
-            .match_body(Matcher::PartialJson(
-                json!({ "action": "findCards", "params": { "query": "deck:\"Rust\" is:due" } }),
-            ))
-            .with_body(json!({ "result": [1, 2, 3], "error": null }).to_string())
-            .create_async()
-            .await;
-        let info = server
-            .mock("POST", "/")
-            .match_body(Matcher::PartialJson(
-                json!({ "action": "cardsInfo", "params": { "cards": [1, 2] } }),
-            ))
-            .with_body(
-                json!({ "result": [{ "cardId": 1 }, { "cardId": 2 }], "error": null }).to_string(),
-            )
-            .create_async()
-            .await;
-        let client = AnkiClient::new(server.url());
-
-        let due = client.due_cards(Some("Rust"), 2).await.unwrap();
-        assert_eq!(due.total, 3);
-        assert_eq!(
-            due.cards,
-            vec![json!({ "cardId": 1 }), json!({ "cardId": 2 })]
-        );
-        info.assert_async().await;
-        assert!(matches!(
-            client.due_cards(None, 0).await,
-            Err(AnkiError::Validation(_))
-        ));
-    }
-
-    #[tokio::test]
-    async fn due_cards_skips_cards_info_when_nothing_is_due() {
-        let mut server = Server::new_async().await;
-        mock_action(
-            &mut server,
-            "findCards",
-            json!({ "result": [], "error": null }),
-        )
-        .await;
-        let info = mock_action(
-            &mut server,
-            "cardsInfo",
-            json!({ "result": [], "error": null }),
-        )
-        .await
-        .expect(0);
-        let client = AnkiClient::new(server.url());
-
-        assert_eq!(
-            client.due_cards(None, 20).await,
-            Ok(DueCards {
-                cards: vec![],
-                total: 0
-            })
-        );
-        info.assert_async().await;
-    }
-
-    #[tokio::test]
-    async fn answer_card_validates_ease() {
-        let mut server = Server::new_async().await;
-        let answer = server
-            .mock("POST", "/")
-            .match_body(Matcher::PartialJson(json!({ "action": "answerCards", "params": { "answers": [{ "cardId": 5, "ease": 3 }] } })))
-            .with_body(json!({ "result": [true], "error": null }).to_string())
-            .create_async()
-            .await;
-        let client = AnkiClient::new(server.url());
-
-        assert_eq!(client.answer_card(5, 3).await, Ok(()));
-        assert!(matches!(
-            client.answer_card(5, 0).await,
-            Err(AnkiError::Validation(_))
-        ));
-        answer.assert_async().await;
     }
 }

@@ -11,6 +11,7 @@ interface StudyCard {
   front: string;
   back: string;
   tags: string[];
+  isNew: boolean;
 }
 
 function extractFields(card: AnkiCardInfo): {
@@ -30,14 +31,17 @@ function extractFields(card: AnkiCardInfo): {
 
 export function StudyView({ selectedDeck }: StudyViewProps) {
   const [cards, setCards] = useState<StudyCard[]>([]);
+  const [available, setAvailable] = useState({ due: 0, new: 0 });
   const [currentIndex, setCurrentIndex] = useState(0);
   const [showAnswer, setShowAnswer] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [answering, setAnswering] = useState(false);
+  const [answerError, setAnswerError] = useState<string | null>(null);
   const [done, setDone] = useState(false);
   const [sessionStats, setSessionStats] = useState({ studied: 0, correct: 0 });
 
-  const loadDueCards = useCallback(async () => {
+  const loadCards = useCallback(async () => {
     if (!selectedDeck) {
       return;
     }
@@ -46,33 +50,45 @@ export function StudyView({ selectedDeck }: StudyViewProps) {
     setDone(false);
     setCurrentIndex(0);
     setShowAnswer(false);
+    setAnswerError(null);
     setSessionStats({ studied: 0, correct: 0 });
     try {
       const { studySessionSize } = await desktopApi.settings.get();
-      const { cards: raw } = await desktopApi.anki.dueCards(
-        selectedDeck,
-        studySessionSize
+      const {
+        cards: raw,
+        due,
+        new: unseen,
+      } = await desktopApi.anki.studyCards(selectedDeck, studySessionSize);
+      setAvailable({ due, new: unseen });
+      setCards(
+        raw.map(c => ({
+          cardId: c.cardId,
+          isNew: c.type === 0,
+          ...extractFields(c),
+        }))
       );
-      setCards(raw.map(c => ({ cardId: c.cardId, ...extractFields(c) })));
     } catch (err) {
-      setError(
-        err instanceof Error ? err.message : 'Failed to load due cards.'
-      );
+      setError(err instanceof Error ? err.message : 'Failed to load cards.');
     } finally {
       setLoading(false);
     }
   }, [selectedDeck]);
 
   useEffect(() => {
-    loadDueCards();
-  }, [loadDueCards]);
+    loadCards();
+  }, [loadCards]);
 
   const handleAnswer = async (ease: 1 | 2 | 3 | 4) => {
     const card = cards[currentIndex];
+    setAnswering(true);
+    setAnswerError(null);
     try {
       await desktopApi.anki.answerCard(card.cardId, ease);
-    } catch {
-      // Non-fatal: still advance even if answer submission fails
+    } catch (err) {
+      setAnswerError(err instanceof Error ? err.message : String(err));
+      return;
+    } finally {
+      setAnswering(false);
     }
 
     setSessionStats(prev => ({
@@ -80,6 +96,11 @@ export function StudyView({ selectedDeck }: StudyViewProps) {
       correct: prev.correct + (ease >= 3 ? 1 : 0),
     }));
 
+    advance();
+  };
+
+  const advance = () => {
+    setAnswerError(null);
     if (currentIndex < cards.length - 1) {
       setCurrentIndex(prev => prev + 1);
       setShowAnswer(false);
@@ -115,7 +136,7 @@ export function StudyView({ selectedDeck }: StudyViewProps) {
         <div className='message'>
           <h2>Error</h2>
           <p>{error}</p>
-          <button className='show-answer-button' onClick={loadDueCards}>
+          <button className='show-answer-button' onClick={loadCards}>
             Retry
           </button>
         </div>
@@ -127,13 +148,15 @@ export function StudyView({ selectedDeck }: StudyViewProps) {
     return (
       <div className='study-view no-deck'>
         <div className='message'>
-          <h2>{cards.length === 0 ? 'No cards due' : 'Session complete!'}</h2>
+          <h2>
+            {cards.length === 0 ? 'No cards to study' : 'Session complete!'}
+          </h2>
           <p>
             {cards.length === 0
-              ? 'Great work — nothing due in this deck right now.'
+              ? 'Nothing is due in this deck, and no new cards are left for today.'
               : `You studied ${sessionStats.studied} card${sessionStats.studied !== 1 ? 's' : ''} — ${sessionStats.correct} correct.`}
           </p>
-          <button className='show-answer-button' onClick={loadDueCards}>
+          <button className='show-answer-button' onClick={loadCards}>
             Reload
           </button>
         </div>
@@ -150,9 +173,13 @@ export function StudyView({ selectedDeck }: StudyViewProps) {
           <h1>Studying: {selectedDeck}</h1>
           <div className='progress'>
             Card {currentIndex + 1} of {cards.length}
+            {currentCard.isNew && <span className='new-card'>New</span>}
           </div>
         </div>
         <div className='session-stats'>
+          <span>
+            Today: {available.due} due, {available.new} new
+          </span>
           <span>Studied: {sessionStats.studied}</span>
           <span>Correct: {sessionStats.correct}</span>
         </div>
@@ -181,6 +208,13 @@ export function StudyView({ selectedDeck }: StudyViewProps) {
           )}
         </div>
 
+        {answerError && (
+          <div role='alert' className='answer-error'>
+            <p>The answer may not have been recorded. {answerError}</p>
+            <button onClick={advance}>Skip this card</button>
+          </div>
+        )}
+
         <div className='study-actions'>
           {!showAnswer ? (
             <button
@@ -193,24 +227,28 @@ export function StudyView({ selectedDeck }: StudyViewProps) {
             <div className='difficulty-buttons'>
               <button
                 className='difficulty-button again'
+                disabled={answering}
                 onClick={() => handleAnswer(1)}
               >
                 Again
               </button>
               <button
                 className='difficulty-button hard'
+                disabled={answering}
                 onClick={() => handleAnswer(2)}
               >
                 Hard
               </button>
               <button
                 className='difficulty-button good'
+                disabled={answering}
                 onClick={() => handleAnswer(3)}
               >
                 Good
               </button>
               <button
                 className='difficulty-button easy'
+                disabled={answering}
                 onClick={() => handleAnswer(4)}
               >
                 Easy
@@ -264,6 +302,26 @@ export function StudyView({ selectedDeck }: StudyViewProps) {
         .progress {
           color: var(--text-secondary);
           font-size: 1rem;
+        }
+
+        .new-card {
+          margin-left: 0.75rem;
+          padding: 0.125rem 0.5rem;
+          border: 1px solid currentColor;
+          border-radius: var(--radius-sm);
+          font-size: 0.875rem;
+        }
+
+        .answer-error {
+          margin-bottom: 1.5rem;
+          padding: 0.75rem;
+          border-left: 3px solid var(--danger-color);
+          background-color: var(--bg-secondary);
+        }
+
+        .answer-error button {
+          margin-top: 0.5rem;
+          text-decoration: underline;
         }
 
         .session-stats {
@@ -359,6 +417,7 @@ export function StudyView({ selectedDeck }: StudyViewProps) {
         .difficulty-button.easy  { background-color: var(--secondary-color); color: white; }
 
         .difficulty-button:hover { opacity: 0.9; }
+        .difficulty-button:disabled { opacity: 0.5; cursor: wait; }
       `}</style>
     </div>
   );

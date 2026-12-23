@@ -13,7 +13,7 @@ use tauri::{
     AppHandle, Emitter, Manager,
 };
 
-/// Cards fetched per study session; matches the `due_cards` limit range.
+/// Cards fetched per study session; matches the `study_cards` limit range.
 pub const STUDY_SESSION_SIZE_RANGE: std::ops::RangeInclusive<u32> = 1..=100;
 
 /// Persisted desktop settings. Unknown keys from older versions (`autoSync`,
@@ -141,7 +141,7 @@ pub fn run() {
             anki_commands::create_deck,
             anki_commands::delete_deck,
             anki_commands::add_card,
-            anki_commands::due_cards,
+            anki_commands::study_cards,
             anki_commands::answer_card,
             anki_commands::sync_anki
         ])
