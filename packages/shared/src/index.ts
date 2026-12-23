@@ -5,7 +5,14 @@ export * from './anki-exchange';
 export * from './anki-exchange-archive';
 export * from './anki-exchange-collect';
 export * from './anki-exchange-plan';
-export * from './anki-exchange-apply';
+export {
+  EXCHANGE_APPLY_ACTIONS,
+  applyExchangeArchiveImport,
+  type ExchangeApplyStep,
+  type ExchangeApplyTarget,
+  type ExchangeImportResult,
+} from './anki-exchange-apply';
+export * from './anki-exchange-update';
 export * from './content-markdown';
 export * from './content-package';
 export * from './content-authoring';

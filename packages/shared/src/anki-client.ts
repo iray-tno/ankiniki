@@ -12,6 +12,8 @@ export interface NoteInfo {
   tags: string[];
   fields: Record<string, { value: string; order: number }>;
   cards: number[];
+  /** Last edit in seconds; older AnkiConnect versions leave it out. */
+  mod?: number;
 }
 
 /** Model as returned by AnkiConnect `findModelsByName` (subset used here). */
