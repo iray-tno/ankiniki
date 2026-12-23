@@ -6,7 +6,7 @@ import type {
   ArchiveExport,
   ArchiveImport,
   ArchivePreview,
-  DueCards,
+  StudyCards,
 } from './types';
 
 export const isTauri = (): boolean => {
@@ -78,8 +78,9 @@ export const desktopApi = {
       fields: Record<string, string>;
       tags?: string[];
     }): Promise<{ noteId: number }> => ankiCommand('add_card', note),
-    dueCards: (deck?: string, limit?: number): Promise<DueCards> =>
-      ankiCommand('due_cards', { deck, limit }),
+    /** Due cards, then new cards within the deck's daily limit. */
+    studyCards: (deck: string, limit: number): Promise<StudyCards> =>
+      ankiCommand('study_cards', { deck, limit }),
     answerCard: (cardId: number, ease: 1 | 2 | 3 | 4): Promise<void> =>
       ankiCommand('answer_card', { cardId, ease }),
     sync: (): Promise<void> => ankiCommand('sync_anki'),

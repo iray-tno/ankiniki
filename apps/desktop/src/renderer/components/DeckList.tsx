@@ -3,10 +3,11 @@ import { desktopApi } from '../desktopApi';
 
 interface DeckListProps {
   onSelectDeck: (deckName: string) => void;
+  onStudy: (deckName: string) => void;
   onPractice: () => void;
 }
 
-export function DeckList({ onSelectDeck, onPractice }: DeckListProps) {
+export function DeckList({ onSelectDeck, onStudy, onPractice }: DeckListProps) {
   const [decks, setDecks] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -149,7 +150,7 @@ export function DeckList({ onSelectDeck, onPractice }: DeckListProps) {
                   className='study-button'
                   onClick={e => {
                     e.stopPropagation();
-                    onSelectDeck(name);
+                    onStudy(name);
                   }}
                 >
                   Study

@@ -32,7 +32,7 @@ export type Theme = 'light' | 'dark' | 'system';
 export interface AppSettings {
   ankiConnectUrl: string;
   theme: Theme;
-  /** Due cards loaded per study session (1-100). */
+  /** Cards loaded per study session (1-100). */
   studySessionSize: number;
 }
 
@@ -41,9 +41,13 @@ export interface AnkiCardInfo {
   cardId: number;
   fields: Record<string, { value: string; order: number }>;
   tags?: string[];
+  /** 0 is a new card. */
+  type?: number;
 }
 
-export interface DueCards {
+export interface StudyCards {
   cards: AnkiCardInfo[];
-  total: number;
+  /** Available today, before applying the session size. */
+  due: number;
+  new: number;
 }

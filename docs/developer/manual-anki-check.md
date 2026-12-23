@@ -189,9 +189,11 @@ mise exec -- npx tsx scripts/manual-anki-check.mjs compare temp/manual-check/fro
 2. **New Card** でそのデッキを選び、表・裏・タグ2つを入れて保存する。
    - [ ] `Card saved` と表示され、Ankiのブラウザで同じ内容が見える。
    - 保存には `Basic` という名前のノートタイプを使う。Ankiの表示言語によって別の名前になっていて失敗したときは、エラーの文面を記録する。
-3. Ankiのブラウザで今のカードを選び、「期日を設定」で `0` を入れる。新規カードのままでは、デスクトップの学習には出ない。
-4. **Decks** でそのデッキの **Study** を押し、**Show Answer**、**Good** の順に押す。
-   - [ ] カードが表示され、Ankiのカード情報に復習が1件増える。
+3. **Decks** でそのデッキの **Study** を押す。
+   - [ ] 作ったばかりのカードが `New` の印つきで表示される。
+4. **Show Answer**、**Good** の順に押す。
+   - [ ] Ankiのカード情報に復習が1件増え、カードが新規ではなくなる。
+   - [ ] Ankiのデッキ一覧で、そのデッキの残りの新規の数が1減っている。
 5. **Settings** でテーマを変えて保存し、アプリを再起動する。
    - [ ] テーマが残っている。
 6. メニューの **New Card**（Ctrl+N）と **Review Cards**（Ctrl+Shift+Enter）を試す。

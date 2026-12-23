@@ -1,13 +1,10 @@
 //! Tauri commands that talk to AnkiConnect directly (replacing the Express proxy).
 
 use crate::SettingsState;
-use ankiniki_core::anki_connect::{AnkiClient, AnkiError, DueCards};
+use ankiniki_core::anki_connect::{AnkiClient, AnkiError, StudyCards};
 use serde::Serialize;
 use std::collections::HashMap;
 use tauri::State;
-
-/// Default number of due cards fetched per study session (matches the old `/api/study/due`).
-const DEFAULT_DUE_LIMIT: usize = 20;
 
 type CommandResult<T> = Result<T, String>;
 
@@ -81,13 +78,13 @@ pub async fn add_card(
 }
 
 #[tauri::command]
-pub async fn due_cards(
+pub async fn study_cards(
     state: State<'_, SettingsState>,
-    deck: Option<String>,
-    limit: Option<usize>,
-) -> CommandResult<DueCards> {
+    deck: String,
+    limit: usize,
+) -> CommandResult<StudyCards> {
     client(&state)?
-        .due_cards(deck.as_deref(), limit.unwrap_or(DEFAULT_DUE_LIMIT))
+        .study_cards(&deck, limit)
         .await
         .map_err(to_message)
 }

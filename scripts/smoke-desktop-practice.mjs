@@ -1,4 +1,4 @@
-// Practice, archive import and export: exercise the production renderer with the native picker and disk IPC stubbed.
+// Practice, study, archive import and export: exercise the production renderer with the native picker and disk IPC stubbed.
 // Rust tests separately verify actual filesystem access and persistence.
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
@@ -70,17 +70,29 @@ try {
   const answers = [];
   let decks = null;
   const exports = [];
+  let studyCards = [];
+  const recorded = [];
+  let answerFails = false;
   await page.exposeFunction('mockInvoke', (command, args) => {
     switch (command) {
       case 'plugin:event|listen':
         return 1;
       case 'get_settings':
-        return { theme: 'light' };
+        return { theme: 'light', studySessionSize: 20 };
       case 'list_decks':
         if (!decks) {
           throw new Error('Anki offline');
         }
         return decks;
+      case 'study_cards':
+        assert.deepEqual(args, { deck: 'Programming', limit: 20 });
+        return { cards: studyCards, due: 1, new: studyCards.length - 1 };
+      case 'answer_card':
+        if (answerFails) {
+          throw 'This card no longer exists in Anki';
+        }
+        recorded.push([args.cardId, args.ease]);
+        return null;
       case 'export_archive':
         assert.equal(args.deck, 'Programming');
         assert.match(args.createdAt, /^\d{4}-.*Z$/);
@@ -281,9 +293,49 @@ try {
   await visible(
     'Saved Programming.zip: 3 notes, 5 cards, 3 note types, 3 media files.'
   );
+  const studyCard = (cardId, type) => ({
+    cardId,
+    type,
+    fields: {
+      Front: { value: `Q${cardId}`, order: 0 },
+      Back: { value: `A${cardId}`, order: 1 },
+    },
+  });
+  studyCards = [studyCard(1, 2), studyCard(2, 0), studyCard(3, 0)];
+  await click(/📚 Decks/);
+  await page.getByRole('button', { name: 'Study', exact: true }).nth(1).click();
+  await visible('Q1');
+  await visible('Today: 1 due, 2 new');
+  assert.equal(await page.getByText('New', { exact: true }).count(), 0);
+  await click('Show Answer');
+  await click('Good');
+  await visible('Q2');
+  await visible('New');
+  // An answer Anki refused is neither counted nor skipped silently.
+  answerFails = true;
+  await click('Show Answer');
+  await click('Good');
+  await page
+    .getByRole('alert')
+    .getByText(/no longer exists/)
+    .waitFor();
+  await visible('Q2');
+  await click('Skip this card');
+  answerFails = false;
+  await visible('Q3');
+  await click('Show Answer');
+  await click('Again');
+  await visible('You studied 2 cards — 1 correct.');
+  assert.deepEqual(recorded, [
+    [1, 3],
+    [3, 1],
+  ]);
+  studyCards = [];
+  await click('Reload');
+  await visible('No cards to study');
   assert.deepEqual(errors, []);
   console.log(
-    'Desktop practice, audio, resume, review, recent lessons, unavailable history, archive import and archive export passed.'
+    'Desktop practice, audio, resume, review, recent lessons, unavailable history, study, archive import and archive export passed.'
   );
 } finally {
   await browser.close();

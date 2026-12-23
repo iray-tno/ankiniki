@@ -91,6 +91,10 @@ function App() {
         return (
           <DeckList
             onSelectDeck={setSelectedDeck}
+            onStudy={deck => {
+              setSelectedDeck(deck);
+              setCurrentView('study');
+            }}
             onPractice={() => setCurrentView('practice')}
           />
         );
