@@ -8,7 +8,16 @@ const host = process.env.TAURI_DEV_HOST;
 
 export default defineConfig({
   // hozo() must come before react() so it processes raw JSX
-  plugins: [hozo(), react()],
+  plugins: [
+    hozo({
+      css: resolve(
+        import.meta.dirname,
+        '../../packages/learning-ui/src/theme.css'
+      ),
+      content: { packages: ['@ankiniki/learning-ui'] },
+    }),
+    react(),
+  ],
   root: './src/renderer',
   clearScreen: false,
   server: {

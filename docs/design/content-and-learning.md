@@ -1,6 +1,6 @@
 # 教材・音声練習・公開ウィジェットの設計
 
-更新日：2026-12-07。教材manifest v1/v2、Markdownオーサリング（`content build`）、ローカル検証、専用モデル・音声を含むAPKG生成、公開Webバンドル生成（`content export-web`）、共有セッション層と音声練習コントローラ（`packages/learning`）、記事内ウィジェット（`ArticlePracticeWidget`）および実再生対応の音声練習UI（`AudioPractice` + `@hozo/media/audio`アダプタ）まで実装済み。[教材の契約](../reference/content-package.md)・[Anki配布仕様](../reference/content-apkg.md)・[Webウィジェット仕様](../reference/web-widget.md)を参照。Tauriのローカル非公開教材読み込みとNative実機検証は未実装。
+更新日：2026-12-12。教材manifest v1/v2、Markdownオーサリング（`content build`）、ローカル検証、専用モデル・音声を含むAPKG生成、公開Webバンドル生成（`content export-web`）、共有セッション層と音声練習コントローラ（`packages/learning`）、記事内ウィジェット（`ArticlePracticeWidget`）および実再生対応の音声練習UI（`AudioPractice` + `@hozo/media/audio`アダプタ）まで実装済み。[教材の契約](../reference/content-package.md)・[Anki配布仕様](../reference/content-apkg.md)・[Webウィジェット仕様](../reference/web-widget.md)を参照。[Tauriの教材練習](../reference/desktop-practice.md)はローカルの非公開教材にも対応した。React Nativeの実機検証は後続。
 
 ## 二つの用途
 

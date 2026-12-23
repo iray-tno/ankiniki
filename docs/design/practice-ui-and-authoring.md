@@ -1,6 +1,6 @@
 # 共有カード表示・Markdown教材・記事への埋め込み
 
-更新日：2026-12-07。共有カード表示（v1 plain / v2 Markdown）、Markdown教材オーサリング（`content build`）、v2 APKG出力、共有セッション層・音声練習状態機械（`packages/learning`）、公開Webバンドル出力（`content export-web`）、静的記事ウィジェット（`ArticlePracticeWidget`）、実再生対応の`AudioPractice`（`@hozo/media/audio` 0.7.0薄型アダプタ＋プラガブル`AudioPlaybackAdapter`）とMDX埋め込み例まで実装済み。Tauriローカル教材接続とNative実機検証は後続。
+更新日：2026-12-12。共有カード表示（v1 plain / v2 Markdown）、Markdown教材オーサリング（`content build`）、v2 APKG出力、共有セッション層・音声練習状態機械（`packages/learning`）、公開Webバンドル出力（`content export-web`）、静的記事ウィジェット（`ArticlePracticeWidget`）、実再生対応の`AudioPractice`（`@hozo/media/audio` 0.7.0薄型アダプタ＋プラガブル`AudioPlaybackAdapter`）とMDX埋め込み例まで実装済み。[Tauriの教材練習](../reference/desktop-practice.md)も実装済み。React Nativeの実機検証は後続。
 
 この文書は[教材・学習体験の設計](content-and-learning.md)の次の実装を具体化する。[Anki交換](anki-exchange.md)のデータ保持の契約は変えない。
 
@@ -109,7 +109,7 @@ Nativeの音声には追加のExpo engineが必要で、asset解決、background
 1. **Hozo（0.3.0導入、現0.7.0）・Storybook・plainカード（完了）**：既存v1教材の`CardBody`と`PracticeCard`、音声の表示例を作り、14件のChromium story検査とaxe検査を追加した。0.3.0導入時に手動でthemeとスタイル変更時のHMRも確認した。再生やNativeの実機動作を確認したという意味ではない。今後も再現したHozoの不具合だけを上流Issueへ報告する。
 2. **Markdown authoringと表示・APKG（完了）**：明示IDの`lesson.md`構文、形式付き文字列の`formatVersion: 2`契約、行番号診断付きサブセットパーサを確定し、`ankiniki content build`・`CardBody`（Hozoプリミティブ描画）・`content export`（同一モデル/GUID維持）を実装した。既存v1 plainとの互換もテストで確認済み。
 3. **静的セッションとMDX埋め込み（完了）**：`packages/learning`、`content export-web`、`SessionControls` / `SessionSummary` / `PracticeSession` / `ArticlePracticeWidget`、MDX/HTMLサンプルを実装し、複数ウィジェット独立性・保存拒否耐性・同revision APKGリンクをChromium/axeテストで確認した。
-4. **音声セッションとTauri接続（進行中）**：UI非依存の音声練習コントローラ・プラガブル`AudioPlaybackAdapter`、`AudioPractice`コンポーネント、`@hozo/media/audio` 0.7.0アダプタ、実ブラウザ再生およびモックによるStorybook Chromium/axeテスト（計30件）まで実装済み。次はTauriでのローカル教材読み込みとオフライン音声練習接続（#125）へ進む。
+4. **音声セッションとTauri接続（実装済み）**：UI非依存の音声練習コントローラ・プラガブル`AudioPlaybackAdapter`、`AudioPractice`コンポーネント、`@hozo/media/audio` 0.7.0アダプタ、実ブラウザ再生およびモックによるStorybook Chromium/axeテスト（計30件）まで実装済み。Tauriは教材フォルダの読み込みと履歴の保存を担当する。
 5. **Nativeの最小画面**：同じ表示・教材で、asset解決、音声engine、touch、読み上げ、中断・復帰を検証して共有できる範囲を確定する。
 
 Markdownのmetadata・区切り構文、本文の内部表現、初期の自己評価の選択肢、保存先の形式は各段階の小さな試作で決める。既存の[交換と独自コレクションの順序](local-first-architecture.md)は維持する。

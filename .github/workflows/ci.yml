@@ -54,6 +54,9 @@ jobs:
       - run: mise exec -- npm ci
       - run: mise exec -- npm exec -- playwright install --with-deps --no-shell chromium
       - run: mise exec -- npm run test:ui
+      - run: mise exec -- npm run build -w packages/learning-ui
+      - run: mise exec -- npm run build -w apps/desktop
+      - run: mise exec -- npm run test:desktop
 
   desktop:
     name: Desktop / ${{ matrix.os }}
@@ -67,6 +70,8 @@ jobs:
       - uses: jdx/mise-action@v3
       - run: mise exec -- npm ci
       - run: mise exec -- npm run build -w packages/shared
+      - run: mise exec -- npm run build -w packages/learning
+      - run: mise exec -- npm run build -w packages/learning-ui
       - run: mise exec -- npm run build -w apps/desktop
       # Rust host (Tauri). The frontend build above provides frontendDist.
       - name: Install Tauri system dependencies
