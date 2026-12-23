@@ -31,7 +31,7 @@
    mise exec -- node apps/cli/dist/index.js deck list
    ```
 
-6. テスト用アーカイブを作る。公開fixtureから `seed.zip`、`conflict.zip`、`extra.zip` を `temp/manual-check/` に書き出す。Ankiには接続しない。
+6. テスト用アーカイブを作る。公開fixtureから `seed.zip`、`conflict.zip`、`update.zip`、`extra.zip` を `temp/manual-check/` に書き出す。Ankiには接続しない。
 
    ```powershell
    mise exec -- npx tsx scripts/manual-anki-check.mjs make temp/manual-check
@@ -96,6 +96,34 @@ mise exec -- node apps/cli/dist/index.js note import temp/manual-check/conflict.
 ```
 
 - [ ] `Ankiniki Check Basic (and reversed card)` に `CSS differs`、`diagram.svg` に `a different file with this name exists` と表示される。
+
+### 2-5. 既存ノートの更新
+
+`update.zip` は、Basicのノートの裏面とタグだけを変えたもの。作成日時は `make` を実行した時刻なので、先に作り直す。
+
+```powershell
+mise exec -- npx tsx scripts/manual-anki-check.mjs make temp/manual-check
+```
+
+```powershell
+mise exec -- node apps/cli/dist/index.js note import temp/manual-check/update.zip --update
+```
+
+- [ ] 更新1件、変更なし2件と、裏面の前後、追加するタグ `updated` が表示され、確認を求められる。
+- [ ] `y` と答えると `Updated 1 note(s)` と表示され、警告がない。
+- [ ] Ankiでノートの裏面とタグが変わり、カードのデッキと予定は変わっていない。
+
+同じノートの裏面をAnkiのブラウザで書き換え、別のノートを選んでから、同じコマンドをもう一度実行する。
+
+- [ ] `edited in Anki after the archive was created` と表示され、書き換えた文章が残っている。`AnkiConnect does not say when it was edited` と出たら、AnkiConnectの版を記録する。
+
+書き換えたノートをAnkiのブラウザで開いたまま、上書きを試す。
+
+```powershell
+mise exec -- node apps/cli/dist/index.js note import temp/manual-check/update.zip --update --overwrite-newer --yes
+```
+
+- [ ] 更新されるか、`Anki did not store the new text` で止まる。どちらになったかを記録する。
 
 ## 3. デスクトップで取り込む（`ankiniki-b`）
 

@@ -44,7 +44,9 @@ Updated 2026-12-23. This file separates existing features from planned milestone
 - [x] Apply an archive import plan to Anki (`note import <file>.zip`): models,
       decks, media without overwriting, new notes and card decks; stops at the
       first failed write without rollback. Not yet checked against a real Anki.
-- [ ] Add previewable import plans and identity rules before update/merge modes.
+- [x] Add previewable update plans with [identity rules](docs/reference/exchange-archive.md#既存ノートの更新)
+      (`note import <file>.zip --update`). Not yet checked against a real Anki.
+- [ ] Update existing notes from the desktop.
 - [ ] Restore native model/media data only through verified capabilities.
 - [ ] Preserve/recover scheduling and review history through a verified native
       package or supported connector; never imply content JSON provides this.

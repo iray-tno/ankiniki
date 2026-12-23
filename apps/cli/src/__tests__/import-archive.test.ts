@@ -82,6 +82,9 @@ function fakeAnki() {
       ids.map(id => ({ cardId: id, ord: cardOrds.get(id)! }))
     ),
     changeDeck: vi.fn(async () => undefined),
+    findNotes: vi.fn(async () => []),
+    updateNoteFields: vi.fn(async () => undefined),
+    addTags: vi.fn(async () => undefined),
   } as unknown as Parameters<typeof runArchiveImport>[2] & {
     added: typeof added;
   } & Record<string, ReturnType<typeof vi.fn>>;
@@ -195,6 +198,129 @@ describe('note import of an exchange archive', () => {
       'Import stopped at note 1700000000001: collection is closed'
     );
     expect(errors).toContain('not rolled back');
+  });
+
+  describe('--update', () => {
+    /** An Anki holding the fixture; the first note has another back. */
+    function filledAnki() {
+      const anki = fakeAnki();
+      const notes = fixture.notes.map((note, i) => ({
+        noteId: 100 + i,
+        modelName: note.modelName,
+        tags: note.tags,
+        fields: Object.fromEntries(
+          Object.entries(note.fields).map(([name, value], order) => [
+            name,
+            { value, order },
+          ])
+        ),
+        cards: fixture.cards
+          .filter(c => c.noteId === note.noteId)
+          .map(c => c.cardId),
+        mod: 0,
+      }));
+      notes[0].fields.Back.value = `${'x'.repeat(200)}old`;
+      anki.modelNames.mockResolvedValue(fixture.models.map(m => m.name));
+      anki.findModelsByName.mockResolvedValue(
+        fixture.models.map((model, id) => ({
+          id,
+          name: model.name,
+          type: model.kind === 'cloze' ? 1 : 0,
+          flds: model.fields.map((name, ord) => ({ name, ord })),
+          tmpls: model.templates.map((t, ord) => ({
+            name: t.name,
+            ord,
+            qfmt: t.front,
+            afmt: t.back,
+          })),
+          css: model.css,
+        }))
+      );
+      anki.canAddNotes.mockResolvedValue([true, false, false]);
+      anki.findNotes.mockResolvedValue(notes.map(n => n.noteId));
+      anki.notesInfo.mockImplementation(async (ids: number[]) =>
+        structuredClone(notes.filter(n => ids.includes(n.noteId)))
+      );
+      anki.cardsInfo.mockImplementation(async (ids: number[]) =>
+        fixture.cards.filter(c => ids.includes(c.cardId))
+      );
+      anki.updateNoteFields.mockImplementation(
+        async (id: number, fields: Record<string, string>) => {
+          for (const [name, value] of Object.entries(fields)) {
+            notes.find(n => n.noteId === id)!.fields[name].value = value;
+          }
+        }
+      );
+      return { anki, notes };
+    }
+
+    it('shows what changes and writes nothing in a preview', async () => {
+      const { anki } = filledAnki();
+      const confirm = vi.fn();
+      await runArchiveImport(
+        await writeArchive(),
+        { update: true, preview: true },
+        anki,
+        confirm
+      );
+      const text = output();
+      expect(text).toContain(
+        'Existing notes: 1 to update, 2 unchanged, 0 blocked'
+      );
+      expect(text).toContain(
+        'note 1700000000001 → 100 in Anki (same first field)'
+      );
+      expect(text).toMatch(/Back:\n\s+- "x+"…\n\s+\+ "<pre>const message/);
+      expect(process.exitCode).toBeUndefined();
+      expect(confirm).not.toHaveBeenCalled();
+      expect(anki.updateNoteFields).not.toHaveBeenCalled();
+    });
+
+    it('asks before changing notes, and --yes skips the question', async () => {
+      const { anki } = filledAnki();
+      const archivePath = await writeArchive();
+      const confirm = vi.fn(async () => false);
+      await runArchiveImport(archivePath, { update: true }, anki, confirm);
+      expect(confirm).toHaveBeenCalledWith(
+        expect.stringContaining('Change 1 existing note?')
+      );
+      expect(output()).toContain('Cancelled. Nothing was written.');
+      expect(anki.updateNoteFields).not.toHaveBeenCalled();
+
+      await runArchiveImport(
+        archivePath,
+        { update: true, yes: true },
+        anki,
+        confirm
+      );
+      expect(confirm).toHaveBeenCalledTimes(1);
+      expect(anki.updateNoteFields).toHaveBeenCalledExactlyOnceWith(100, {
+        Back: fixture.notes[0].fields.Back,
+      });
+      expect(anki.addNote).not.toHaveBeenCalled();
+      expect(output()).toContain('Updated 1 note(s)');
+    });
+
+    it('stops for later edits unless --overwrite-newer is given', async () => {
+      const { anki, notes } = filledAnki();
+      notes[0].mod = 4102444800;
+      const archivePath = await writeArchive();
+      await runArchiveImport(archivePath, { update: true, yes: true }, anki);
+      expect(process.exitCode).toBe(1);
+      expect(output()).toContain(
+        'edited in Anki after the archive was created'
+      );
+      expect(anki.updateNoteFields).not.toHaveBeenCalled();
+
+      process.exitCode = undefined;
+      await runArchiveImport(
+        archivePath,
+        { update: true, yes: true, overwriteNewer: true },
+        anki
+      );
+      expect(process.exitCode).toBeUndefined();
+      expect(anki.updateNoteFields).toHaveBeenCalledTimes(1);
+    });
   });
 
   it('rejects deck/tag overrides before reading Anki', async () => {
