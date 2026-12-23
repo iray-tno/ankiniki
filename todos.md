@@ -106,6 +106,10 @@ scheduler. The shared-core migration can use their fixtures and screen contracts
       Native storage and FFI outside the static widget.
 - [x] Study new cards from the desktop, within the deck's daily limit; not yet
       checked against a real Anki.
+- [x] Show desktop study cards as their Anki templates render them, with CSS and
+      images, and bring learning cards back within the session; not yet checked
+      in the native window.
+- [ ] Play a card's audio and render MathJax in the desktop's study screen.
 - [x] Search existing notes and edit their fields and tags in the desktop; not
       yet checked against a real Anki.
 

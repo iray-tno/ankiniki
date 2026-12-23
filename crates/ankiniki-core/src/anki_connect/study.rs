@@ -2,9 +2,11 @@
 
 use std::collections::HashMap;
 
+use base64::{engine::general_purpose::STANDARD, Engine};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 
+use super::collect::read_media;
 use super::{deck_search, AnkiClient, AnkiError, DEFAULT_TIMEOUT};
 
 #[derive(Debug, Clone, Serialize, PartialEq)]
@@ -16,6 +18,15 @@ pub struct StudyCards {
     pub due: usize,
     /// New cards Anki still allows today, before applying the limit.
     pub new: usize,
+}
+
+/// The `queue` of cards whose `due` is a time today, in seconds since 1970.
+const LEARNING_TODAY: i64 = 1;
+
+#[derive(Deserialize)]
+struct CardState {
+    queue: i64,
+    due: i64,
 }
 
 #[derive(Deserialize)]
@@ -73,8 +84,9 @@ impl AnkiClient {
             .await
     }
 
-    /// Records an answer (ease 1-4) for a card.
-    pub async fn answer_card(&self, card_id: i64, ease: u8) -> Result<(), AnkiError> {
+    /// Records an answer (ease 1-4) for a card. Returns when the card is due
+    /// again, in milliseconds since 1970, if Anki keeps it in learning today.
+    pub async fn answer_card(&self, card_id: i64, ease: u8) -> Result<Option<i64>, AnkiError> {
         if !(1..=4).contains(&ease) {
             return Err(AnkiError::Validation("ease must be between 1 and 4".into()));
         }
@@ -85,13 +97,30 @@ impl AnkiClient {
                 DEFAULT_TIMEOUT,
             )
             .await?;
-        if recorded.first() == Some(&true) {
-            Ok(())
-        } else {
-            Err(AnkiError::Validation(
+        if recorded.first() != Some(&true) {
+            return Err(AnkiError::Validation(
                 "This card no longer exists in Anki".into(),
-            ))
+            ));
         }
+        // The answer is recorded, so a failure here must not invite a second one.
+        let cards: Vec<CardState> = self
+            .request("cardsInfo", json!({ "cards": [card_id] }), DEFAULT_TIMEOUT)
+            .await
+            .unwrap_or_default();
+        Ok(cards
+            .first()
+            .filter(|card| card.queue == LEARNING_TODAY)
+            .map(|card| card.due * 1000))
+    }
+
+    /// A file in Anki's media folder as base64, or `None` when it is missing.
+    pub async fn card_media(&self, name: &str) -> Result<Option<String>, AnkiError> {
+        if name.is_empty() || name.contains(['/', '\\']) {
+            return Ok(None);
+        }
+        Ok(read_media(self, name)
+            .await?
+            .map(|bytes| STANDARD.encode(bytes)))
     }
 }
 
@@ -179,14 +208,53 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn card_media_reads_only_the_media_folder() {
+        let mut server = Server::new_async().await;
+        let file = |name: &str| json!({ "filename": name });
+        mock(
+            &mut server,
+            "retrieveMediaFile",
+            file("a b.png"),
+            json!("iVBO"),
+        )
+        .await;
+        mock(
+            &mut server,
+            "retrieveMediaFile",
+            file("gone.png"),
+            json!(false),
+        )
+        .await;
+        let client = AnkiClient::new(server.url());
+
+        let found = client.card_media("a b.png").await;
+        assert_eq!(found, Ok(Some("iVBO".into())));
+        for name in ["gone.png", "", "../a b.png", "x\\a b.png"] {
+            assert_eq!(client.card_media(name).await, Ok(None));
+        }
+    }
+
+    #[tokio::test]
     async fn answer_card_reports_answers_anki_did_not_record() {
         let mut server = Server::new_async().await;
         let answers = |id: i64| json!({ "answers": [{ "cardId": id, "ease": 3 }] });
         mock(&mut server, "answerCards", answers(5), json!([true])).await;
+        let again = json!({ "answers": [{ "cardId": 5, "ease": 1 }] });
+        mock(&mut server, "answerCards", again, json!([true])).await;
         mock(&mut server, "answerCards", answers(6), json!([false])).await;
         let client = AnkiClient::new(server.url());
 
-        assert_eq!(client.answer_card(5, 3).await, Ok(()));
+        // Recorded, although the card's new state cannot be read.
+        assert_eq!(client.answer_card(5, 3).await, Ok(None));
+        let card = |queue: i64, due: i64| json!([{ "cardId": 5, "queue": queue, "due": due }]);
+        for (state, due) in [
+            (card(1, 1_798_051_656), Some(1_798_051_656_000)),
+            (card(2, 3), None),
+            (json!([{}]), None),
+        ] {
+            mock(&mut server, "cardsInfo", json!({ "cards": [5] }), state).await;
+            assert_eq!(client.answer_card(5, 1).await, Ok(due));
+        }
         for (card, ease) in [(6, 3), (5, 0), (5, 5)] {
             assert!(matches!(
                 client.answer_card(card, ease).await,

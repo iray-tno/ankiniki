@@ -1,44 +1,59 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import { buildCardDocument } from '../cardDocument';
 import { desktopApi } from '../desktopApi';
+import { nextCard, type QueuedCard } from '../studyQueue';
 import type { AnkiCardInfo } from '../types';
 
 interface StudyViewProps {
   selectedDeck: string | null;
 }
 
-interface StudyCard {
-  cardId: number;
-  front: string;
-  back: string;
-  tags: string[];
-  isNew: boolean;
+interface CardFrameProps {
+  card: AnkiCardInfo;
+  side: 'question' | 'answer';
 }
 
-function extractFields(card: AnkiCardInfo): {
-  front: string;
-  back: string;
-  tags: string[];
-} {
-  const sorted = Object.entries(card.fields).sort(
-    ([, a], [, b]) => a.order - b.order
+/** One side of a card, isolated from the app. */
+function CardFrame({ card, side }: CardFrameProps) {
+  const [shown, setShown] = useState<CardFrameProps & { html: string }>();
+
+  useEffect(() => {
+    let current = true;
+    buildCardDocument(card, side, desktopApi.anki.cardMedia).then(html => {
+      if (current) {
+        setShown({ card, side, html });
+      }
+    });
+    return () => {
+      current = false;
+    };
+  }, [card, side]);
+
+  // Never show the previous card's answer while this one is prepared. This also
+  // makes every frame a new one: Chromium leaves a frame blank when its document
+  // is replaced while the previous one is still loading.
+  if (shown?.card !== card || shown.side !== side) {
+    return <div className='card-frame' />;
+  }
+  return (
+    <iframe
+      className='card-frame'
+      title={side === 'question' ? 'Question' : 'Answer'}
+      sandbox=''
+      srcDoc={shown.html}
+    />
   );
-  return {
-    front: sorted[0]?.[1].value ?? '',
-    back: sorted[1]?.[1].value ?? '',
-    tags: card.tags ?? [],
-  };
 }
 
 export function StudyView({ selectedDeck }: StudyViewProps) {
-  const [cards, setCards] = useState<StudyCard[]>([]);
+  const [queue, setQueue] = useState<QueuedCard[]>([]);
+  const [current, setCurrent] = useState<QueuedCard>();
   const [available, setAvailable] = useState({ due: 0, new: 0 });
-  const [currentIndex, setCurrentIndex] = useState(0);
   const [showAnswer, setShowAnswer] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [answering, setAnswering] = useState(false);
   const [answerError, setAnswerError] = useState<string | null>(null);
-  const [done, setDone] = useState(false);
   const [sessionStats, setSessionStats] = useState({ studied: 0, correct: 0 });
 
   const loadCards = useCallback(async () => {
@@ -47,8 +62,6 @@ export function StudyView({ selectedDeck }: StudyViewProps) {
     }
     setLoading(true);
     setError(null);
-    setDone(false);
-    setCurrentIndex(0);
     setShowAnswer(false);
     setAnswerError(null);
     setSessionStats({ studied: 0, correct: 0 });
@@ -60,13 +73,15 @@ export function StudyView({ selectedDeck }: StudyViewProps) {
         new: unseen,
       } = await desktopApi.anki.studyCards(selectedDeck, studySessionSize);
       setAvailable({ due, new: unseen });
-      setCards(
-        raw.map(c => ({
-          cardId: c.cardId,
-          isNew: c.type === 0,
-          ...extractFields(c),
-        }))
-      );
+      const loaded = raw
+        // Anki answers `{}` for a card deleted meanwhile.
+        .filter(card => card.cardId)
+        .map(card => ({
+          card,
+          dueAt: card.queue === 1 ? card.due * 1000 : undefined,
+        }));
+      setQueue(loaded);
+      setCurrent(nextCard(loaded, Date.now()));
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to load cards.');
     } finally {
@@ -79,11 +94,14 @@ export function StudyView({ selectedDeck }: StudyViewProps) {
   }, [loadCards]);
 
   const handleAnswer = async (ease: 1 | 2 | 3 | 4) => {
-    const card = cards[currentIndex];
+    if (!current) {
+      return;
+    }
     setAnswering(true);
     setAnswerError(null);
+    let dueAt: number | null;
     try {
-      await desktopApi.anki.answerCard(card.cardId, ease);
+      dueAt = await desktopApi.anki.answerCard(current.card.cardId, ease);
     } catch (err) {
       setAnswerError(err instanceof Error ? err.message : String(err));
       return;
@@ -96,17 +114,19 @@ export function StudyView({ selectedDeck }: StudyViewProps) {
       correct: prev.correct + (ease >= 3 ? 1 : 0),
     }));
 
-    advance();
+    // No longer new, and a new object so that the frame starts over.
+    advance(
+      dueAt === null ? [] : [{ card: { ...current.card, type: 1 }, dueAt }]
+    );
   };
 
-  const advance = () => {
+  /** Moves on, putting the current card back only when it is given. */
+  const advance = (returning: QueuedCard[] = []) => {
+    const rest = queue.filter(entry => entry !== current).concat(returning);
+    setQueue(rest);
+    setCurrent(nextCard(rest, Date.now()));
     setAnswerError(null);
-    if (currentIndex < cards.length - 1) {
-      setCurrentIndex(prev => prev + 1);
-      setShowAnswer(false);
-    } else {
-      setDone(true);
-    }
+    setShowAnswer(false);
   };
 
   if (!selectedDeck) {
@@ -144,18 +164,20 @@ export function StudyView({ selectedDeck }: StudyViewProps) {
     );
   }
 
-  if (done || cards.length === 0) {
+  if (!current) {
+    const { studied, correct } = sessionStats;
     return (
       <div className='study-view no-deck'>
         <div className='message'>
-          <h2>
-            {cards.length === 0 ? 'No cards to study' : 'Session complete!'}
-          </h2>
+          <h2>{studied === 0 ? 'No cards to study' : 'Session complete!'}</h2>
           <p>
-            {cards.length === 0
+            {studied === 0
               ? 'Nothing is due in this deck, and no new cards are left for today.'
-              : `You studied ${sessionStats.studied} card${sessionStats.studied !== 1 ? 's' : ''} — ${sessionStats.correct} correct.`}
+              : `${studied} answer${studied !== 1 ? 's' : ''}, ${correct} correct.`}
           </p>
+          {queue.length > 0 && (
+            <p>Still learning, due later today: {queue.length}.</p>
+          )}
           <button className='show-answer-button' onClick={loadCards}>
             Reload
           </button>
@@ -164,16 +186,14 @@ export function StudyView({ selectedDeck }: StudyViewProps) {
     );
   }
 
-  const currentCard = cards[currentIndex];
-
   return (
     <div className='study-view'>
       <header className='study-header'>
         <div className='study-info'>
           <h1>Studying: {selectedDeck}</h1>
           <div className='progress'>
-            Card {currentIndex + 1} of {cards.length}
-            {currentCard.isNew && <span className='new-card'>New</span>}
+            Cards left: {queue.length}
+            {current.card.type === 0 && <span className='new-card'>New</span>}
           </div>
         </div>
         <div className='session-stats'>
@@ -186,32 +206,15 @@ export function StudyView({ selectedDeck }: StudyViewProps) {
       </header>
 
       <div className='study-content'>
-        <div className='flashcard'>
-          <div className='card-front'>
-            <div className='card-content'>{currentCard.front}</div>
-          </div>
-
-          {showAnswer && (
-            <div className='card-back'>
-              <div className='card-content'>{currentCard.back}</div>
-            </div>
-          )}
-
-          {currentCard.tags.length > 0 && (
-            <div className='card-tags'>
-              {currentCard.tags.map(tag => (
-                <span key={tag} className='tag'>
-                  {tag}
-                </span>
-              ))}
-            </div>
-          )}
-        </div>
+        <CardFrame
+          card={current.card}
+          side={showAnswer ? 'answer' : 'question'}
+        />
 
         {answerError && (
           <div role='alert' className='answer-error'>
             <p>The answer may not have been recorded. {answerError}</p>
-            <button onClick={advance}>Skip this card</button>
+            <button onClick={() => advance()}>Skip this card</button>
           </div>
         )}
 
@@ -263,10 +266,11 @@ export function StudyView({ selectedDeck }: StudyViewProps) {
           padding: 2rem;
           height: 100%;
           overflow: auto;
+          display: flex;
+          flex-direction: column;
         }
 
         .study-view.no-deck {
-          display: flex;
           align-items: center;
           justify-content: center;
         }
@@ -289,7 +293,7 @@ export function StudyView({ selectedDeck }: StudyViewProps) {
           display: flex;
           justify-content: space-between;
           align-items: center;
-          margin-bottom: 3rem;
+          margin-bottom: 1.5rem;
         }
 
         .study-info h1 {
@@ -331,50 +335,22 @@ export function StudyView({ selectedDeck }: StudyViewProps) {
         }
 
         .study-content {
+          flex: 1;
+          display: flex;
+          flex-direction: column;
+          width: 100%;
           max-width: 800px;
           margin: 0 auto;
         }
 
-        .flashcard {
-          background-color: var(--bg-secondary);
+        .card-frame {
+          flex: 1;
+          min-height: 16rem;
+          margin-bottom: 1.5rem;
+          background-color: white;
           border: 1px solid var(--border-color);
           border-radius: var(--radius-lg);
-          padding: 2rem;
-          margin-bottom: 2rem;
           box-shadow: var(--shadow-lg);
-        }
-
-        .card-front,
-        .card-back {
-          margin-bottom: 1.5rem;
-        }
-
-        .card-content {
-          font-size: 1.125rem;
-          line-height: 1.7;
-          color: var(--text-primary);
-          white-space: pre-wrap;
-        }
-
-        .card-back {
-          border-top: 1px solid var(--border-color);
-          padding-top: 1.5rem;
-        }
-
-        .card-tags {
-          display: flex;
-          flex-wrap: wrap;
-          gap: 0.5rem;
-          margin-top: 1rem;
-        }
-
-        .tag {
-          display: inline-block;
-          padding: 0.25rem 0.75rem;
-          background-color: var(--primary-color);
-          color: white;
-          border-radius: var(--radius-sm);
-          font-size: 0.875rem;
         }
 
         .study-actions {
