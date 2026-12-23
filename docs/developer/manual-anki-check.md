@@ -1,0 +1,208 @@
+# 実際のAnkiとデスクトップでの確認
+
+自動テストは偽のAnkiConnectと、模擬したTauriコマンドだけを使う。この手順では、使い捨てのAnkiプロファイルと実際のデスクトップアプリで次を確かめる。
+
+- 交換アーカイブの書き出しと取り込み（CLI、デスクトップ）
+- デスクトップの基本操作（デッキ、カード作成、学習、設定）
+- Ankiなしの教材練習（音声、再起動後の再開）
+
+コマンドはPowerShellで、リポジトリの直下から実行する。
+
+> **注意**：普段のプロファイルでは行わない。AnkiConnectは、そのとき開いているプロファイルに書き込む。確認用プロファイルではAnkiWebにログインせず、同期もしない。
+
+## 1. 準備
+
+1. 依存関係とCLIをビルドする。デスクトップには[Rustなどの前提](environment.md)も必要。
+
+   ```powershell
+   mise exec -- npm run setup
+   ```
+
+2. 普段のプロファイルをバックアップする（Ankiの「ファイル」→「バックアップを作成」）。
+3. Ankiの「ファイル」→「プロファイルの切り替え」で、空のプロファイル `ankiniki-a` と `ankiniki-b` を作り、`ankiniki-a` を開く。
+4. AnkiConnect（`2055492159`）が入っていることを確かめる。アドオンは全プロファイル共通。
+5. 接続先と、開いているプロファイルを確かめる。作ったばかりなので、デッキは既定の1つだけのはず。**ほかのデッキが出たら、ここで止める。**
+
+   ```powershell
+   mise exec -- node apps/cli/dist/index.js config --show
+   ```
+
+   ```powershell
+   mise exec -- node apps/cli/dist/index.js deck list
+   ```
+
+6. テスト用アーカイブを作る。公開fixtureから `seed.zip`、`conflict.zip`、`extra.zip` を `temp/manual-check/` に書き出す。Ankiには接続しない。
+
+   ```powershell
+   mise exec -- npx tsx scripts/manual-anki-check.mjs make temp/manual-check
+   ```
+
+プロファイルを切り替えるたびに、`deck list` で開いているプロファイルを確かめる。
+
+## 2. CLIで取り込んで書き出す（`ankiniki-a`）
+
+### 2-1. 計画の表示
+
+```powershell
+mise exec -- node apps/cli/dist/index.js note import temp/manual-check/seed.zip --preview
+```
+
+- [ ] モデル3件、メディア3件、デッキ4件、ノート3件が新規、移すカードが1枚と表示される。
+- [ ] Ankiには何も増えていない。
+
+### 2-2. 取り込み
+
+```powershell
+mise exec -- node apps/cli/dist/index.js note import temp/manual-check/seed.zip
+```
+
+- [ ] `Import complete.` と表示され、警告（⚠️）がない。
+
+Ankiのブラウザで `"deck:Ankiniki Check*"` を検索し、カードを見る。
+
+- [ ] カードは5枚。Basicの表裏2枚は、`Ankiniki Check::Basics` と `Ankiniki Check Review::Reversed` に分かれている。
+- [ ] Clozeのカードが2枚あり、プレビューで図が出る。
+- [ ] 日本語名のノートタイプのカードで、日本語とコードが崩れず、裏面で合図音が鳴る。
+- [ ] 「ツール」→「メディアをチェック」で、足りないファイルがない。
+
+### 2-3. 書き出して比べる
+
+```powershell
+mise exec -- node apps/cli/dist/index.js export "Ankiniki Check" temp/manual-check/from-a.zip --format archive
+```
+
+```powershell
+mise exec -- npx tsx scripts/manual-anki-check.mjs compare temp/manual-check/seed.zip temp/manual-check/from-a.zip
+```
+
+- [ ] `Note types`、`Media`、`Notes` がすべて `OK`。
+
+比べるのは、モデル（フィールド順、テンプレート、CSS）、メディアの中身、ノートのフィールドとタグ、各カードのデッキ。ID、作成日時、タグの順番は比べない。`NG` のときは両方の値が表示されるので、そのまま記録する。Ankiが保存時に値を整えている可能性もあり、直すかどうかは結果を見て決める。
+
+### 2-4. 重複と食い違い
+
+同じアーカイブをもう一度取り込む。
+
+```powershell
+mise exec -- node apps/cli/dist/index.js note import temp/manual-check/seed.zip
+```
+
+- [ ] ノート3件が `blocked` になり、`Nothing was written.` で止まる。
+
+中身の違うモデルと図を含むアーカイブを見る。
+
+```powershell
+mise exec -- node apps/cli/dist/index.js note import temp/manual-check/conflict.zip --preview
+```
+
+- [ ] `Ankiniki Check Basic (and reversed card)` に `CSS differs`、`diagram.svg` に `a different file with this name exists` と表示される。
+
+## 3. デスクトップで取り込む（`ankiniki-b`）
+
+Ankiを `ankiniki-b` に切り替え、`deck list` で既定のデッキだけであることを確かめてから起動する。初回はRustのビルドに時間がかかる。
+
+```powershell
+mise exec -- npm run dev -w apps/desktop
+```
+
+### 3-1. Ankiを閉じた状態から再試行
+
+1. **Settings** の **Test Connection** で接続を確かめる。
+2. **Import** の **Open archive** で `temp/manual-check/from-a.zip` を選ぶ。
+   - [ ] ノート3件、モデル3件、メディア3件、デッキ4件が新規と表示される。
+3. Ankiを終了し、**Import 3 notes into Anki** を押す。
+   - [ ] 接続エラーが出て、計画とボタンは残る。
+4. Ankiを `ankiniki-b` で起動し直す。**プロファイルを確かめてから**、もう一度 **Import 3 notes into Anki** を押す。
+   - [ ] `Import finished: 3 notes added.` と表示され、`Warnings` がない。
+   - [ ] **Decks** に取り込んだデッキが出る。
+
+書き出して、`ankiniki-a` のものと比べる。
+
+```powershell
+mise exec -- node apps/cli/dist/index.js export "Ankiniki Check" temp/manual-check/from-b.zip --format archive
+```
+
+```powershell
+mise exec -- npx tsx scripts/manual-anki-check.mjs compare temp/manual-check/from-a.zip temp/manual-check/from-b.zip
+```
+
+- [ ] すべて `OK`。
+
+### 3-2. 食い違いと、表示後の変更
+
+1. **Open archive** で `conflict.zip` を選ぶ。
+   - [ ] 食い違いが一覧に出て、取り込みのボタンは出ない。
+2. **Open archive** で `extra.zip` を選ぶ。まだ取り込まない。
+   - [ ] ノート3件だけが新規で、モデルとメディアは同じと表示される。
+3. 計画を表示したまま、CLIで同じファイルを取り込む。
+
+   ```powershell
+   mise exec -- node apps/cli/dist/index.js note import temp/manual-check/extra.zip
+   ```
+
+4. デスクトップに戻り、**Import 3 notes into Anki** を押す。
+   - [ ] 「表示後に変わったので書き込まなかった」という意味の英語の案内が出て、ノート3件が `blocked` の新しい計画に変わる。
+   - [ ] Ankiのノートは増えていない（ブラウザで `"deck:Ankiniki Check*"` を検索して10枚）。
+
+## 4. デスクトップの基本操作（`ankiniki-b`）
+
+1. **Decks** でデッキ `Ankiniki Check Desktop` を作る。
+   - [ ] デスクトップとAnkiの両方に出る。
+2. **New Card** でそのデッキを選び、表・裏・タグ2つを入れて保存する。
+   - [ ] `Card saved` と表示され、Ankiのブラウザで同じ内容が見える。
+   - 保存には `Basic` という名前のノートタイプを使う。Ankiの表示言語によって別の名前になっていて失敗したときは、エラーの文面を記録する。
+3. Ankiのブラウザで今のカードを選び、「期日を設定」で `0` を入れる。新規カードのままでは、デスクトップの学習には出ない。
+4. **Decks** でそのデッキの **Study** を押し、**Show Answer**、**Good** の順に押す。
+   - [ ] カードが表示され、Ankiのカード情報に復習が1件増える。
+5. **Settings** でテーマを変えて保存し、アプリを再起動する。
+   - [ ] テーマが残っている。
+6. メニューの **New Card**（Ctrl+N）と **Review Cards**（Ctrl+Shift+Enter）を試す。
+   - [ ] それぞれの画面に移る。
+
+メニューの **Sync with Anki** は、AnkiWebと同期するので使わない。
+
+## 5. Ankiなしの教材練習
+
+Ankiを終了してからデスクトップを起動する。仕様は[デスクトップでの教材練習](../reference/desktop-practice.md)を参照。
+
+1. デッキの読み込みに失敗した画面で **Practice offline** を押す。
+2. **教材フォルダを選択** で `docs/examples/content/markdown-practice` を開く。
+   - [ ] フォルダ選択の画面が開き、教材が表示される。
+3. **全問を練習** で1問目に答え、自己評価を選ぶ。
+   - [ ] 「この端末に保存しました」と表示される。
+4. アプリを終了して起動し直し、**最近の教材** から同じ教材を開いて **続きから** を押す。
+   - [ ] 2問目から始まる。
+5. 音声の問題で **問題音声を再生** を押し、合図音を聞く。もう一度再生し、途中で **停止** を押す。
+   - [ ] 音が鳴り、停止できる。
+   - [ ] 停止後にやり直すと、応答待ちのあとに答えが表示され、自己評価できる。
+6. フォルダが変わっていないことを確かめる。
+
+   ```powershell
+   git status --short docs/examples/content
+   ```
+
+   - [ ] 何も表示されない。
+
+## 6. 後片付け
+
+1. Ankiで `ankiniki-a` と `ankiniki-b` を削除する。**削除は取り消せない。** 名前を確かめてから行う。
+2. 普段のプロファイルを開き、いつものデッキがあることを確かめる。
+3. `temp/manual-check/` は不要なら消す。`temp/` はGitの対象外。
+
+## 結果の記録
+
+次の表を埋めて、Issueに書く。うまくいかなかった項目は、節の番号、画面やコマンドの出力、期待との違いを添える。出力に含まれるユーザー名入りのパスは消す。普段のプロファイルの内容は書かない。
+
+| 項目                      | 値  |
+| ------------------------- | --- |
+| 確認日                    |     |
+| コミット                  |     |
+| OS                        |     |
+| Ankiの版と表示言語        |     |
+| AnkiConnectの更新日       |     |
+| 2. CLIの往復              |     |
+| 3. デスクトップの取り込み |     |
+| 4. 基本操作               |     |
+| 5. 教材練習               |     |
+
+実際のAnkiで通ったら、`todos.md` と[交換アーカイブの仕様](../reference/exchange-archive.md)の「未確認」の記述を直す。

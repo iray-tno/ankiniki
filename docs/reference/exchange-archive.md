@@ -1,6 +1,6 @@
 # 交換アーカイブ（ankiniki-exchange v1）
 
-更新日：2026-12-23。形式の定義、書き出し・読み込み時の検証（`@ankiniki/shared`の`buildExchangeArchiveFiles` / `readExchangeArchiveFiles`）、fixture、AnkiConnectからの書き出し（`ankiniki export <deck> --format archive`）、import計画の表示（`ankiniki note import <file>.zip --preview`）、計画の適用（`ankiniki note import <file>.zip`）を実装済み。実際のAnkiでの確認はまだ。
+更新日：2026-12-23。形式の定義、書き出し・読み込み時の検証（`@ankiniki/shared`の`buildExchangeArchiveFiles` / `readExchangeArchiveFiles`）、fixture、AnkiConnectからの書き出し（`ankiniki export <deck> --format archive`）、import計画の表示（`ankiniki note import <file>.zip --preview`）、計画の適用（`ankiniki note import <file>.zip`）を実装済み。実際のAnkiでの確認はまだ（[手順](../developer/manual-anki-check.md)）。
 
 ノート内容JSONより広く、モデル定義・カードごとのデッキ所属・参照メディアを1つのzipにまとめる。[交換の契約](../design/anki-exchange.md)の「版付き交換アーカイブ」の段階にあたる。コレクションのbackupではない。
 
