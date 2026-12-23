@@ -49,8 +49,8 @@ export const CsvImportOptionsSchema = z.object({
       model: z.string().optional().default('Model'),
       difficulty: z.string().optional().default('Difficulty'),
     })
-    .optional()
-    .default({}),
+    // prefault parses `{}` when omitted, so the column defaults apply (zod 4)
+    .prefault({}),
 });
 
 export function processRows(
