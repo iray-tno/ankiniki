@@ -94,11 +94,19 @@ pub async fn answer_card(
     state: State<'_, SettingsState>,
     card_id: i64,
     ease: u8,
-) -> CommandResult<()> {
+) -> CommandResult<Option<i64>> {
     client(&state)?
         .answer_card(card_id, ease)
         .await
         .map_err(to_message)
+}
+
+#[tauri::command]
+pub async fn card_media(
+    state: State<'_, SettingsState>,
+    name: String,
+) -> CommandResult<Option<String>> {
+    client(&state)?.card_media(&name).await.map_err(to_message)
 }
 
 #[tauri::command]

@@ -39,10 +39,17 @@ export interface AppSettings {
 /** Raw AnkiConnect `cardsInfo` entry (only the fields the desktop reads). */
 export interface AnkiCardInfo {
   cardId: number;
+  /** The template's position in the note type, from 0. */
+  ord: number;
+  /** HTML rendered by Anki, starting with the note type's CSS. */
+  question: string;
+  answer: string;
   fields: Record<string, { value: string; order: number }>;
-  tags?: string[];
   /** 0 is a new card. */
   type?: number;
+  /** 1 is a card in learning, whose `due` is a time in seconds since 1970. */
+  queue: number;
+  due: number;
 }
 
 export interface AnkiNote {

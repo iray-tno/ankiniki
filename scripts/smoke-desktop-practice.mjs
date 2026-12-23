@@ -97,6 +97,10 @@ try {
   let studyCards = [];
   const recorded = [];
   let answerFails = false;
+  let dueAgain = () => null;
+  const mediaReads = [];
+  const pixel =
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
   await page.exposeFunction('mockInvoke', (command, args) => {
     switch (command) {
       case 'plugin:event|listen':
@@ -116,7 +120,10 @@ try {
           throw 'This card no longer exists in Anki';
         }
         recorded.push([args.cardId, args.ease]);
-        return null;
+        return dueAgain();
+      case 'card_media':
+        mediaReads.push(args.name);
+        return args.name === 'gone.png' ? null : pixel;
       case 'search_notes':
         searches.push([args.deck, args.query, args.offset, args.limit]);
         return notePage(args);
@@ -324,42 +331,121 @@ try {
   await visible(
     'Saved Programming.zip: 3 notes, 5 cards, 3 note types, 3 media files.'
   );
-  const studyCard = (cardId, type) => ({
+  // HTML as Anki 26.09 renders it: CSS first, then the template.
+  const style =
+    '<style>.card { color: rgb(1, 2, 3); background: url("_bg.png") }</style>';
+  const studyCard = (cardId, type, question, answer) => ({
     cardId,
     type,
-    fields: {
-      Front: { value: `Q${cardId}`, order: 0 },
-      Back: { value: `A${cardId}`, order: 1 },
-    },
+    queue: type,
+    due: 1,
+    ord: 1,
+    fields: { Back: { value: 'typed <b>x</b>', order: 1 } },
+    question: style + question,
+    answer: `${style}${question}\n\n<hr id=answer>\n\n${answer}`,
   });
-  studyCards = [studyCard(1, 2), studyCard(2, 0), studyCard(3, 0)];
+  const hint =
+    `<a class=hint href="#" onclick="this.style.display='none';return false;" draggable=false>\nBack</a>\n` +
+    '<div id="hint1" class=hint style="display: none">secret</div>';
+  studyCards = [
+    studyCard(
+      1,
+      2,
+      '[anki:play:q:0]Q1<img src="a%20b.png"><img src="https://example.com/x.png"><script>document.body.textContent = "ran"</script>',
+      '[anki:play:a:0]A1<img src="gone.png" onerror="document.body.textContent = 1">'
+    ),
+    studyCard(
+      2,
+      0,
+      '<span class="cloze" data-cloze="two" data-ordinal="2">[...]</span> and one',
+      '<span class="cloze" data-ordinal="2">two</span>'
+    ),
+    studyCard(3, 0, `Q3 [[type:Back]]${hint}`, '[[type:Back]]'),
+    {},
+  ];
+  const side = title => page.frameLocator(`iframe[title="${title}"]`);
+  const shows = (title, text) =>
+    side(title).locator('#qa').filter({ hasText: text }).waitFor();
   await click(/📚 Decks/);
   await page.getByRole('button', { name: 'Study', exact: true }).nth(1).click();
-  await visible('Q1');
-  await visible('Today: 1 due, 2 new');
+  await shows('Question', '🔊Q1');
+  await visible('Today: 1 due, 3 new');
   assert.equal(await page.getByText('New', { exact: true }).count(), 0);
+  const body = side('Question').locator('body');
+  assert.equal(await body.getAttribute('class'), 'card card2');
+  const look = await body.evaluate(el => {
+    const { color, backgroundImage } = getComputedStyle(el);
+    return { color, backgroundImage };
+  });
+  assert.equal(look.color, 'rgb(1, 2, 3)');
+  assert.match(look.backgroundImage, /^url\("data:image\/png;base64,/);
+  assert.equal(
+    await side('Question')
+      .locator('img')
+      .first()
+      .evaluate(async img => (await img.decode(), img.naturalWidth)),
+    1
+  );
+  // The card is cut off from the app, and Tauri's commands with it.
+  assert.equal(
+    await page.locator('iframe.card-frame').getAttribute('sandbox'),
+    ''
+  );
+  if (process.env.SCREENSHOT_DIR) {
+    await page.screenshot({ path: `${process.env.SCREENSHOT_DIR}/study.png` });
+  }
   await click('Show Answer');
+  await shows('Answer', '🔊A1');
+  assert.deepEqual(
+    new Set(mediaReads),
+    new Set(['a b.png', '_bg.png', 'gone.png'])
+  );
+
+  // "Again" brings the card back once it is due, before the remaining cards.
+  dueAgain = () => Date.now() - 1;
+  await click('Again');
+  await shows('Question', 'Q1');
+  await visible('Cards left: 3');
+  await click('Show Answer');
+  dueAgain = () => Date.now() + 10 * 60 * 1000;
   await click('Good');
-  await visible('Q2');
+  await shows('Question', '[...] and one');
   await visible('New');
   // An answer Anki refused is neither counted nor skipped silently.
   answerFails = true;
   await click('Show Answer');
+  await shows('Answer', 'two');
   await click('Good');
   await page
     .getByRole('alert')
     .getByText(/no longer exists/)
     .waitFor();
-  await visible('Q2');
+  await shows('Answer', 'two');
   await click('Skip this card');
   answerFails = false;
-  await visible('Q3');
+  await shows('Question', 'Q3');
+  assert.equal(await side('Question').getByText('[[type').count(), 0);
+  const hinted = side('Question').locator('details');
+  assert.equal(await hinted.getAttribute('open'), null);
+  await hinted.getByText('Back').click();
+  assert.equal(await hinted.getAttribute('open'), '');
   await click('Show Answer');
-  await click('Again');
-  await visible('You studied 2 cards — 1 correct.');
+  await shows('Answer', 'typed x');
+  dueAgain = () => Date.now() + 60 * 60 * 1000;
+  await click('Hard');
+  // Nothing else is left, so a card due within 20 minutes comes early.
+  await shows('Question', 'Q1');
+  assert.equal(await page.getByText('New', { exact: true }).count(), 0);
+  await click('Show Answer');
+  dueAgain = () => null;
+  await click('Good');
+  await visible('4 answers, 2 correct.');
+  await visible('Still learning, due later today: 1.');
   assert.deepEqual(recorded, [
+    [1, 1],
     [1, 3],
-    [3, 1],
+    [3, 2],
+    [1, 3],
   ]);
   studyCards = [];
   await click('Reload');

@@ -83,8 +83,12 @@ export const desktopApi = {
     /** Due cards, then new cards within the deck's daily limit. */
     studyCards: (deck: string, limit: number): Promise<StudyCards> =>
       ankiCommand('study_cards', { deck, limit }),
-    answerCard: (cardId: number, ease: 1 | 2 | 3 | 4): Promise<void> =>
+    /** Returns when the card is due again today, in ms, if it is in learning. */
+    answerCard: (cardId: number, ease: 1 | 2 | 3 | 4): Promise<number | null> =>
       ankiCommand('answer_card', { cardId, ease }),
+    /** Base64 contents of a file in Anki's media folder; null when missing. */
+    cardMedia: (name: string): Promise<string | null> =>
+      ankiCommand('card_media', { name }),
     /** Notes matching an Anki search, newest first; an empty deck means all. */
     searchNotes: (
       deck: string,
