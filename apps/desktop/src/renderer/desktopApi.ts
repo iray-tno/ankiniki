@@ -3,6 +3,7 @@ import { listen, type UnlistenFn } from '@tauri-apps/api/event';
 import { ask, message } from '@tauri-apps/plugin-dialog';
 import type {
   AppSettings,
+  ArchiveExport,
   ArchiveImport,
   ArchivePreview,
   DueCards,
@@ -82,6 +83,12 @@ export const desktopApi = {
     answerCard: (cardId: number, ease: 1 | 2 | 3 | 4): Promise<void> =>
       ankiCommand('answer_card', { cardId, ease }),
     sync: (): Promise<void> => ankiCommand('sync_anki'),
+    /** Asks where to save and exports the deck; null when cancelled. */
+    exportArchive: (deck: string): Promise<ArchiveExport | null> =>
+      ankiCommand('export_archive', {
+        deck,
+        createdAt: new Date().toISOString(),
+      }),
     /** Asks for an archive and plans its import; null when cancelled. */
     previewArchiveImport: (): Promise<ArchivePreview | null> =>
       ankiCommand('preview_archive_import'),

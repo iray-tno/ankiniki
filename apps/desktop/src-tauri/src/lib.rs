@@ -1,4 +1,5 @@
 pub mod anki_commands;
+mod archive_export;
 mod archive_import;
 pub mod commands;
 mod lesson;
@@ -132,6 +133,7 @@ pub fn run() {
             recent::forget_recent_lesson,
             progress::load_progress,
             progress::save_progress,
+            archive_export::export_archive,
             archive_import::preview_archive_import,
             archive_import::apply_archive_import,
             anki_commands::anki_version,

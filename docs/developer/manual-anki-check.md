@@ -128,6 +128,16 @@ mise exec -- npx tsx scripts/manual-anki-check.mjs compare temp/manual-check/fro
 
 - [ ] すべて `OK`。
 
+デスクトップの **Export** でも書き出す。デッキに `Ankiniki Check` を選び、`temp/manual-check/desktop-b.zip` に保存する。
+
+- [ ] 3ノート、5カード、3ノートタイプ、3メディアと表示される。
+
+```powershell
+mise exec -- npx tsx scripts/manual-anki-check.mjs compare temp/manual-check/from-b.zip temp/manual-check/desktop-b.zip
+```
+
+- [ ] すべて `OK`。
+
 ### 3-2. 食い違いと、表示後の変更
 
 1. **Open archive** で `conflict.zip` を選ぶ。
