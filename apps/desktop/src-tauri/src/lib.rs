@@ -1,5 +1,6 @@
 pub mod anki;
 pub mod anki_commands;
+mod archive_apply;
 mod archive_import;
 pub mod commands;
 mod lesson;
@@ -113,6 +114,7 @@ pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_log::Builder::default().build())
         .plugin(tauri_plugin_dialog::init())
+        .manage(archive_import::ImportState::default())
         .setup(|app| {
             let initial_settings = commands::load_settings(app.handle());
             app.manage(SettingsState {
@@ -133,6 +135,7 @@ pub fn run() {
             progress::load_progress,
             progress::save_progress,
             archive_import::preview_archive_import,
+            archive_import::apply_archive_import,
             anki_commands::anki_version,
             anki_commands::list_decks,
             anki_commands::create_deck,

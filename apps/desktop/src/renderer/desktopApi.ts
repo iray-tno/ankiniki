@@ -1,7 +1,12 @@
 import { invoke } from '@tauri-apps/api/core';
 import { listen, type UnlistenFn } from '@tauri-apps/api/event';
 import { ask, message } from '@tauri-apps/plugin-dialog';
-import type { AppSettings, ArchivePreview, DueCards } from './types';
+import type {
+  AppSettings,
+  ArchiveImport,
+  ArchivePreview,
+  DueCards,
+} from './types';
 
 export const isTauri = (): boolean => {
   return typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window;
@@ -80,6 +85,9 @@ export const desktopApi = {
     /** Asks for an archive and plans its import; null when cancelled. */
     previewArchiveImport: (): Promise<ArchivePreview | null> =>
       ankiCommand('preview_archive_import'),
+    /** Writes a previewed archive to Anki. An error means nothing was written. */
+    applyArchiveImport: (id: number): Promise<ArchiveImport> =>
+      ankiCommand('apply_archive_import', { id }),
   },
   settings: {
     get: async (): Promise<AppSettings> => {

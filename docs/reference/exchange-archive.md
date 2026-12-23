@@ -1,6 +1,6 @@
 # 交換アーカイブ（ankiniki-exchange v1）
 
-更新日：2026-12-21。形式の定義、書き出し・読み込み時の検証（`@ankiniki/shared`の`buildExchangeArchiveFiles` / `readExchangeArchiveFiles`）、fixture、AnkiConnectからの書き出し（`ankiniki export <deck> --format archive`）、import計画の表示（`ankiniki note import <file>.zip --preview`）、計画の適用（`ankiniki note import <file>.zip`）を実装済み。実際のAnkiでの確認はまだ。
+更新日：2026-12-23。形式の定義、書き出し・読み込み時の検証（`@ankiniki/shared`の`buildExchangeArchiveFiles` / `readExchangeArchiveFiles`）、fixture、AnkiConnectからの書き出し（`ankiniki export <deck> --format archive`）、import計画の表示（`ankiniki note import <file>.zip --preview`）、計画の適用（`ankiniki note import <file>.zip`）を実装済み。実際のAnkiでの確認はまだ。
 
 ノート内容JSONより広く、モデル定義・カードごとのデッキ所属・参照メディアを1つのzipにまとめる。[交換の契約](../design/anki-exchange.md)の「版付き交換アーカイブ」の段階にあたる。コレクションのbackupではない。
 
@@ -103,13 +103,21 @@ CLIは計画を作って表示し、`canApply`のときだけ適用する（`app
 
 TypeScript版ではSHA-256を呼び出し側が渡す（`@ankiniki/shared`はブラウザでも使うため、Nodeの`crypto`に依存しない）。
 
-## デスクトップでの計画の表示
+## デスクトップでの取り込み
 
-デスクトップの **Import** で`.zip`を選ぶと、CLIの`--preview`と同じ計画を表示する。Rust側がzipを検証し、AnkiConnectの読み取り操作だけを使って計画を作る。zipのサイズと展開後の合計は、それぞれ1 GiBまで。適用はまだなく、CLIの`note import <file>.zip`で行う。
+デスクトップの **Import** で`.zip`を選ぶと、CLIの`--preview`と同じ計画を表示する。Rust側がzipを検証し、AnkiConnectの読み取り操作だけを使って計画を作る。zipのサイズと展開後の合計は、それぞれ1 GiBまで。
+
+計画に食い違いも止まるノートもなければ、その画面から取り込める。書き込む内容、順序、失敗したときの扱いは「適用」と同じ。書き込む直前にzipとAnkiを読み直し、次のどれかが計画の表示から変わっていれば、何も書かずに新しい計画を表示する。
+
+- アーカイブの内容（manifestを比べる。全ファイルのSHA-256を含む）
+- AnkiConnectの接続先
+- 計画
+
+接続できないなど、書き込みを始める前の失敗では何も書かれず、同じ計画のまま再試行できる。取り込み中は別の画面に移ってもよいが、アプリを閉じるとそこで止まり、結果は表示されない。
 
 ## Rustの実装
 
-`crates/ankiniki-core`の`archive::build_archive_files` / `read_archive_files`は、同じ形式を組み立て・検証する。zip化、ファイル入出力、Ankiとの通信は含まない。デスクトップのimport計画の表示で使っている。CLIはTypeScript版を使う。
+`crates/ankiniki-core`の`archive::build_archive_files` / `read_archive_files`は、同じ形式を組み立て・検証する。zip化、ファイル入出力、Ankiとの通信は含まない。デスクトップの取り込みで使っている。CLIはTypeScript版を使う。
 
 同じ入力からは、TypeScript版とバイト単位で同じファイルを作る。そのため、次の点はJavaScriptの規則に合わせる。
 
@@ -119,7 +127,7 @@ TypeScript版ではSHA-256を呼び出し側が渡す（`@ankiniki/shared`はブ
 
 エラーの文面は実装ごとに異なることがある。文字列に単独のサロゲート（対になっていないUTF-16の片割れ）を含むJSONは、Rustでは表せないため拒否する。
 
-`import_plan::plan_import`は、TypeScript版の`planExchangeArchiveImport`と同じ計画を作る。Ankiを読むのは呼び出し側で、モデル定義、メディアのSHA-256、デッキ名を`TargetState`にまとめて渡す。重複の確認が必要なノートは`notes_to_check`が返すので、`canAddNotes`の結果を同じ順で渡す。調べていないメディアがある場合や、結果の数が合わない場合は、計画を作らずエラーにする。適用はまだ移植していない。
+`import_plan::plan_import`は、TypeScript版の`planExchangeArchiveImport`と同じ計画を作る。Ankiを読むのは呼び出し側で、モデル定義、メディアのSHA-256、デッキ名を`TargetState`にまとめて渡す。重複の確認が必要なノートは`notes_to_check`が返すので、`canAddNotes`の結果を同じ順で渡す。調べていないメディアがある場合や、結果の数が合わない場合は、計画を作らずエラーにする。適用はcrateに含まず、デスクトップの`archive_apply.rs`がAnkiConnectへ書き込む。
 
 ## fixture
 

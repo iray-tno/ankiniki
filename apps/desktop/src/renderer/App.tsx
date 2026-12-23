@@ -99,7 +99,7 @@ function App() {
       case 'practice':
         return <PracticeView />;
       case 'import':
-        return <ArchiveImportView />;
+        return null; // Always mounted below.
       case 'settings':
         return <Settings />;
     }
@@ -113,6 +113,10 @@ function App() {
         selectedDeck={selectedDeck}
       >
         {renderCurrentView()}
+        {/* An import keeps running, so its result must outlive a view change. */}
+        <div hidden={currentView !== 'import'}>
+          <ArchiveImportView />
+        </div>
       </Layout>
 
       {toasts.length > 0 && (

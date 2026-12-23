@@ -1,13 +1,23 @@
-import type { ExchangeImportPlan } from '@ankiniki/shared';
+import type {
+  ExchangeImportPlan,
+  ExchangeImportResult,
+} from '@ankiniki/shared';
 
 /** What importing an exchange archive would do, planned by the Rust core. */
 export interface ArchivePreview {
+  /** Passed back to import exactly what was shown. */
+  id: number;
   fileName: string;
   createdAt: string;
   generator: string;
   sourceDecks: string[];
   plan: ExchangeImportPlan;
 }
+
+export type ArchiveImport =
+  | { status: 'applied'; result: ExchangeImportResult }
+  /** Something changed since the preview; nothing was written. */
+  | { status: 'changed'; preview: ArchivePreview };
 
 export type Theme = 'light' | 'dark' | 'system';
 
