@@ -101,8 +101,10 @@ A PR with your `taken` label is yours until it merges or closes: its red checks,
 conflicts and review comments. Fixing those on your own branch needs no further
 permission. Merging and enabling auto-merge do.
 
-**Notice.** If your tool can wake you when a PR changes and the owner has turned
-that on, rely on it (in the Claude desktop app it is called Auto-fix). Otherwise
+**Notice.** If your tool can wake you when a PR changes (in the Claude desktop app
+it is called Auto-fix), turn it on for every PR you open, right after opening it.
+The owner has allowed this for all of them, so do not ask each time. It does not
+cover merging or auto-merge. If you have no such tool, or it could not be turned on,
 run `gh pr checks <number>` for each of your open PRs before starting other work,
 at the start of your next turn, and before calling the work done. If checks are
 still running when you stop, say which. "Opened" is not "green".
