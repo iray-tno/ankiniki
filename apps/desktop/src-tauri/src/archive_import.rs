@@ -239,14 +239,17 @@ pub async fn apply_archive_import(
     outcome
 }
 
+// Declared here, not in `tests`: there the path would start in a folder that
+// does not exist, which only Windows accepts.
+#[cfg(test)]
+#[path = "../../../../crates/ankiniki-core/tests/support/fake_anki.rs"]
+mod fake_anki;
+
 #[cfg(test)]
 mod tests {
-    #[path = "../../../../../../crates/ankiniki-core/tests/support/fake_anki.rs"]
-    mod fake_anki;
-
+    use super::fake_anki::fake_anki;
     use super::*;
     use base64::{engine::general_purpose::STANDARD, Engine};
-    use fake_anki::fake_anki;
     use serde_json::Value;
     use std::fs;
     use std::io::{Cursor, Write};
