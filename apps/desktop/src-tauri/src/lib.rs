@@ -143,6 +143,8 @@ pub fn run() {
             anki_commands::add_card,
             anki_commands::study_cards,
             anki_commands::answer_card,
+            anki_commands::search_notes,
+            anki_commands::edit_note,
             anki_commands::sync_anki
         ])
         .run(tauri::generate_context!())

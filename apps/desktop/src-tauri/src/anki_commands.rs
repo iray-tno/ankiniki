@@ -1,7 +1,7 @@
 //! Tauri commands that talk to AnkiConnect directly (replacing the Express proxy).
 
 use crate::SettingsState;
-use ankiniki_core::anki_connect::{AnkiClient, AnkiError, StudyCards};
+use ankiniki_core::anki_connect::{AnkiClient, AnkiError, Note, NoteEdit, NotePage, StudyCards};
 use serde::Serialize;
 use std::collections::HashMap;
 use tauri::State;
@@ -97,6 +97,32 @@ pub async fn answer_card(
 ) -> CommandResult<()> {
     client(&state)?
         .answer_card(card_id, ease)
+        .await
+        .map_err(to_message)
+}
+
+#[tauri::command]
+pub async fn search_notes(
+    state: State<'_, SettingsState>,
+    deck: Option<String>,
+    query: String,
+    offset: usize,
+    limit: usize,
+) -> CommandResult<NotePage> {
+    client(&state)?
+        .search_notes(deck.as_deref(), &query, offset, limit)
+        .await
+        .map_err(to_message)
+}
+
+#[tauri::command]
+pub async fn edit_note(
+    state: State<'_, SettingsState>,
+    note_id: i64,
+    edit: NoteEdit,
+) -> CommandResult<Note> {
+    client(&state)?
+        .edit_note(note_id, &edit)
         .await
         .map_err(to_message)
 }

@@ -7,7 +7,8 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use ankiniki_core::anki_connect::{
-    apply_import, collect_archive, plan_import_with, AnkiClient, CollectOptions, PLAN_ACTIONS,
+    apply_import, collect_archive, plan_import_with, AnkiClient, CollectOptions, FieldEdit,
+    NoteEdit, TagsEdit, PLAN_ACTIONS,
 };
 use ankiniki_core::archive::{
     build_archive_files, read_archive_files, Archive, ArchiveFiles, Card,
@@ -331,4 +332,40 @@ async fn refuses_to_export_incomplete_content() {
         "{unsupported}"
     );
     assert!(unsupported.ends_with("findModelsByName"), "{unsupported}");
+}
+
+#[tokio::test]
+async fn edits_only_the_changed_parts_of_a_note() {
+    let (server, anki) = fake_anki().await;
+    anki.lock().unwrap().notes.push(json!({
+        "modelName": "Basic",
+        "deckName": "Default",
+        "fields": { "Front": "<i>Q</i>\r\n", "Back": "A" },
+        "tags": ["kept", "old"],
+    }));
+    let client = AnkiClient::new(server.url());
+
+    let edit = NoteEdit {
+        fields: vec![FieldEdit {
+            name: "Back".into(),
+            before: "A".into(),
+            after: "<b>B</b>".into(),
+        }],
+        tags: None,
+    };
+    let stored = client.edit_note(1, &edit).await.unwrap();
+    assert_eq!(stored.fields[0].value, "<i>Q</i>\r\n");
+    assert_eq!(stored.fields[1].value, "<b>B</b>");
+    assert_eq!(stored.tags, ["kept", "old"]);
+
+    let retag = NoteEdit {
+        fields: vec![],
+        tags: Some(TagsEdit {
+            before: vec!["old".into(), "kept".into()],
+            after: vec!["kept".into(), "new".into()],
+        }),
+    };
+    let stored = client.edit_note(1, &retag).await.unwrap();
+    assert_eq!(stored.tags, ["kept", "new"]);
+    assert_eq!(stored.fields[1].value, "<b>B</b>");
 }
