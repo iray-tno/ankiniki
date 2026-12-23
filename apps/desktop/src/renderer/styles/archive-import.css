@@ -1,0 +1,37 @@
+.practice-view > p {
+  margin-bottom: 1rem;
+}
+.archive-error {
+  white-space: pre-line;
+}
+.archive-plan {
+  justify-items: stretch;
+}
+.archive-plan h3 {
+  font-size: 1rem;
+  font-weight: 600;
+}
+.archive-plan ul {
+  padding-left: 1.25rem;
+  list-style: disc;
+}
+.archive-plan dl > div {
+  display: flex;
+  gap: 1rem;
+}
+.archive-plan dt {
+  flex: 0 0 6rem;
+  font-weight: 600;
+}
+.archive-plan dd {
+  margin: 0;
+}
+.plan-ok,
+.plan-blocked {
+  padding-left: 0.75rem;
+  border-left: 3px solid var(--success-color);
+  font-weight: 600;
+}
+.plan-blocked {
+  border-color: var(--danger-color);
+}

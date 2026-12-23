@@ -103,9 +103,13 @@ CLIは計画を作って表示し、`canApply`のときだけ適用する（`app
 
 TypeScript版ではSHA-256を呼び出し側が渡す（`@ankiniki/shared`はブラウザでも使うため、Nodeの`crypto`に依存しない）。
 
+## デスクトップでの計画の表示
+
+デスクトップの **Import** で`.zip`を選ぶと、CLIの`--preview`と同じ計画を表示する。Rust側がzipを検証し、AnkiConnectの読み取り操作だけを使って計画を作る。zipのサイズと展開後の合計は、それぞれ1 GiBまで。適用はまだなく、CLIの`note import <file>.zip`で行う。
+
 ## Rustの実装
 
-`crates/ankiniki-core`の`archive::build_archive_files` / `read_archive_files`は、同じ形式を組み立て・検証する。zip化、ファイル入出力、Ankiとの通信は含まない。CLIやデスクトップからはまだ使っていない。
+`crates/ankiniki-core`の`archive::build_archive_files` / `read_archive_files`は、同じ形式を組み立て・検証する。zip化、ファイル入出力、Ankiとの通信は含まない。デスクトップのimport計画の表示で使っている。CLIはTypeScript版を使う。
 
 同じ入力からは、TypeScript版とバイト単位で同じファイルを作る。そのため、次の点はJavaScriptの規則に合わせる。
 

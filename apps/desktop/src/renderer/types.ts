@@ -1,3 +1,14 @@
+import type { ExchangeImportPlan } from '@ankiniki/shared';
+
+/** What importing an exchange archive would do, planned by the Rust core. */
+export interface ArchivePreview {
+  fileName: string;
+  createdAt: string;
+  generator: string;
+  sourceDecks: string[];
+  plan: ExchangeImportPlan;
+}
+
 export type Theme = 'light' | 'dark' | 'system';
 
 export interface AppSettings {

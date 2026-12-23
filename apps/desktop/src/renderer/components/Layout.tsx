@@ -53,6 +53,13 @@ export function Layout({
           </button>
 
           <button
+            className={`nav-button ${currentView === 'import' ? 'active' : ''}`}
+            onClick={() => onViewChange('import')}
+          >
+            📦 Import
+          </button>
+
+          <button
             className={`nav-button ${currentView === 'settings' ? 'active' : ''}`}
             onClick={() => onViewChange('settings')}
           >
