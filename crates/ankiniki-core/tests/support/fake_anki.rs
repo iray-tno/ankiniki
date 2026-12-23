@@ -165,6 +165,17 @@ impl FakeAnki {
                 let ids = params["notes"].as_array().unwrap();
                 ids.iter().map(|id| self.note_info(id)).collect()
             }
+            "updateNote" => {
+                let edit = &params["note"];
+                let note = &mut self.notes[index(&edit["id"])];
+                for (name, value) in edit["fields"].as_object().into_iter().flatten() {
+                    note["fields"][name] = value.clone();
+                }
+                if edit["tags"].is_array() {
+                    note["tags"] = edit["tags"].clone();
+                }
+                Value::Null
+            }
             "cardsInfo" => {
                 let ids = params["cards"].as_array().unwrap();
                 ids.iter()
