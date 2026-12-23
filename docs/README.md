@@ -33,6 +33,7 @@ entry points are maintained alongside the current implementation.
 - [Public Web bundle and article practice widget](reference/web-widget.md)
 - [Anki exchange archive format](reference/exchange-archive.md)
 - [Practice cards and Storybook](../packages/learning-ui/README.md)
+- [Manual checks with a real Anki and the desktop](developer/manual-anki-check.md)
 - [Lesson package verification](developer/content-apkg-verification.md)
 - [Troubleshooting](troubleshooting/README.md)
 - [日本語](ja/README.md)
