@@ -40,7 +40,8 @@ building the desktop frontend (for example `cargo test -j 1` to limit CPU use).
 
 The portable Rust core in `crates/ankiniki-core` is a separate crate with its own
 lockfile and CI job. It needs no frontend build or system libraries: run
-`mise exec -- cargo fmt --check` and `mise exec -- cargo test --locked` there.
+`mise exec -- cargo fmt --check` and `mise exec -- cargo test --locked` there,
+and the tests again with `--all-features` for the AnkiConnect client.
 
 After building the desktop, `mise exec -- npm run test:desktop` runs the
 production renderer in Chromium with the app's CSP and mocked Tauri commands.

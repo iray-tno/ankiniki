@@ -5,13 +5,13 @@ use std::collections::{BTreeMap, HashMap};
 use std::fmt::Display;
 use std::time::Duration;
 
-use ankiniki_core::archive::{Archive, ModelKind};
-use ankiniki_core::import_plan::{DeckAction, ImportPlan, MediaAction, ModelPlan, NotePlan};
+use crate::archive::{Archive, ModelKind};
+use crate::import_plan::{DeckAction, ImportPlan, MediaAction, ModelPlan, NotePlan};
 use base64::{engine::general_purpose::STANDARD, Engine};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 
-use crate::anki::AnkiClient;
+use super::AnkiClient;
 
 /// Giving up on a write that Anki still finishes would misreport it, so writes
 /// get much longer than queries.
@@ -40,9 +40,9 @@ pub enum Step {
 
 #[derive(Debug, PartialEq, Eq, Serialize)]
 pub struct Failure {
-    step: Step,
-    item: String,
-    message: String,
+    pub step: Step,
+    pub item: String,
+    pub message: String,
 }
 
 impl Failure {
@@ -58,8 +58,8 @@ impl Failure {
 #[derive(Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct AddedNote {
-    source_note_id: u64,
-    note_id: i64,
+    pub source_note_id: u64,
+    pub note_id: i64,
 }
 
 /// `ExchangeImportResult` in `@ankiniki/shared`. With a `failure`, everything
@@ -67,14 +67,14 @@ pub struct AddedNote {
 #[derive(Debug, Default, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ImportResult {
-    models_created: Vec<String>,
-    decks_created: Vec<String>,
-    media_stored: Vec<String>,
-    notes_added: Vec<AddedNote>,
-    cards_moved: usize,
-    warnings: Vec<String>,
+    pub models_created: Vec<String>,
+    pub decks_created: Vec<String>,
+    pub media_stored: Vec<String>,
+    pub notes_added: Vec<AddedNote>,
+    pub cards_moved: usize,
+    pub warnings: Vec<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    failure: Option<Failure>,
+    pub failure: Option<Failure>,
 }
 
 /// AnkiConnect answers `{}` for a note it cannot find.
@@ -98,7 +98,11 @@ fn join<'a>(ords: impl IntoIterator<Item = &'a u64>) -> String {
 
 /// Applies a plan the caller has just made and checked: `can_apply` is true and
 /// AnkiConnect supports [`APPLY_ACTIONS`].
-pub async fn apply(client: &AnkiClient, archive: &Archive, plan: &ImportPlan) -> ImportResult {
+pub async fn apply_import(
+    client: &AnkiClient,
+    archive: &Archive,
+    plan: &ImportPlan,
+) -> ImportResult {
     let mut result = ImportResult::default();
     result.failure = write(client, archive, plan, &mut result).await.err();
     result

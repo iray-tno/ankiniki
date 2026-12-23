@@ -1,0 +1,173 @@
+//! A stateful AnkiConnect over HTTP. Also included by the desktop's tests.
+
+use std::collections::BTreeMap;
+use std::sync::{Arc, Mutex};
+
+use ankiniki_core::anki_connect::APPLY_ACTIONS;
+use mockito::{Server, ServerGuard};
+use serde_json::{json, Value};
+
+/// Models, decks, media, notes and cards, with one card per template or
+/// cloze number and first-field duplicate checks.
+#[derive(Default)]
+pub struct FakeAnki {
+    pub models: Vec<Value>,
+    pub decks: Vec<String>,
+    pub media: BTreeMap<String, String>,
+    pub notes: Vec<Value>,
+    /// (note index, ord, deck)
+    pub cards: Vec<(usize, u64, String)>,
+    pub writes: Vec<String>,
+    pub unsupported: Option<&'static str>,
+    /// An action to refuse, and how many calls to allow before that.
+    pub refuse: Option<(&'static str, usize)>,
+}
+
+impl FakeAnki {
+    fn is_duplicate(&self, note: &Value) -> bool {
+        let model = self
+            .models
+            .iter()
+            .find(|m| m["name"] == note["modelName"])
+            .unwrap();
+        let first = model["flds"][0]["name"].as_str().unwrap();
+        self.notes.iter().any(|n| {
+            n["modelName"] == note["modelName"] && n["fields"][first] == note["fields"][first]
+        })
+    }
+
+    fn handle(&mut self, action: &str, params: &Value) -> Result<Value, String> {
+        if APPLY_ACTIONS.contains(&action) && !action.ends_with("Info") {
+            if let Some((refused, left)) = &mut self.refuse {
+                if *refused == action {
+                    if *left == 0 {
+                        return Err("collection is not available".into());
+                    }
+                    *left -= 1;
+                }
+            }
+            self.writes.push(action.into());
+        }
+        let text = |key: &str| params[key].as_str().unwrap().to_string();
+        Ok(match action {
+            "apiReflect" => {
+                let mut actions = params["actions"].as_array().unwrap().clone();
+                actions.retain(|a| a.as_str() != self.unsupported);
+                json!({ "scopes": ["actions"], "actions": actions })
+            }
+            "deckNames" => json!(self.decks),
+            "modelNames" => self.models.iter().map(|m| m["name"].clone()).collect(),
+            "findModelsByName" => {
+                let names = params["modelNames"].as_array().unwrap();
+                let found = self.models.iter().filter(|m| names.contains(&m["name"]));
+                found.cloned().collect()
+            }
+            "retrieveMediaFile" => match self.media.get(&text("filename")) {
+                Some(data) => json!(data),
+                None => json!(false),
+            },
+            "canAddNotes" => {
+                let notes = params["notes"].as_array().unwrap();
+                notes.iter().map(|n| !self.is_duplicate(n)).collect()
+            }
+            "createModel" => {
+                let fields = params["inOrderFields"].as_array().unwrap();
+                let templates = params["cardTemplates"].as_array().unwrap();
+                self.models.push(json!({
+                    "name": params["modelName"],
+                    "type": i32::from(params["isCloze"] == true),
+                    "css": params["css"],
+                    "flds": fields.iter().enumerate()
+                        .map(|(ord, name)| json!({ "name": name, "ord": ord }))
+                        .collect::<Vec<_>>(),
+                    "tmpls": templates.iter().enumerate()
+                        .map(|(ord, t)| json!({
+                            "name": t["Name"], "ord": ord, "qfmt": t["Front"], "afmt": t["Back"]
+                        }))
+                        .collect::<Vec<_>>(),
+                }));
+                json!({})
+            }
+            "createDeck" => {
+                self.decks.push(text("deck"));
+                json!(1)
+            }
+            "storeMediaFile" => {
+                assert_eq!(params["deleteExisting"], false);
+                let mut name = text("filename");
+                if self.media.contains_key(&name) {
+                    name += "-1";
+                }
+                self.media.insert(name.clone(), text("data"));
+                json!(name)
+            }
+            "addNote" => {
+                let note = &params["note"];
+                if self.is_duplicate(note) {
+                    return Err("cannot create note because it is a duplicate".into());
+                }
+                let model = self.models.iter().find(|m| m["name"] == note["modelName"]);
+                let model = model.unwrap();
+                let fields = note["fields"].to_string();
+                let ords: Vec<u64> = if model["type"] == 1 {
+                    (0..9)
+                        .filter(|ord| fields.contains(&format!("{{{{c{}::", ord + 1)))
+                        .collect()
+                } else {
+                    (0..model["tmpls"].as_array().unwrap().len() as u64).collect()
+                };
+                let index = self.notes.len();
+                for ord in ords {
+                    let deck = note["deckName"].as_str().unwrap().to_string();
+                    self.cards.push((index, ord, deck));
+                }
+                self.notes.push(note.clone());
+                json!(index)
+            }
+            "notesInfo" => {
+                let note = params["notes"][0].as_u64().unwrap() as usize;
+                let cards: Vec<_> = (0..self.cards.len())
+                    .filter(|card| self.cards[*card].0 == note)
+                    .collect();
+                json!([{ "noteId": note, "cards": cards }])
+            }
+            "cardsInfo" => {
+                let ids = params["cards"].as_array().unwrap();
+                ids.iter()
+                    .map(|id| json!({ "cardId": id, "ord": self.cards[id.as_u64().unwrap() as usize].1 }))
+                    .collect()
+            }
+            "changeDeck" => {
+                for id in params["cards"].as_array().unwrap() {
+                    self.cards[id.as_u64().unwrap() as usize].2 = text("deck");
+                }
+                Value::Null
+            }
+            other => return Err(format!("unsupported action {other}")),
+        })
+    }
+}
+
+pub type Shared = Arc<Mutex<FakeAnki>>;
+
+pub async fn fake_anki() -> (ServerGuard, Shared) {
+    let anki = Shared::default();
+    anki.lock().unwrap().decks.push("Default".into());
+    let mut server = Server::new_async().await;
+    let shared = anki.clone();
+    server
+        .mock("POST", "/")
+        .with_body_from_request(move |request| {
+            let body: Value = serde_json::from_slice(request.body().unwrap()).unwrap();
+            let action = body["action"].as_str().unwrap();
+            let answer = shared.lock().unwrap().handle(action, &body["params"]);
+            let answer = match answer {
+                Ok(result) => json!({ "result": result, "error": null }),
+                Err(error) => json!({ "result": null, "error": error }),
+            };
+            answer.to_string().into_bytes()
+        })
+        .create_async()
+        .await;
+    (server, anki)
+}

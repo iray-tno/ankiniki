@@ -1,6 +1,4 @@
-pub mod anki;
 pub mod anki_commands;
-mod archive_apply;
 mod archive_import;
 pub mod commands;
 mod lesson;
