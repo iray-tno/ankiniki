@@ -129,7 +129,7 @@ TypeScript版ではSHA-256を呼び出し側が渡す（`@ankiniki/shared`はブ
 
 `import_plan::plan_import`は、TypeScript版の`planExchangeArchiveImport`と同じ計画を作る。Ankiを読むのは呼び出し側で、モデル定義、メディアのSHA-256、デッキ名を`TargetState`にまとめて渡す。重複の確認が必要なノートは`notes_to_check`が返すので、`canAddNotes`の結果を同じ順で渡す。調べていないメディアがある場合や、結果の数が合わない場合は、計画を作らずエラーにする。
 
-`anki-connect` featureを有効にすると、AnkiConnectのクライアントと、それを使う計画（`anki_connect::plan_import_with`）・適用（`anki_connect::apply_import`）が加わる。featureなしではHTTPに依存しない。デスクトップはこのfeatureを使う。
+`anki-connect` featureを有効にすると、AnkiConnectのクライアントと、それを使う計画（`anki_connect::plan_import_with`）・適用（`anki_connect::apply_import`）、書き出す内容の読み取り（`anki_connect::collect_archive`）が加わる。featureなしではHTTPに依存しない。デスクトップはこのfeatureを使う。
 
 ## fixture
 

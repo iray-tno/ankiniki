@@ -5,7 +5,12 @@ use std::sync::{Arc, Mutex};
 
 use ankiniki_core::anki_connect::APPLY_ACTIONS;
 use mockito::{Server, ServerGuard};
-use serde_json::{json, Value};
+use serde_json::{json, Map, Value};
+
+/// Note and card IDs are positions counted from 1.
+fn index(id: &Value) -> usize {
+    id.as_u64().unwrap() as usize - 1
+}
 
 /// Models, decks, media, notes and cards, with one card per template or
 /// cloze number and first-field duplicate checks.
@@ -33,6 +38,24 @@ impl FakeAnki {
         let first = model["flds"][0]["name"].as_str().unwrap();
         self.notes.iter().any(|n| {
             n["modelName"] == note["modelName"] && n["fields"][first] == note["fields"][first]
+        })
+    }
+
+    fn note_info(&self, id: &Value) -> Value {
+        let Some(note) = self.notes.get(index(id)) else {
+            return json!({});
+        };
+        let fields = note["fields"].as_object().unwrap().iter().enumerate();
+        let fields: Map<_, _> = fields
+            .map(|(order, (name, value))| (name.clone(), json!({ "value": value, "order": order })))
+            .collect();
+        let cards = (0..self.cards.len()).filter(|card| self.cards[*card].0 == index(id));
+        json!({
+            "noteId": id,
+            "modelName": note["modelName"],
+            "tags": note["tags"],
+            "fields": fields,
+            "cards": cards.map(|card| card + 1).collect::<Vec<_>>(),
         })
     }
 
@@ -122,24 +145,38 @@ impl FakeAnki {
                     self.cards.push((index, ord, deck));
                 }
                 self.notes.push(note.clone());
-                json!(index)
+                json!(index + 1)
+            }
+            "version" => json!(6),
+            "findCards" => {
+                let query = text("query");
+                let deck = query
+                    .strip_prefix("deck:\"")
+                    .unwrap()
+                    .strip_suffix('"')
+                    .unwrap();
+                let inside = |name: &str| name == deck || name.starts_with(&format!("{deck}::"));
+                (0..self.cards.len())
+                    .filter(|card| inside(&self.cards[*card].2))
+                    .map(|card| card + 1)
+                    .collect()
             }
             "notesInfo" => {
-                let note = params["notes"][0].as_u64().unwrap() as usize;
-                let cards: Vec<_> = (0..self.cards.len())
-                    .filter(|card| self.cards[*card].0 == note)
-                    .collect();
-                json!([{ "noteId": note, "cards": cards }])
+                let ids = params["notes"].as_array().unwrap();
+                ids.iter().map(|id| self.note_info(id)).collect()
             }
             "cardsInfo" => {
                 let ids = params["cards"].as_array().unwrap();
                 ids.iter()
-                    .map(|id| json!({ "cardId": id, "ord": self.cards[id.as_u64().unwrap() as usize].1 }))
+                    .map(|id| {
+                        let (note, ord, deck) = &self.cards[index(id)];
+                        json!({ "cardId": id, "note": note + 1, "ord": ord, "deckName": deck })
+                    })
                     .collect()
             }
             "changeDeck" => {
                 for id in params["cards"].as_array().unwrap() {
-                    self.cards[id.as_u64().unwrap() as usize].2 = text("deck");
+                    self.cards[index(id)].2 = text("deck");
                 }
                 Value::Null
             }

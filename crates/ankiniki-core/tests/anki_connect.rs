@@ -1,4 +1,4 @@
-//! Archive imports through AnkiConnect, against mocked and stateful fakes.
+//! Archive exports and imports through AnkiConnect, against mocked and stateful fakes.
 
 #[path = "support/fake_anki.rs"]
 mod fake_anki;
@@ -6,8 +6,12 @@ mod fake_anki;
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use ankiniki_core::anki_connect::{apply_import, plan_import_with, AnkiClient, PLAN_ACTIONS};
-use ankiniki_core::archive::{read_archive_files, Archive, ArchiveFiles, Card};
+use ankiniki_core::anki_connect::{
+    apply_import, collect_archive, plan_import_with, AnkiClient, CollectOptions, PLAN_ACTIONS,
+};
+use ankiniki_core::archive::{
+    build_archive_files, read_archive_files, Archive, ArchiveFiles, Card,
+};
 use ankiniki_core::import_plan::ImportPlan;
 use base64::{engine::general_purpose::STANDARD, Engine};
 use fake_anki::{fake_anki, FakeAnki};
@@ -155,7 +159,7 @@ async fn imports_everything_into_an_empty_anki() {
         for (index, note) in archive.notes.iter().enumerate() {
             assert_eq!(
                 result["notesAdded"][index],
-                json!({ "sourceNoteId": note.note_id, "noteId": index })
+                json!({ "sourceNoteId": note.note_id, "noteId": index + 1 })
             );
             assert_eq!(anki.notes[index]["fields"], json!(note.fields));
             assert_eq!(anki.notes[index]["tags"], json!(note.tags));
@@ -244,4 +248,87 @@ async fn fails_when_media_appears_after_planning_and_warns_about_other_cards() {
     assert!(message.contains("diagram.svg-1"), "{message}");
     assert_eq!(applied["notesAdded"], json!([]));
     assert_eq!(anki.lock().unwrap().media[name], "");
+}
+
+fn options(deck: &str) -> CollectOptions {
+    let manifest = fixture().manifest;
+    CollectOptions {
+        deck: deck.into(),
+        query: None,
+        created_at: manifest.created_at,
+        generator: manifest.generator,
+    }
+}
+
+/// An Anki holding the fixture.
+async fn filled_anki() -> (ServerGuard, fake_anki::Shared) {
+    let (server, anki) = fake_anki().await;
+    let plan = show(&server.url()).await;
+    assert_eq!(result(&server.url(), &plan).await.get("failure"), None);
+    anki.lock().unwrap().writes.clear();
+    (server, anki)
+}
+
+#[tokio::test]
+async fn exports_the_same_bytes_as_the_archive_that_was_imported() {
+    let (server, anki) = filled_anki().await;
+    let client = AnkiClient::new(server.url());
+    let mut input = collect_archive(&client, options("Programming"))
+        .await
+        .unwrap();
+    assert!(anki.lock().unwrap().writes.is_empty());
+
+    // Only the IDs differ; they count from 1 in the order the import added them.
+    let archive = fixture();
+    let note_ids: Vec<_> = archive.notes.iter().map(|note| note.note_id).collect();
+    for note in &mut input.notes {
+        note.note_id = note_ids[note.note_id as usize - 1];
+    }
+    for card in &mut input.cards {
+        card.note_id = note_ids[card.note_id as usize - 1];
+        card.card_id = archive
+            .cards
+            .iter()
+            .find(|c| (c.note_id, c.ord) == (card.note_id, card.ord))
+            .unwrap()
+            .card_id;
+    }
+    for (path, bytes) in build_archive_files(&input).unwrap() {
+        let expected = exchange().join("basic-archive/expected").join(&path);
+        assert!(bytes == fs::read(expected).unwrap(), "{path} differs");
+    }
+}
+
+#[tokio::test]
+async fn refuses_to_export_incomplete_content() {
+    let (server, anki) = filled_anki().await;
+    let client = AnkiClient::new(server.url());
+    let error = |deck: &'static str| {
+        let client = &client;
+        async move { collect_archive(client, options(deck)).await.unwrap_err() }
+    };
+    assert_eq!(error("Nowhere").await, "No cards match deck:\"Nowhere\"");
+
+    let media = std::mem::take(&mut anki.lock().unwrap().media);
+    let missing = error("Programming").await;
+    assert!(missing.contains("Check Media"), "{missing}");
+    assert!(
+        missing.ends_with("\n- _code.css\n- cue.wav\n- diagram.svg"),
+        "{missing}"
+    );
+    anki.lock().unwrap().media = media;
+
+    let last = anki.lock().unwrap().notes.pop();
+    let vanished = error("Programming").await;
+    assert!(vanished.starts_with("Notes disappeared"), "{vanished}");
+    assert!(vanished.ends_with("\n- 3"), "{vanished}");
+    anki.lock().unwrap().notes.extend(last);
+
+    anki.lock().unwrap().unsupported = Some("findModelsByName");
+    let unsupported = error("Programming").await;
+    assert!(
+        unsupported.contains("cannot export an exchange archive"),
+        "{unsupported}"
+    );
+    assert!(unsupported.ends_with("findModelsByName"), "{unsupported}");
 }
