@@ -1,6 +1,6 @@
 // Helper for docs/developer/manual-anki-check.md. Never contacts Anki.
 // Run with tsx: it reads the archive code from the TypeScript source.
-//   make <dir>             writes seed.zip, conflict.zip and extra.zip
+//   make <dir>             writes seed, conflict, update and extra.zip
 //   compare <a.zip> <b.zip> compares contents; IDs and creation data may differ
 import { createHash } from 'node:crypto';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -60,6 +60,12 @@ async function make(dir) {
     ...Buffer.from('<!-- changed -->\n'),
   ]);
   await write(join(dir, 'conflict.zip'), conflict);
+
+  const update = seed();
+  update.createdAt = new Date().toISOString();
+  update.notes[0].fields.Back = '<p>更新した裏面</p>';
+  update.notes[0].tags.push('updated');
+  await write(join(dir, 'update.zip'), update);
 
   const extra = seed();
   for (const note of extra.notes) {

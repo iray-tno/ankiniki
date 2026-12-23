@@ -60,6 +60,7 @@ ankiniki note generate --stdin --deck "Code Review"
 ankiniki note import cards.csv
 ankiniki note import cards.md --preview
 ankiniki note import programming.zip    # models, media, notes and card decks
+ankiniki note import programming.zip --update   # also update existing notes
 
 # Bulk-manage tags
 ankiniki note tag "deck:JavaScript" --add "active" --remove "archived"

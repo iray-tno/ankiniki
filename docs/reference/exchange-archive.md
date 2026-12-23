@@ -75,7 +75,7 @@ CLIは計画を作って表示し、`canApply`のときだけ適用する（`app
 
 ## 既存ノートの更新
 
-`planExchangeArchiveUpdate` / `applyExchangeArchiveUpdate` は、アーカイブのノートに当たるものがAnkiにあれば更新し、なければ取り込みと同じ規則で作る。モデルとメディアは更新しない。食い違いがあれば取り込みと同じく止まる。
+`planExchangeArchiveUpdate` / `applyExchangeArchiveUpdate` は、アーカイブのノートに当たるものがAnkiにあれば更新し、なければ取り込みと同じ規則で作る。CLIでは`note import <file>.zip --update`。変更の前後を表示し、確認してから書き込む。デスクトップとRustのコアにはまだない。モデルとメディアは更新しない。食い違いがあれば取り込みと同じく止まる。
 
 ### 同じノートとみなす条件
 

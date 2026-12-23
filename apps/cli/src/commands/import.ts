@@ -14,13 +14,20 @@ import {
   CsvImportOptionsSchema,
   ExchangeArchiveError,
   applyExchangeArchiveImport,
+  applyExchangeArchiveUpdate,
   planExchangeArchiveImport,
+  planExchangeArchiveUpdate,
   readExchangeArchiveFiles,
   type ExchangeApplyTarget,
   type ExchangeArchive,
   type ExchangeImportPlan,
   type ExchangeImportResult,
   type ExchangeImportTarget,
+  type ExchangeUpdatePlan,
+  type ExchangeUpdatePlanTarget,
+  type ExchangeUpdateResult,
+  type ExchangeUpdateTarget,
+  type UpdateBlockReason,
   JsonImportOptionsSchema,
   MarkdownImportOptionsSchema,
   createImportNotes,
@@ -41,6 +48,9 @@ import { AnkiClient } from '../anki-client';
 type ImportFormat = 'csv' | 'json' | 'markdown' | 'archive';
 
 interface ImportOptions {
+  update?: boolean;
+  overwriteNewer?: boolean;
+  yes?: boolean;
   format?: ImportFormat;
   delimiter?: string;
   deck?: string;
@@ -86,6 +96,15 @@ export const importCommand = new Command('import')
     '--deck-name <deckName>',
     'Override deck for all cards — takes priority over deckName in the file'
   )
+  .option(
+    '--update',
+    'Archives only: update notes that already exist, and create the rest'
+  )
+  .option(
+    '--overwrite-newer',
+    'With --update: also overwrite notes edited in Anki after the archive was created'
+  )
+  .option('-y, --yes', 'With --update: skip the confirmation prompt')
   .action(async (filePath: string, options: ImportOptions) => {
     try {
       if (!fs.existsSync(filePath)) {
@@ -99,6 +118,16 @@ export const importCommand = new Command('import')
       console.log(`📁 Importing from: ${absolutePath}`);
       console.log(`📄 Format: ${format}`);
 
+      if (!options.update && (options.overwriteNewer || options.yes)) {
+        console.error('❌ --overwrite-newer and --yes need --update.');
+        process.exitCode = 1;
+        return;
+      }
+      if (options.update && format !== 'archive') {
+        console.error('❌ --update applies to exchange archives (.zip) only.');
+        process.exitCode = 1;
+        return;
+      }
       if (format === 'archive') {
         await runArchiveImport(absolutePath, options, new AnkiClient());
         return;
@@ -328,7 +357,11 @@ export async function readExchangeArchiveZip(
 export async function runArchiveImport(
   filePath: string,
   options: ImportOptions,
-  target: ExchangeImportTarget & ExchangeApplyTarget
+  target: ExchangeImportTarget &
+    ExchangeApplyTarget &
+    ExchangeUpdatePlanTarget &
+    ExchangeUpdateTarget,
+  confirm: (message: string) => Promise<boolean> = askInTerminal
 ): Promise<void> {
   if (options.deck || options.deckName || options.tags || options.mapping) {
     console.error(
@@ -349,6 +382,10 @@ export async function runArchiveImport(
       ? '🚀 Previewing (nothing is written to Anki)...'
       : '🚀 Planning the import...'
   );
+  if (options.update) {
+    await runArchiveUpdate(archive, options, previewOnly, target, confirm);
+    return;
+  }
   const plan = await planExchangeArchiveImport(archive, target, sha256Hex);
   displayArchivePlan(plan);
   if (!plan.canApply) {
@@ -370,6 +407,109 @@ export async function runArchiveImport(
   displayArchiveResult(result);
   if (result.failure) {
     process.exitCode = 1;
+  }
+}
+
+async function askInTerminal(message: string): Promise<boolean> {
+  if (!process.stdin.isTTY) {
+    throw new ExchangeArchiveError(
+      'Updating notes needs a confirmation. Check the plan, then add --yes to run without a terminal'
+    );
+  }
+  const { default: inquirer } = await import('inquirer');
+  const { ok } = await inquirer.prompt<{ ok: boolean }>([
+    { type: 'confirm', name: 'ok', message, default: false },
+  ]);
+  return ok;
+}
+
+async function runArchiveUpdate(
+  archive: ExchangeArchive,
+  options: ImportOptions,
+  previewOnly: boolean,
+  target: ExchangeUpdatePlanTarget & ExchangeUpdateTarget,
+  confirm: (message: string) => Promise<boolean>
+): Promise<void> {
+  const plan = await planExchangeArchiveUpdate(archive, target, sha256Hex, {
+    overwriteNewer: options.overwriteNewer,
+  });
+  displayUpdatePlan(plan);
+  if (!plan.canApply) {
+    console.log(
+      previewOnly
+        ? '\n⚠️  Resolve the conflicts above before the update can be applied.'
+        : '\n⚠️  Nothing was written. Resolve the conflicts above and try again.'
+    );
+    process.exitCode = 1;
+    return;
+  }
+  if (previewOnly) {
+    console.log('\n✅ No conflicts. Run without --preview to update.');
+    return;
+  }
+  const updates = plan.updates.length;
+  if (updates > 0 && !options.yes) {
+    const question = `Change ${updates} existing note${updates === 1 ? '' : 's'}? The replaced text cannot be restored from here`;
+    if (!(await confirm(question))) {
+      console.log('\nCancelled. Nothing was written.');
+      return;
+    }
+  }
+
+  console.log('\n✍️  Writing to Anki...');
+  const result = await applyExchangeArchiveUpdate(archive, plan, target);
+  console.log(`  Updated ${result.notesUpdated.length} note(s)`);
+  displayArchiveResult(result);
+  if (result.failure) {
+    process.exitCode = 1;
+  }
+}
+
+const EXCERPT_LENGTH = 80;
+
+/** Both values from shortly before their first difference. */
+function excerpts(before: string, after: string): [string, string] {
+  let start = 0;
+  while (start < before.length && before[start] === after[start]) {
+    start++;
+  }
+  start = Math.max(0, start - 20);
+  const cut = (value: string) =>
+    `${start > 0 ? '…' : ''}${JSON.stringify(value.slice(start, start + EXCERPT_LENGTH))}${value.length > start + EXCERPT_LENGTH ? '…' : ''}`;
+  return [cut(before), cut(after)];
+}
+
+const BLOCK_REASONS: Record<UpdateBlockReason, string> = {
+  'model-conflict': 'its model conflicts',
+  'duplicate-or-empty': 'Anki reports a duplicate or empty first field',
+  ambiguous: 'more than one note could be the same note',
+  'newer-in-anki':
+    'edited in Anki after the archive was created (--overwrite-newer replaces it)',
+  'age-unknown':
+    'AnkiConnect does not say when it was edited (--overwrite-newer replaces it)',
+};
+
+function displayUpdatePlan(plan: ExchangeUpdatePlan): void {
+  displayArchivePlan(plan.create);
+  console.log(
+    `\n  Existing notes: ${plan.updates.length} to update, ${plan.unchanged.length} unchanged, ${plan.blocked.length} blocked`
+  );
+  for (const update of plan.updates) {
+    console.log(
+      `    ✏️  note ${update.noteId} → ${update.targetNoteId} in Anki (same ${update.matchedBy === 'id' ? 'note ID' : 'first field'})`
+    );
+    for (const { name, before, after } of update.fields) {
+      const [old, replacement] = excerpts(before, after);
+      console.log(
+        `       ${name}:\n         - ${old}\n         + ${replacement}`
+      );
+    }
+    if (update.tagsToAdd.length > 0) {
+      console.log(`       tags: + ${update.tagsToAdd.join(', ')}`);
+    }
+  }
+  for (const { noteId, reason } of plan.blocked) {
+    console.log(`    ❌ note ${noteId}: ${BLOCK_REASONS[reason]}`);
   }
 }
 
@@ -415,7 +555,9 @@ function displayArchivePlan(plan: ExchangeImportPlan): void {
   );
 }
 
-function displayArchiveResult(result: ExchangeImportResult): void {
+function displayArchiveResult(
+  result: ExchangeImportResult | ExchangeUpdateResult
+): void {
   console.log(
     `  Created ${result.modelsCreated.length} model(s) and ${result.decksCreated.length} deck(s), stored ${result.mediaStored.length} media file(s)`
   );
@@ -427,7 +569,9 @@ function displayArchiveResult(result: ExchangeImportResult): void {
   }
   if (result.failure) {
     const { step, item, message } = result.failure;
-    const at = step === 'note' || step === 'move' ? item : `${step} "${item}"`;
+    const at = ['note', 'move', 'update'].includes(step)
+      ? item
+      : `${step} "${item}"`;
     console.error(`\n❌ Import stopped at ${at}: ${message}`);
     console.error(
       '   Everything counted above was written and is not rolled back.'

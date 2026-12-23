@@ -142,6 +142,19 @@ const isDuplicate = (modelName, fields) =>
       n.modelName === modelName &&
       firstField(modelName, n.fields) === firstField(modelName, fields)
   );
+const noteInfo = ({ noteId, modelName, tags, fields }) => ({
+  noteId,
+  modelName,
+  tags,
+  mod: 0,
+  fields: Object.fromEntries(
+    Object.entries(fields).map(([name, value], order) => [
+      name,
+      { value, order },
+    ])
+  ),
+});
+
 const emptyAnki = createServer(async (req, res) => {
   let body = '';
   for await (const chunk of req) body += chunk;
@@ -221,10 +234,22 @@ const emptyAnki = createServer(async (req, res) => {
       target.notes.push({ noteId, modelName, fields, tags });
       return reply(noteId);
     }
+    case 'findNotes':
+      return reply(
+        target.notes
+          .filter(n => params.query === `"note:${n.modelName}"`)
+          .map(n => n.noteId)
+      );
+    case 'updateNoteFields':
+      Object.assign(
+        target.notes.find(n => n.noteId === params.note.id).fields,
+        params.note.fields
+      );
+      return reply(null);
     case 'notesInfo':
       return reply(
         params.notes.map(id => ({
-          noteId: id,
+          ...noteInfo(target.notes.find(n => n.noteId === id)),
           cards: target.cards.filter(c => c.note === id).map(c => c.cardId),
         }))
       );
@@ -376,8 +401,30 @@ try {
   );
   assert.equal(target.notes.length, fixture.notes.length);
 
+  // An update restores a changed field without adding notes, but only when confirmed.
+  const original = structuredClone(target.notes);
+  target.notes[0].fields.Back = 'changed';
+  await assert.rejects(
+    cli(['note', 'import', output, '--update'], targetConfig),
+    error => error.code === 1 && /add --yes/.test(error.stderr)
+  );
+  assert.equal(target.notes[0].fields.Back, 'changed');
+  const updated = await cli(
+    ['note', 'import', output, '--update', '--yes'],
+    targetConfig
+  );
+  assert.match(
+    updated.stdout,
+    /Existing notes: 1 to update, 2 unchanged, 0 blocked/
+  );
+  assert.deepEqual(target.notes, original);
+  await assert.rejects(
+    cli(['note', 'import', output, '--yes'], targetConfig),
+    error => error.code === 1 && /need --update/.test(error.stderr)
+  );
+
   console.log(
-    'CLI exchange archive export, import preview and import passed against isolated Anki stubs: notes, card decks, models and media round-trip, export only read, and a repeated import was refused as duplicates.'
+    'CLI exchange archive export, import preview and import passed against isolated Anki stubs: notes, card decks, models and media round-trip, export only read, a repeated import was refused as duplicates, and an update changed only the differing field.'
   );
 } finally {
   await new Promise(done => fakeAnki.close(done));

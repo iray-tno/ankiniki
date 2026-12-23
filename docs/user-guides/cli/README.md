@@ -248,6 +248,26 @@ import stops, reports what was already written and exits with status 1; written
 items are not rolled back. Scheduling, review history, note GUIDs and deck options
 are not imported.
 
+#### Update existing notes
+
+```bash
+ankiniki note import programming.zip --update --preview   # show every change
+ankiniki note import programming.zip --update             # show, ask, then write
+```
+
+With `--update`, a note that already exists is updated instead of refused. Two
+notes are the same when their models are identical and they have the same note ID
+or, failing that, the same first field. Only differing fields are replaced and
+missing tags are added; tags are never removed, and decks and scheduling of
+existing cards stay as they are. Notes without a counterpart are created.
+
+The plan shows each changed field before and after. Updating asks for
+confirmation; `--yes` skips it and is required without a terminal. Nothing is
+written if a note could be more than one note, or was edited in Anki after the
+archive was created; `--overwrite-newer` overwrites such later edits. Replaced
+text cannot be restored from here, so make an Anki backup first. See the
+[matching rules](../../reference/exchange-archive.md#既存ノートの更新).
+
 ### CSV
 
 ```bash
