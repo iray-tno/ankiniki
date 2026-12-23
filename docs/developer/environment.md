@@ -110,9 +110,9 @@ but the automated tests use mocks and do not modify a real collection.
 
 The desktop reads the AnkiConnect URL from its Settings screen
 (default `http://localhost:8765`). Requests come from the Rust host, not the
-webview, so AnkiConnect's `webCorsOriginList` does not need changes. Backend
-CORS defaults still include the Vite and Tauri origins; override `CORS_ORIGIN`
-with a comma-separated list for other trusted frontend origins.
+webview, so AnkiConnect's `webCorsOriginList` does not need changes. The
+optional ML service allows browser origins only when `CORS_ORIGINS` lists them
+(comma-separated).
 
 ## Git hooks and local work
 
@@ -124,5 +124,4 @@ for local scratch files, test logs and working notes; stage explicit file paths.
 
 Set `ANKINIKI_CONFIG_PATH` to use a separate CLI configuration file for tests
 or an alternate environment. Without it, the CLI uses its existing home-directory
-configuration. A backend started automatically for `note generate` uses the
-CLI's configured Anki URL and local backend port, and runs with the same Node executable selected by mise.
+configuration.

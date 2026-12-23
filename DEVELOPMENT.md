@@ -82,7 +82,8 @@ complete collection round trip.
    rebase or take over another agent's work without an explicit handoff.
 4. Run relevant tests and the full checks when changing shared behavior.
 5. Commit through mise and describe actual behavior, validation and limitations.
-6. Push and open a PR, then apply your `taken:<your name>` label to every PR
+6. Push and open a PR as described under `Pull requests` in [AGENTS.md](AGENTS.md),
+   and look after it until it merges. Then apply your `taken:<your name>` label to every PR
    (including standalone PRs and every PR in a stack) and verify the resulting
    labels. Keep the label on merged/closed PRs as ownership history. If stopping
    on an Issue without a fix, remove your label and comment why. Do not merge
@@ -104,9 +105,9 @@ build does not prove that the same screen works on React Native.
 
 ## Testing conventions
 
-Shared/backend/CLI use Vitest. Learning UI stories use Vitest with Chromium and
+Shared, learning and the CLI use Vitest. Learning UI stories use Vitest with Chromium and
 axe; install the pinned browser before root `test` or `ci` (see the environment
-guide). Backend route tests use Supertest and mock Anki.
+guide). Rust tests run against a fake AnkiConnect over HTTP.
 CLI builds with esbuild, so its type check must also be run separately.
 
 Use class syntax for constructor mocks. Use module factories for ESM `fs`
