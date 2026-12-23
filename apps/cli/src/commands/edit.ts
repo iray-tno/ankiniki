@@ -6,7 +6,7 @@ import { Command } from 'commander';
 import inquirer from 'inquirer';
 import chalk from 'chalk';
 import ora from 'ora';
-import { ANKI_MESSAGES, type NoteInfo } from '@ankiniki/shared';
+import { deckSearch, ANKI_MESSAGES, type NoteInfo } from '@ankiniki/shared';
 import { AnkiClient } from '../anki-client';
 
 const DEFAULT_LIMIT = 20;
@@ -80,7 +80,7 @@ export function createEditCommand(): Command {
         const fullQuery = /^\d+$/.test(query)
           ? `nid:${query}`
           : options.deck
-            ? `deck:"${options.deck}" ${query}`
+            ? deckSearch(options.deck, query)
             : query;
 
         const searchSpinner = ora('Searching…').start();
@@ -157,9 +157,7 @@ export function createEditCommand(): Command {
       }
 
       // ── Interactive path ────────────────────────────────────────────────────
-      const fullQuery = options.deck
-        ? `deck:"${options.deck}" ${query}`
-        : query;
+      const fullQuery = options.deck ? deckSearch(options.deck, query) : query;
 
       const searchSpinner = ora('Searching…').start();
       let noteIds: number[];

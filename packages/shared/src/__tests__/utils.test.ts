@@ -1,5 +1,24 @@
 import { describe, it, expect, vi } from 'vitest';
-import { generateId, sanitizeCardContent, shuffleArray, retry } from '../utils';
+import {
+  deckSearch,
+  generateId,
+  sanitizeCardContent,
+  shuffleArray,
+  retry,
+} from '../utils';
+
+// Keep in step with the deck_search test in crates/ankiniki-core.
+describe('deckSearch', () => {
+  it('matches only the named deck', () => {
+    expect(deckSearch('a_b*::"c"\\d', ' ')).toBe(
+      'deck:"a\\_b\\*::\\"c\\"\\\\d"'
+    );
+  });
+
+  it('keeps an "or" in the query inside the deck', () => {
+    expect(deckSearch('A', ' x or y ')).toBe('deck:"A" (x or y)');
+  });
+});
 
 describe('generateId', () => {
   it('returns a non-empty string', () => {

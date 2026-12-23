@@ -150,7 +150,7 @@ describe('collecting an exchange archive from AnkiConnect', () => {
       query: 'tag:cloze',
     });
     expect(client.findCards).toHaveBeenCalledWith(
-      'deck:"Programming" tag:cloze'
+      'deck:"Programming" (tag:cloze)'
     );
     const quoted = fakeAnki({ findCards: vi.fn(async () => []) });
     await expect(

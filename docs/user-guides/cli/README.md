@@ -408,6 +408,10 @@ ankiniki export "JavaScript" --format csv --query "tag:hard"
 ankiniki export "JavaScript" --format archive           # → JavaScript.zip
 ```
 
+The deck is matched by its exact name, with its subdecks: `*` and `_` are not
+wildcards here. `--query` only narrows that deck, also when it contains `or`.
+The same holds for `--deck` of `note edit` and `note tag`.
+
 `archive` writes the [exchange archive](../../reference/exchange-archive.md):
 raw field values, model fields/templates/CSS, the deck of every card (cards of
 the selected notes in other decks are included) and the media files they

@@ -6,7 +6,7 @@ import { Command } from 'commander';
 import inquirer from 'inquirer';
 import chalk from 'chalk';
 import ora from 'ora';
-import { ANKI_MESSAGES } from '@ankiniki/shared';
+import { deckSearch, ANKI_MESSAGES } from '@ankiniki/shared';
 import { AnkiClient } from '../anki-client';
 
 export function createDeckCommand(): Command {
@@ -33,7 +33,7 @@ export function createDeckCommand(): Command {
 
         console.log(chalk.bold('\n📚 Available Decks:'));
         for (const [i, name] of deckNames.entries()) {
-          const noteIds = await client.findNotes(`deck:"${name}"`);
+          const noteIds = await client.findNotes(deckSearch(name));
           console.log(
             `${chalk.cyan(`${i + 1}.`)} ${chalk.white(name)} ${chalk.gray(`(${noteIds.length} cards)`)}`
           );
@@ -98,7 +98,7 @@ export function createDeckCommand(): Command {
         }
 
         // Get card count to show in warning
-        const noteIds = await client.findNotes(`deck:"${name}"`);
+        const noteIds = await client.findNotes(deckSearch(name));
 
         if (!options.force) {
           const { confirmed } = await inquirer.prompt([

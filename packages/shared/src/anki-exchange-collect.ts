@@ -13,6 +13,7 @@ import {
   type ExchangeModel,
   type ExchangeNote,
 } from './anki-exchange-archive';
+import { deckSearch } from './utils';
 
 /** AnkiConnect actions the archive export needs. */
 export const EXCHANGE_EXPORT_ACTIONS = [
@@ -99,8 +100,7 @@ export async function collectExchangeArchiveInput(
     );
   }
 
-  const deckQuery = `deck:"${options.deck.replace(/"/g, '\\"')}"`;
-  const search = options.query ? `${deckQuery} ${options.query}` : deckQuery;
+  const search = deckSearch(options.deck, options.query);
   const deckCards = await client.cardsInfo(await client.findCards(search));
   if (deckCards.length === 0) {
     throw new ExchangeArchiveError(`No cards match ${search}`);

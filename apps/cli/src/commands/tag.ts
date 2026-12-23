@@ -5,7 +5,7 @@
 import { Command } from 'commander';
 import chalk from 'chalk';
 import ora from 'ora';
-import { ANKI_MESSAGES } from '@ankiniki/shared';
+import { deckSearch, ANKI_MESSAGES } from '@ankiniki/shared';
 import { AnkiClient } from '../anki-client';
 
 function parseTags(raw: string): string[] {
@@ -56,7 +56,7 @@ export function createTagCommand(): Command {
 
         // ── 1. Search ─────────────────────────────────────────────────────
         const fullQuery = options.deck
-          ? `deck:"${options.deck}" ${query}`
+          ? deckSearch(options.deck, query)
           : query;
 
         const searchSpinner = ora('Searching…').start();

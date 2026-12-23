@@ -5,7 +5,7 @@ use indexmap::IndexMap;
 use serde::Deserialize;
 use serde_json::{json, Value};
 
-use super::{AnkiClient, AnkiError, DEFAULT_TIMEOUT, READ_TIMEOUT};
+use super::{deck_search, AnkiClient, AnkiError, DEFAULT_TIMEOUT, READ_TIMEOUT};
 use crate::archive::{
     ArchiveInput, Card, Generator, MediaInput, Model, ModelKind, Note, Source, SourceKind, Template,
 };
@@ -102,10 +102,7 @@ pub async fn collect_archive(
         .require_actions("export an exchange archive", &EXPORT_ACTIONS)
         .await?;
 
-    let mut search = format!("deck:\"{}\"", options.deck.replace('"', "\\\""));
-    if let Some(query) = &options.query {
-        search = format!("{search} {query}");
-    }
+    let search = deck_search(&options.deck, options.query.as_deref().unwrap_or_default());
     let found: Vec<u64> = client
         .request("findCards", json!({ "query": search }), READ_TIMEOUT)
         .await

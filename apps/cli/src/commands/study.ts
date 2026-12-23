@@ -2,7 +2,12 @@ import { Command } from 'commander';
 import inquirer from 'inquirer';
 import chalk from 'chalk';
 import ora from 'ora';
-import { shuffleArray, ANKI_MESSAGES, CardAnswer } from '@ankiniki/shared';
+import {
+  deckSearch,
+  shuffleArray,
+  ANKI_MESSAGES,
+  CardAnswer,
+} from '@ankiniki/shared';
 import { AnkiClient } from '../anki-client';
 
 const EASE_LABELS: Record<string, { label: string; ease: CardAnswer['ease'] }> =
@@ -78,9 +83,7 @@ export function createStudyCommand(): Command {
         // ── Fetch cards ───────────────────────────────────────────────────
         const fetchSpinner = ora('Fetching cards…').start();
 
-        const query = dueMode
-          ? `is:due deck:"${selectedDeck}"`
-          : `deck:"${selectedDeck}"`;
+        const query = deckSearch(selectedDeck, dueMode ? 'is:due' : '');
 
         const cardIds = await client.findCards(query);
 
