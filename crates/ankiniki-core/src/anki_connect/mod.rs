@@ -1,10 +1,12 @@
-//! AnkiConnect client, and planning and applying archive imports with it.
+//! AnkiConnect client, and exporting and importing exchange archives with it.
 //! Needs the `anki-connect` feature.
 
 mod apply;
+mod collect;
 mod plan;
 
 pub use apply::{apply_import, AddedNote, Failure, ImportResult, Step, APPLY_ACTIONS};
+pub use collect::{collect_archive, CollectOptions, EXPORT_ACTIONS};
 pub use plan::{plan_import_with, PLAN_ACTIONS};
 
 use serde::de::DeserializeOwned;
