@@ -19,6 +19,12 @@ pub struct Lesson {
     audio: Vec<String>,
 }
 
+impl Lesson {
+    pub(crate) fn title(&self) -> &str {
+        self.content["title"].as_str().unwrap_or_default()
+    }
+}
+
 // Only the file access contract is decoded here. The shared v1/v2 schema
 // validates the complete document before it is used by the session.
 #[derive(Deserialize)]
@@ -63,7 +69,7 @@ fn read_file(
     Ok(bytes)
 }
 
-fn load_lesson(root: &Path) -> Result<Lesson, &'static str> {
+pub(crate) fn load_lesson(root: &Path) -> Result<Lesson, &'static str> {
     let dir = Dir::open_ambient_dir(root, ambient_authority()).map_err(|_| MANIFEST)?;
     let bytes = read_file(&dir, "content.json", MANIFEST_LIMIT, MANIFEST)?;
     let content: serde_json::Value = serde_json::from_slice(&bytes).map_err(|_| MANIFEST)?;
@@ -104,7 +110,7 @@ pub async fn open_lesson(app: AppHandle) -> Result<Option<Lesson>, &'static str>
             return Ok(None);
         };
         let path = folder.into_path().map_err(|_| MANIFEST)?;
-        load_lesson(&path).map(Some)
+        crate::recent::load_and_remember(&app, &path).map(Some)
     })
     .await
     .map_err(|_| MANIFEST)?

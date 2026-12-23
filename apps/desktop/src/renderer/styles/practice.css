@@ -51,6 +51,29 @@
   border: 0;
   min-width: 0;
 }
+.lesson-recent {
+  width: 100%;
+}
+.lesson-recent ul {
+  display: grid;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+  padding: 0;
+  list-style: none;
+}
+.lesson-recent li {
+  display: flex;
+  gap: 0.5rem;
+}
+.lesson-recent li > :first-child {
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+}
+.lesson-recent .practice-note {
+  display: block;
+  font-weight: 400;
+}
 .practice-note {
   font-size: 0.875rem;
   color: var(--text-secondary);

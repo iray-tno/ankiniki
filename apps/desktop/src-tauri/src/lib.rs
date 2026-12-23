@@ -3,6 +3,7 @@ pub mod anki_commands;
 pub mod commands;
 mod lesson;
 mod progress;
+mod recent;
 
 use serde::{Deserialize, Serialize};
 use std::sync::Mutex;
@@ -125,6 +126,9 @@ pub fn run() {
             commands::get_settings,
             commands::set_settings,
             lesson::open_lesson,
+            recent::list_recent_lessons,
+            recent::open_recent_lesson,
+            recent::forget_recent_lesson,
             progress::load_progress,
             progress::save_progress,
             anki_commands::anki_version,

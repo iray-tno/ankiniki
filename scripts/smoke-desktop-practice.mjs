@@ -42,6 +42,8 @@ try {
   let saved = null;
   let fail = false;
   let invalid = false;
+  let recent = [];
+  let missing = false;
   await page.exposeFunction('mockInvoke', (command, args) => {
     switch (command) {
       case 'plugin:event|listen':
@@ -51,7 +53,19 @@ try {
       case 'list_decks':
         throw new Error('Anki offline');
       case 'open_lesson':
+        recent = [{ id: 'lesson-1', title: content.title, folder: 'sample' }];
         return { content, audio };
+      case 'list_recent_lessons':
+        return recent;
+      case 'open_recent_lesson':
+        assert.equal(args.id, 'lesson-1');
+        if (missing) {
+          throw 'folder';
+        }
+        return { content, audio };
+      case 'forget_recent_lesson':
+        recent = recent.filter(lesson => lesson.id !== args.id);
+        return null;
       case 'load_progress':
         return invalid ? { token: 'invalid', progress: {} } : saved;
       case 'save_progress':
@@ -120,9 +134,19 @@ try {
   await page.getByRole('alert').waitFor();
   await click('音声だけ練習');
   await visible('問題 1 / 1');
+  invalid = false;
+  await page.goto('http://desktop.test');
+  await click(/🎧 Practice/);
+  await click(/sample$/);
+  await click('教材を選び直す');
+  missing = true;
+  await click(/sample$/);
+  await page.getByText(/教材フォルダが見つかりません/).waitFor();
+  await click(`${content.title} を一覧から外す`);
+  await page.getByText('最近の教材').waitFor({ state: 'detached' });
   assert.deepEqual(errors, []);
   console.log(
-    'Desktop practice, audio, resume, review and unavailable history passed.'
+    'Desktop practice, audio, resume, review, recent lessons and unavailable history passed.'
   );
 } finally {
   await browser.close();
