@@ -1,6 +1,11 @@
-//! Minimal AnkiConnect client used by the desktop Tauri commands.
-//!
-//! Kept free of Tauri types so it can later move into a shared Rust crate.
+//! AnkiConnect client, and planning and applying archive imports with it.
+//! Needs the `anki-connect` feature.
+
+mod apply;
+mod plan;
+
+pub use apply::{apply_import, AddedNote, Failure, ImportResult, Step, APPLY_ACTIONS};
+pub use plan::{plan_import_with, PLAN_ACTIONS};
 
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
@@ -15,6 +20,8 @@ pub const API_VERSION: u32 = 6;
 pub const DEFAULT_TIMEOUT: Duration = Duration::from_secs(5);
 /// AnkiWeb sync can take much longer than a local query.
 pub const SYNC_TIMEOUT: Duration = Duration::from_secs(120);
+/// Media files and duplicate checks for many notes take longer than queries.
+pub(crate) const READ_TIMEOUT: Duration = Duration::from_secs(60);
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum AnkiError {
@@ -55,6 +62,11 @@ struct Envelope {
     result: Value,
     #[serde(default)]
     error: Option<String>,
+}
+
+#[derive(Deserialize)]
+struct Reflection {
+    actions: Vec<String>,
 }
 
 #[derive(Debug, Clone, Serialize, PartialEq)]
@@ -229,6 +241,31 @@ impl AnkiClient {
         self.request::<Value>("sync", json!({}), SYNC_TIMEOUT)
             .await
             .map(|_| ())
+    }
+
+    /// Fails unless AnkiConnect supports every action. `purpose` completes "This
+    /// AnkiConnect cannot …".
+    pub async fn require_actions(&self, purpose: &str, actions: &[&str]) -> Result<(), String> {
+        let supported: Reflection = self
+            .request(
+                "apiReflect",
+                json!({ "scopes": ["actions"], "actions": actions }),
+                DEFAULT_TIMEOUT,
+            )
+            .await
+            .map_err(|e| e.to_string())?;
+        let unsupported: Vec<_> = actions
+            .iter()
+            .copied()
+            .filter(|action| !supported.actions.iter().any(|a| a == action))
+            .collect();
+        if unsupported.is_empty() {
+            return Ok(());
+        }
+        Err(format!(
+            "This AnkiConnect cannot {purpose}. Update the AnkiConnect add-on. Unsupported actions: {}",
+            unsupported.join(", ")
+        ))
     }
 
     async fn assert_deck_exists(&self, name: &str) -> Result<(), AnkiError> {

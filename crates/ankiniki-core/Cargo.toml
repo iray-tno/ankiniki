@@ -7,10 +7,25 @@ license = "MIT"
 edition = "2021"
 publish = false
 
+[features]
+# An AnkiConnect client, and archive imports through it.
+anki-connect = ["dep:base64", "dep:reqwest"]
+
 [dependencies]
+base64 = { version = "0.22", optional = true }
 indexmap = { version = "2", features = ["serde"] }
 serde = { version = "1.0", features = ["derive"] }
 # Field order is part of the exchange data, so objects keep their key order.
 serde_json = { version = "1.0", features = ["preserve_order"] }
 regex = "1"
 sha2 = "0.10"
+# AnkiConnect is plain HTTP on localhost, so no TLS backend is needed.
+reqwest = { version = "0.12", default-features = false, features = ["json"], optional = true }
+
+[dev-dependencies]
+mockito = "1"
+tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
+
+[[test]]
+name = "anki_connect"
+required-features = ["anki-connect"]

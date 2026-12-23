@@ -15,7 +15,7 @@ crate-type = ["staticlib", "cdylib", "rlib"]
 tauri-build = { version = "2.6.3" }
 
 [dependencies]
-ankiniki-core = { path = "../../../crates/ankiniki-core" }
+ankiniki-core = { path = "../../../crates/ankiniki-core", features = ["anki-connect"] }
 base64 = "0.22"
 cap-std = "4"
 sha2 = "0.10"
@@ -27,8 +27,6 @@ tauri = { version = "2.11.6" }
 tauri-plugin-log = "2"
 tauri-plugin-dialog = "2"
 zip = { version = "9", default-features = false, features = ["deflate"] }
-# AnkiConnect is plain HTTP on localhost, so no TLS backend is needed.
-reqwest = { version = "0.12", default-features = false, features = ["json"] }
 
 [dev-dependencies]
 mockito = "1"

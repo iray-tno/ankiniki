@@ -1,9 +1,12 @@
 //! Portable exchange data for Ankiniki: parsing, validation and serialization.
 //!
-//! This crate has no Anki, HTTP, file system or Tauri dependency. It follows
+//! By default this crate has no Anki, HTTP, file system or Tauri dependency; the
+//! `anki-connect` feature adds an AnkiConnect client over HTTP. It follows
 //! the same contracts as `@ankiniki/shared` and is tested with the same
 //! fixtures. See `docs/design/anki-exchange.md`.
 
+#[cfg(feature = "anki-connect")]
+pub mod anki_connect;
 pub mod archive;
 mod archive_schema;
 mod consistency;

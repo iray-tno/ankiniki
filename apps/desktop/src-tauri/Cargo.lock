@@ -68,8 +68,10 @@ dependencies = [
 name = "ankiniki-core"
 version = "0.1.0"
 dependencies = [
+ "base64 0.22.1",
  "indexmap 2.14.2",
  "regex",
+ "reqwest 0.12.28",
  "serde",
  "serde_json",
  "sha2",
@@ -84,7 +86,6 @@ dependencies = [
  "cap-std",
  "log",
  "mockito",
- "reqwest 0.12.28",
  "serde",
  "serde_json",
  "sha2",

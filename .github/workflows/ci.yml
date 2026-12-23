@@ -112,6 +112,7 @@ jobs:
           workspaces: crates/ankiniki-core
       - run: cargo fmt --check
       - run: cargo test --locked
+      - run: cargo test --locked --all-features
 
   # ── Tests ─────────────────────────────────────────────────────────────────────
   test:

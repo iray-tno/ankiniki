@@ -117,7 +117,7 @@ TypeScript版ではSHA-256を呼び出し側が渡す（`@ankiniki/shared`はブ
 
 ## Rustの実装
 
-`crates/ankiniki-core`の`archive::build_archive_files` / `read_archive_files`は、同じ形式を組み立て・検証する。zip化、ファイル入出力、Ankiとの通信は含まない。デスクトップの取り込みで使っている。CLIはTypeScript版を使う。
+`crates/ankiniki-core`の`archive::build_archive_files` / `read_archive_files`は、同じ形式を組み立て・検証する。zip化とファイル入出力は含まない。デスクトップの取り込みで使っている。CLIはTypeScript版を使う。
 
 同じ入力からは、TypeScript版とバイト単位で同じファイルを作る。そのため、次の点はJavaScriptの規則に合わせる。
 
@@ -127,7 +127,9 @@ TypeScript版ではSHA-256を呼び出し側が渡す（`@ankiniki/shared`はブ
 
 エラーの文面は実装ごとに異なることがある。文字列に単独のサロゲート（対になっていないUTF-16の片割れ）を含むJSONは、Rustでは表せないため拒否する。
 
-`import_plan::plan_import`は、TypeScript版の`planExchangeArchiveImport`と同じ計画を作る。Ankiを読むのは呼び出し側で、モデル定義、メディアのSHA-256、デッキ名を`TargetState`にまとめて渡す。重複の確認が必要なノートは`notes_to_check`が返すので、`canAddNotes`の結果を同じ順で渡す。調べていないメディアがある場合や、結果の数が合わない場合は、計画を作らずエラーにする。適用はcrateに含まず、デスクトップの`archive_apply.rs`がAnkiConnectへ書き込む。
+`import_plan::plan_import`は、TypeScript版の`planExchangeArchiveImport`と同じ計画を作る。Ankiを読むのは呼び出し側で、モデル定義、メディアのSHA-256、デッキ名を`TargetState`にまとめて渡す。重複の確認が必要なノートは`notes_to_check`が返すので、`canAddNotes`の結果を同じ順で渡す。調べていないメディアがある場合や、結果の数が合わない場合は、計画を作らずエラーにする。
+
+`anki-connect` featureを有効にすると、AnkiConnectのクライアントと、それを使う計画（`anki_connect::plan_import_with`）・適用（`anki_connect::apply_import`）が加わる。featureなしではHTTPに依存しない。デスクトップはこのfeatureを使う。
 
 ## fixture
 

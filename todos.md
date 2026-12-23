@@ -95,7 +95,8 @@ scheduler. The shared-core migration can use their fixtures and screen contracts
 - [x] Import an exchange archive from the desktop; not yet checked against a
       real Anki.
 - [ ] Verify a minimal shared operation from CLI, Tauri and React Native.
-- [ ] Move the desktop's Rust AnkiConnect client into the shared core in stages.
+- [x] Move the desktop's Rust AnkiConnect client into the shared core, behind
+      the `anki-connect` feature.
 - [ ] Share screens through Hozo; keep navigation and OS integration per platform.
 - [ ] Validate Native behavior on devices and report reproducible Hozo bugs upstream.
 - [ ] Verify audio interruption/recovery and the same session on React Native devices.

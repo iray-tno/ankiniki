@@ -1,7 +1,7 @@
 //! Tauri commands that talk to AnkiConnect directly (replacing the Express proxy).
 
-use crate::anki::{AnkiClient, AnkiError, DueCards};
 use crate::SettingsState;
+use ankiniki_core::anki_connect::{AnkiClient, AnkiError, DueCards};
 use serde::Serialize;
 use std::collections::HashMap;
 use tauri::State;
