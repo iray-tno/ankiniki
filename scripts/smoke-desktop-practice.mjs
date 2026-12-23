@@ -97,6 +97,7 @@ try {
   let studyCards = [];
   const recorded = [];
   let answerFails = false;
+  let autoplay = true;
   let dueAgain = () => null;
   const mediaReads = [];
   const pixel =
@@ -114,7 +115,13 @@ try {
         return decks;
       case 'study_cards':
         assert.deepEqual(args, { deck: 'Programming', limit: 20 });
-        return { cards: studyCards, due: 1, new: studyCards.length - 1 };
+        return {
+          cards: studyCards,
+          due: 1,
+          new: studyCards.length - 1,
+          sounds: { 1: { question: ['q.wav'], answer: ['a.wav', null] } },
+          autoplay,
+        };
       case 'answer_card':
         if (answerFails) {
           throw 'This card no longer exists in Anki';
@@ -123,7 +130,11 @@ try {
         return dueAgain();
       case 'card_media':
         mediaReads.push(args.name);
-        return args.name === 'gone.png' ? null : pixel;
+        return args.name.startsWith('gone')
+          ? null
+          : args.name.endsWith('.wav')
+            ? audio[0]
+            : pixel;
       case 'search_notes':
         searches.push([args.deck, args.query, args.offset, args.limit]);
         return notePage(args);
@@ -352,7 +363,7 @@ try {
       1,
       2,
       '[anki:play:q:0]Q1<img src="a%20b.png"><img src="https://example.com/x.png"><script>document.body.textContent = "ran"</script>',
-      '[anki:play:a:0]A1<img src="gone.png" onerror="document.body.textContent = 1">'
+      '[anki:play:a:0]A1[anki:play:a:1]<img src="gone.png" onerror="document.body.textContent = 1">'
     ),
     studyCard(
       2,
@@ -360,15 +371,17 @@ try {
       '<span class="cloze" data-cloze="two" data-ordinal="2">[...]</span> and one',
       '<span class="cloze" data-ordinal="2">two</span>'
     ),
-    studyCard(3, 0, `Q3 [[type:Back]]${hint}`, '[[type:Back]]'),
+    studyCard(3, 0, `Q3 [anki:play:q:0] [[type:Back]]${hint}`, '[[type:Back]]'),
     {},
   ];
+  const played = () => mediaReads.filter(name => name.endsWith('.wav'));
   const side = title => page.frameLocator(`iframe[title="${title}"]`);
   const shows = (title, text) =>
     side(title).locator('#qa').filter({ hasText: text }).waitFor();
   await click(/📚 Decks/);
   await page.getByRole('button', { name: 'Study', exact: true }).nth(1).click();
   await shows('Question', '🔊Q1');
+  await page.getByRole('button', { name: '🔊 Stop' }).waitFor();
   await visible('Today: 1 due, 3 new');
   assert.equal(await page.getByText('New', { exact: true }).count(), 0);
   const body = side('Question').locator('body');
@@ -395,10 +408,19 @@ try {
     await page.screenshot({ path: `${process.env.SCREENSHOT_DIR}/study.png` });
   }
   await click('Show Answer');
-  await shows('Answer', '🔊A1');
+  await shows('Answer', '🔊1Q1');
+  await shows('Answer', '🔊2A1🔊3');
+  // Only the answer's own audio plays by itself, the question's on request.
+  await page.getByRole('button', { name: '🔊2 Stop' }).waitFor();
+  await page.getByRole('button', { name: '🔊2 Play' }).waitFor();
+  assert.deepEqual(played(), ['q.wav', 'a.wav']);
+  await click('🔊1 Play');
+  await page.getByRole('button', { name: '🔊1 Stop' }).waitFor();
+  assert.ok(await page.getByRole('button', { name: '🔊3 Play' }).isDisabled());
+  assert.deepEqual(played(), ['q.wav', 'a.wav', 'q.wav']);
   assert.deepEqual(
     new Set(mediaReads),
-    new Set(['a b.png', '_bg.png', 'gone.png'])
+    new Set(['a b.png', '_bg.png', 'gone.png', 'q.wav', 'a.wav'])
   );
 
   // "Again" brings the card back once it is due, before the remaining cards.
@@ -423,7 +445,8 @@ try {
   await shows('Answer', 'two');
   await click('Skip this card');
   answerFails = false;
-  await shows('Question', 'Q3');
+  await shows('Question', 'Q3 🔊');
+  assert.ok(await page.getByRole('button', { name: '🔊 Play' }).isDisabled());
   assert.equal(await side('Question').getByText('[[type').count(), 0);
   const hinted = side('Question').locator('details');
   assert.equal(await hinted.getAttribute('open'), null);
@@ -447,8 +470,22 @@ try {
     [3, 2],
     [1, 3],
   ]);
-  studyCards = [];
+  // The deck's options can turn automatic playback off.
+  studyCards = [studyCard(1, 2, '[anki:play:q:0]Q1', '')];
+  autoplay = false;
+  const before = played().length;
   await click('Reload');
+  await shows('Question', '🔊Q1');
+  assert.equal(played().length, before);
+  await click('🔊 Play');
+  await page.getByRole('button', { name: '🔊 Stop' }).click();
+  await page.getByRole('button', { name: '🔊 Play' }).waitFor();
+  assert.equal(played().length, before + 1);
+
+  studyCards = [];
+  await click(/🎧 Practice/);
+  await click(/📚 Decks/);
+  await page.getByRole('button', { name: 'Study', exact: true }).nth(1).click();
   await visible('No cards to study');
 
   await click(/🔎 Notes/);

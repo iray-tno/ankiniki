@@ -25,15 +25,21 @@ static UNDERSCORE_FILE: LazyLock<Regex> =
     LazyLock::new(|| pattern(r#"["'(WS](_[^"'()WS<>]+\.[A-Za-z0-9]+)["')WS]"#));
 static HTML_ENTITY: LazyLock<Regex> = LazyLock::new(|| pattern("&(amp|lt|gt|quot|apos|#39);"));
 
+pub(crate) fn decode_entities(raw: &str) -> String {
+    HTML_ENTITY
+        .replace_all(raw, |entity: &Captures| match &entity[1] {
+            "amp" => "&",
+            "lt" => "<",
+            "gt" => ">",
+            "quot" => "\"",
+            _ => "'",
+        })
+        .into_owned()
+}
+
 fn decode_reference(raw: &str) -> String {
-    let unescaped = HTML_ENTITY.replace_all(raw, |entity: &Captures| match &entity[1] {
-        "amp" => "&",
-        "lt" => "<",
-        "gt" => ">",
-        "quot" => "\"",
-        _ => "'",
-    });
-    js::decode_uri_component(&unescaped).unwrap_or_else(|| unescaped.into_owned())
+    let unescaped = decode_entities(raw);
+    js::decode_uri_component(&unescaped).unwrap_or(unescaped)
 }
 
 /// Not empty, a fragment, protocol-relative, or prefixed with a URL scheme.
