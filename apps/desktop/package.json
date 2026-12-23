@@ -18,6 +18,7 @@
     "@hozo/core": "0.7.0",
     "@tauri-apps/api": "^2.11.1",
     "@tauri-apps/plugin-dialog": "^2.9.0",
+    "mathjax-full": "^3.2.2",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "zod": "^4.6.7"

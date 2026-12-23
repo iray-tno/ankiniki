@@ -90,6 +90,17 @@ export async function buildCardDocument(
     link.remove();
   });
 
+  if (/\\[([]/.test(parsed.body.textContent ?? '')) {
+    // Large, and most cards have no formulas.
+    try {
+      const { typesetMath } = await import('./cardMath');
+      typesetMath(parsed);
+    } catch (err) {
+      // The card can still be studied with the formulas' source.
+      console.error('Formulas could not be rendered', err);
+    }
+  }
+
   for (const image of parsed.querySelectorAll('img[src]')) {
     const data = await embed(image.getAttribute('src')!);
     if (data) {
