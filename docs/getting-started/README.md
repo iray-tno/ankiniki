@@ -55,6 +55,6 @@ mise exec -- npm run dev -w apps/desktop
 ```
 
 The desktop uses Tauri and calls AnkiConnect directly from its Rust host for
-decks, card creation, study and sync; the Express backend is not needed.
+decks, card creation, note search and editing, study and sync; the Express backend is not needed.
 The [architecture](../design/local-first-architecture.md) describes the planned
 shared core and mobile integration.

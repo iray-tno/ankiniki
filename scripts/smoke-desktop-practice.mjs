@@ -1,4 +1,4 @@
-// Practice, study, archive import and export: exercise the production renderer with the native picker and disk IPC stubbed.
+// Practice, study, note editing, archive import and export: exercise the production renderer with the native picker and disk IPC stubbed.
 // Rust tests separately verify actual filesystem access and persistence.
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
@@ -68,8 +68,32 @@ try {
     warnings: [],
   };
   const answers = [];
+  const note = (noteId, front, tags = ['kept']) => ({
+    noteId,
+    modelName: 'Basic',
+    fields: [
+      { name: 'Front', value: front },
+      { name: 'Back', value: '<b>A</b>' },
+    ],
+    tags,
+    cards: 1,
+  });
+  // 51 notes, so the last one is on a second page.
+  const notePage = ({ query, offset }) => ({
+    notes: query.startsWith('nid:')
+      ? [note(51, 'From Anki')]
+      : offset === 0
+        ? Array.from({ length: 50 }, (_, i) =>
+            note(51 - i, `<i>Note ${51 - i}</i>`)
+          )
+        : [note(2, 'again'), note(1, '<img src="last.png">')],
+    total: query.startsWith('nid:') ? 1 : 51,
+  });
   let decks = null;
   const exports = [];
+  const searches = [];
+  const edits = [];
+  const confirms = [];
   let studyCards = [];
   const recorded = [];
   let answerFails = false;
@@ -93,6 +117,13 @@ try {
         }
         recorded.push([args.cardId, args.ease]);
         return null;
+      case 'search_notes':
+        searches.push([args.deck, args.query, args.offset, args.limit]);
+        return notePage(args);
+      case 'edit_note':
+        return edits.shift()(args);
+      case 'plugin:dialog|message':
+        return confirms.shift();
       case 'export_archive':
         assert.equal(args.deck, 'Programming');
         assert.match(args.createdAt, /^\d{4}-.*Z$/);
@@ -268,7 +299,7 @@ try {
   decks = ['Default', 'Programming'];
   await click(/🎧 Practice/);
   await click(/📤 Export/);
-  await page.getByLabel('Deck').selectOption('Programming');
+  await page.locator('#export-deck').selectOption('Programming');
   exports.push(
     () => {
       throw 'Referenced media files are missing\n- cue.wav';
@@ -333,9 +364,83 @@ try {
   studyCards = [];
   await click('Reload');
   await visible('No cards to study');
+
+  await click(/🔎 Notes/);
+  await page.locator('#notes-deck').selectOption('Programming');
+  await page.getByLabel('Search notes').fill('tag:kept');
+  await page.getByLabel('Search notes').press('Enter');
+  await visible('50 of 51 notes');
+  await visible('Note 51');
+  await click('Show more');
+  await visible('51 of 51 notes');
+  await visible('<img src="last.png">');
+  assert.equal(
+    await page.getByRole('button', { name: 'Show more' }).count(),
+    0
+  );
+  assert.deepEqual(searches, [
+    ['Programming', 'tag:kept', 0, 50],
+    ['Programming', 'tag:kept', 50, 50],
+  ]);
+  if (process.env.SCREENSHOT_DIR) {
+    await page.screenshot({ path: `${process.env.SCREENSHOT_DIR}/notes.png` });
+  }
+
+  // Only the changed parts are sent, with the state they were based on.
+  await click(/^Note 51/);
+  const front = page.getByLabel('Front', { exact: true });
+  const saveNote = page.getByRole('button', { name: 'Save to Anki' });
+  assert.equal(await front.inputValue(), '<i>Note 51</i>');
+  assert.ok(await saveNote.isDisabled());
+  await page.getByLabel(/^Tags/).fill('kept  new');
+  edits.push(args => {
+    assert.deepEqual(args, {
+      noteId: 51,
+      edit: {
+        fields: [],
+        tags: { before: ['kept'], after: ['kept', 'new'] },
+      },
+    });
+    return note(51, '<i>Note 51</i>', ['kept', 'new']);
+  });
+  await saveNote.click();
+  await visible('Saved to Anki.');
+  assert.ok(await saveNote.isDisabled());
+
+  // Unsaved edits survive a refused save and a view change.
+  await front.fill('Mine');
+  edits.push(args => {
+    assert.deepEqual(args.edit, {
+      fields: [{ name: 'Front', before: '<i>Note 51</i>', after: 'Mine' }],
+    });
+    throw 'This note changed in Anki after it was loaded (Front). Nothing was written.';
+  });
+  await saveNote.click();
+  await page
+    .getByRole('alert')
+    .getByText(/Nothing was written/)
+    .waitFor();
+  await click(/🎧 Practice/);
+  await click(/🔎 Notes/);
+  assert.equal(await front.inputValue(), 'Mine');
+  if (process.env.SCREENSHOT_DIR) {
+    await page.screenshot({ path: `${process.env.SCREENSHOT_DIR}/note.png` });
+  }
+  confirms.push('No');
+  await click('Back to results');
+  assert.equal(await front.inputValue(), 'Mine');
+  confirms.push('Yes');
+  await click('Reload from Anki');
+  await page.waitForFunction(
+    () => document.getElementById('note-field-0').value === 'From Anki'
+  );
+  assert.deepEqual(searches.at(-1), [null, 'nid:51', 0, 1]);
+  await click('Back to results');
+  await visible('From Anki');
+  assert.equal(edits.length + confirms.length, 0);
   assert.deepEqual(errors, []);
   console.log(
-    'Desktop practice, audio, resume, review, recent lessons, unavailable history, study, archive import and archive export passed.'
+    'Desktop practice, audio, resume, review, recent lessons, unavailable history, study, note editing, archive import and archive export passed.'
   );
 } finally {
   await browser.close();

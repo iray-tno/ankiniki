@@ -106,6 +106,8 @@ scheduler. The shared-core migration can use their fixtures and screen contracts
       Native storage and FFI outside the static widget.
 - [x] Study new cards from the desktop, within the deck's daily limit; not yet
       checked against a real Anki.
+- [x] Search existing notes and edit their fields and tags in the desktop; not
+      yet checked against a real Anki.
 
 ## Milestone 3: independent learning
 

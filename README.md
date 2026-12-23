@@ -25,7 +25,7 @@ audio offline. See [desktop practice](docs/reference/desktop-practice.md).
 | CLI        | TypeScript, Commander           | Note/deck management, import/export, study, AnkiWeb sync |
 | Shared     | TypeScript, Zod                 | AnkiConnect client, parsers, types and validation        |
 | Rust core  | Rust library                    | Exchange archives and import plans; used by the desktop  |
-| Desktop    | Tauri 2, Rust, React, Hozo/Vite | Anki decks, cards, study, offline practice, import plans |
+| Desktop    | Tauri 2, Rust, React, Hozo/Vite | Anki decks, notes, study, archives, offline practice     |
 | VS Code    | TypeScript extension            | Selection/code cards and file generation                 |
 | ML service | Python, FastAPI                 | Optional content processing and generation               |
 | Mobile     | Planned React Native + Hozo     | Shared screens; no mobile application exists yet         |

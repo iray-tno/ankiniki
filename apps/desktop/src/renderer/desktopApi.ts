@@ -2,10 +2,12 @@ import { invoke } from '@tauri-apps/api/core';
 import { listen, type UnlistenFn } from '@tauri-apps/api/event';
 import { ask, message } from '@tauri-apps/plugin-dialog';
 import type {
+  AnkiNote,
   AppSettings,
   ArchiveExport,
   ArchiveImport,
   ArchivePreview,
+  NoteEdit,
   StudyCards,
 } from './types';
 
@@ -83,6 +85,17 @@ export const desktopApi = {
       ankiCommand('study_cards', { deck, limit }),
     answerCard: (cardId: number, ease: 1 | 2 | 3 | 4): Promise<void> =>
       ankiCommand('answer_card', { cardId, ease }),
+    /** Notes matching an Anki search, newest first; an empty deck means all. */
+    searchNotes: (
+      deck: string,
+      query: string,
+      offset: number,
+      limit: number
+    ): Promise<{ notes: AnkiNote[]; total: number }> =>
+      ankiCommand('search_notes', { deck: deck || null, query, offset, limit }),
+    /** Returns the note as stored. Refused if it changed since it was loaded. */
+    editNote: (noteId: number, edit: NoteEdit): Promise<AnkiNote> =>
+      ankiCommand('edit_note', { noteId, edit }),
     sync: (): Promise<void> => ankiCommand('sync_anki'),
     /** Asks where to save and exports the deck; null when cancelled. */
     exportArchive: (deck: string): Promise<ArchiveExport | null> =>

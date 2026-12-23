@@ -38,6 +38,13 @@ export function Layout({
           </button>
 
           <button
+            className={`nav-button ${currentView === 'notes' ? 'active' : ''}`}
+            onClick={() => onViewChange('notes')}
+          >
+            🔎 Notes
+          </button>
+
+          <button
             className={`nav-button ${currentView === 'study' ? 'active' : ''}`}
             onClick={() => onViewChange('study')}
             disabled={!selectedDeck}
