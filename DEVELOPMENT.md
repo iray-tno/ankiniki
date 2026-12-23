@@ -31,7 +31,7 @@ the VS Code extension and builds the desktop frontend. Use
 `mise exec -- npm run ci` for the full implemented verification suite.
 
 The desktop calls AnkiConnect directly through Tauri Rust commands
-(`apps/desktop/src-tauri/src/anki_commands.rs`) for decks, card creation, study and sync,
+(`apps/desktop/src-tauri/src/anki_commands.rs`) for decks, card creation, note editing, study and sync,
 and persists settings in Rust. CLI `note import` runs in-process through
 `@ankiniki/shared`; CLI `note generate` and the VS Code extension call the
 optional ML service directly (`MlServiceClient`). There is no Express backend.

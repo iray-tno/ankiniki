@@ -1,0 +1,50 @@
+form.archive-form {
+  margin-bottom: 0.5rem;
+}
+.archive-form input,
+.note-field input,
+.note-field textarea {
+  min-width: 0;
+  padding: 0.6rem;
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  background: var(--bg-primary);
+  color: var(--text-primary);
+}
+.archive-form input {
+  flex: 2 1 14rem;
+}
+.note-field {
+  display: grid;
+  gap: 0.35rem;
+}
+.note-field label {
+  font-weight: 600;
+}
+.note-field textarea {
+  font-family: ui-monospace, Consolas, monospace;
+  resize: vertical;
+}
+.note-list {
+  display: grid;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+  padding: 0;
+  list-style: none;
+}
+.note-list li {
+  min-width: 0;
+}
+.note-list button {
+  width: 100%;
+  text-align: left;
+}
+.note-list button > span {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.note-list .practice-note {
+  font-weight: 400;
+}

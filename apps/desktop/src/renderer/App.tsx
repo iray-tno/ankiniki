@@ -5,6 +5,7 @@ import { CardEditor } from './components/CardEditor';
 import { StudyView } from './components/StudyView';
 import { Settings } from './components/Settings';
 import { PracticeView } from './components/PracticeView';
+import { NotesView } from './components/NotesView';
 import { ArchiveExportView } from './components/ArchiveExportView';
 import { ArchiveImportView } from './components/ArchiveImportView';
 
@@ -14,6 +15,7 @@ import { applyTheme } from './theme';
 export type DesktopView =
   | 'decks'
   | 'editor'
+  | 'notes'
   | 'study'
   | 'practice'
   | 'import'
@@ -104,6 +106,7 @@ function App() {
         return <StudyView selectedDeck={selectedDeck} />;
       case 'practice':
         return <PracticeView />;
+      case 'notes':
       case 'import':
       case 'export':
         return null; // Always mounted below.
@@ -120,6 +123,10 @@ function App() {
         selectedDeck={selectedDeck}
       >
         {renderCurrentView()}
+        {/* Hiding keeps unsaved edits. */}
+        <div hidden={currentView !== 'notes'}>
+          <NotesView active={currentView === 'notes'} />
+        </div>
         {/* An import keeps running, so its result must outlive a view change. */}
         <div hidden={currentView !== 'import'}>
           <ArchiveImportView />

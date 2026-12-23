@@ -45,6 +45,21 @@ export interface AnkiCardInfo {
   type?: number;
 }
 
+export interface AnkiNote {
+  noteId: number;
+  modelName: string;
+  /** Raw HTML, in the order of the note type. */
+  fields: { name: string; value: string }[];
+  tags: string[];
+  cards: number;
+}
+
+/** Only the changed parts, each with the state it was based on. */
+export interface NoteEdit {
+  fields: { name: string; before: string; after: string }[];
+  tags?: { before: string[]; after: string[] };
+}
+
 export interface StudyCards {
   cards: AnkiCardInfo[];
   /** Available today, before applying the session size. */
