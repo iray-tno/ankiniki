@@ -1,4 +1,4 @@
-// Practice and import preview: exercise the production renderer with the native picker and disk IPC stubbed.
+// Practice and archive import: exercise the production renderer with the native picker and disk IPC stubbed.
 // Rust tests separately verify actual filesystem access and persistence.
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
@@ -50,6 +50,24 @@ try {
   let recent = [];
   let missing = false;
   let archive = 'empty-collection';
+  let previewId = 0;
+  const preview = name => ({
+    id: ++previewId,
+    fileName: 'deck.zip',
+    createdAt: '2026-12-21T09:00:00Z',
+    generator: 'ankiniki-fixture 1',
+    sourceDecks: ['Programming'],
+    plan: plans[name],
+  });
+  const written = {
+    modelsCreated: ['Cloze'],
+    decksCreated: ['Programming::Rust'],
+    mediaStored: ['cue.wav'],
+    notesAdded: [{ sourceNoteId: 1, noteId: 2 }],
+    cardsMoved: 1,
+    warnings: [],
+  };
+  const answers = [];
   await page.exposeFunction('mockInvoke', (command, args) => {
     switch (command) {
       case 'plugin:event|listen':
@@ -73,13 +91,10 @@ try {
         if (!archive) {
           throw 'Invalid exchange archive\n- notes.json: changed';
         }
-        return {
-          fileName: 'deck.zip',
-          createdAt: '2026-12-21T09:00:00Z',
-          generator: 'ankiniki-fixture 1',
-          sourceDecks: ['Programming'],
-          plan: plans[archive],
-        };
+        return preview(archive);
+      case 'apply_archive_import':
+        assert.equal(args.id, previewId);
+        return answers.shift()();
       case 'forget_recent_lesson':
         recent = recent.filter(lesson => lesson.id !== args.id);
         return null;
@@ -167,6 +182,50 @@ try {
   await visible('No conflicts. This archive can be imported.');
   await visible('3 new, 0 blocked, 1 card to move to another deck');
   await visible('Programming::Rust');
+  // An error keeps the preview; a changed Anki shows a new plan instead.
+  const importNotes = 'Import 3 notes into Anki';
+  answers.push(() => {
+    throw 'Cannot connect to AnkiConnect';
+  });
+  await click(importNotes);
+  await visible('Cannot connect to AnkiConnect');
+  answers.push(() => ({ status: 'changed', preview: preview('conflicts') }));
+  await click(importNotes);
+  await page.getByText(/changed since the preview/).waitFor();
+  assert.equal(
+    await page.getByRole('button', { name: importNotes }).count(),
+    0
+  );
+  // The result survives leaving the screen while the import runs.
+  await click('Open archive');
+  let finish;
+  const running = new Promise(resolve => (finish = resolve));
+  answers.push(() => running);
+  await click(importNotes);
+  assert.ok(
+    await page.getByRole('button', { name: 'Importing…' }).isDisabled()
+  );
+  await click(/🎧 Practice/);
+  finish({ status: 'applied', result: written });
+  await click(/📦 Import/);
+  await visible('Import finished: 1 note added.');
+  assert.equal(
+    await page.getByRole('button', { name: importNotes }).count(),
+    0
+  );
+  await click('Open archive');
+  answers.push(() => ({
+    status: 'applied',
+    result: {
+      ...written,
+      warnings: ['note 1: different cards'],
+      failure: { step: 'note', item: 'note 3', message: 'no collection' },
+    },
+  }));
+  await click(importNotes);
+  await visible('Import stopped at adding "note 3": no collection');
+  await visible('note 1: different cards');
+  assert.equal(answers.length, 0);
   archive = 'conflicts';
   await click('Open archive');
   await visible(
@@ -182,7 +241,7 @@ try {
   assert.equal(await page.getByText('deck.zip').count(), 0);
   assert.deepEqual(errors, []);
   console.log(
-    'Desktop practice, audio, resume, review, recent lessons, unavailable history and archive import preview passed.'
+    'Desktop practice, audio, resume, review, recent lessons, unavailable history and archive import passed.'
   );
 } finally {
   await browser.close();
