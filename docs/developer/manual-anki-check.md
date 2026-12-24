@@ -182,6 +182,26 @@ mise exec -- npx tsx scripts/manual-anki-check.mjs compare temp/manual-check/fro
    - [ ] 「表示後に変わったので書き込まなかった」という意味の英語の案内が出て、ノート3件が `blocked` の新しい計画に変わる。
    - [ ] Ankiのノートは増えていない（ブラウザで `"deck:Ankiniki Check*"` を検索して10枚）。
 
+### 3-3. 既存ノートの更新
+
+2-5と同じく、先に `make` で `update.zip` を作り直す。
+
+1. **Update them from the archive, and add the rest** を選び、**Open archive** で `update.zip` を選ぶ。
+   - [ ] `1 note to update` と、裏面の前後、追加するタグ `updated` が表示される。3-2で足したノートは出ない。
+2. **Do not change them; stop if the archive has any** に切り替える。
+   - [ ] ノート3件が `blocked` になり、書き込むボタンが消える。**Update them…** に戻すと、元の計画に戻る。
+3. **Update 1 note in Anki** を押し、確認で「いいえ」にあたるほうを選ぶ。
+   - [ ] 何も変わらず、計画とボタンが残る。
+4. もう一度押し、「はい」にあたるほうを選ぶ。
+   - [ ] `Import finished: 0 notes added, 1 updated.` と表示され、`Warnings` がない。
+   - [ ] Ankiでノートの裏面とタグが変わり、カードのデッキと予定は変わっていない。
+5. 同じノートの裏面をAnkiのブラウザで書き換え、別のノートを選んでから、**Open archive** で `update.zip` を開き直す。
+   - [ ] `edited in Anki after the archive was created` と表示され、書き込むボタンは出ない。
+6. **Also overwrite notes edited in Anki after the archive was created** を選ぶ。まだ書き込まない。
+   - [ ] 書き換えた文章が **Now** に、アーカイブの文章が **New** に出る。
+7. `update.zip` を開き直す。
+   - [ ] 上書きの選択は外れていて、また止まる。
+
 ## 4. デスクトップの基本操作（`ankiniki-b`）
 
 1. **Decks** でデッキ `Ankiniki Check Desktop` を作る。

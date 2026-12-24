@@ -50,3 +50,57 @@
   background: var(--bg-primary);
   color: var(--text-primary);
 }
+.archive-mode {
+  display: grid;
+  gap: 0.35rem;
+  margin-bottom: 1rem;
+  border: 0;
+}
+.archive-mode legend {
+  margin-bottom: 0.35rem;
+  font-weight: 600;
+}
+.archive-mode label {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+}
+.note-update {
+  display: grid;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  background: var(--bg-primary);
+}
+.note-update h4 {
+  font-size: 1rem;
+  font-weight: 600;
+}
+.update-text {
+  display: flex;
+  gap: 0.75rem;
+  margin-top: 0.25rem;
+}
+.update-text > span {
+  flex: 0 0 2.5rem;
+  color: var(--text-secondary);
+}
+.update-text pre {
+  flex: 1;
+  min-width: 0;
+  max-height: 16rem;
+  overflow: auto;
+  font-size: 0.875rem;
+  white-space: pre-wrap;
+}
+/* The colors do not carry the meaning alone: "Now" and "New" do. */
+.update-text del,
+.update-text ins {
+  text-decoration: none;
+  background: color-mix(in srgb, var(--danger-color) 25%, transparent);
+}
+.update-text ins {
+  background: color-mix(in srgb, var(--success-color) 25%, transparent);
+}

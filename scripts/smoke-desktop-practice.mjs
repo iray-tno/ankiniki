@@ -11,7 +11,14 @@ const audio = [(await read(`${fixture}/audio/cue.wav`)).toString('base64')];
 const plans = {};
 for (const name of ['empty-collection', 'conflicts']) {
   const file = `docs/examples/exchange/import-plans/expected/${name}.json`;
-  plans[name] = JSON.parse(await read(file)).plan;
+  const create = JSON.parse(await read(file)).plan;
+  const { canApply } = create;
+  plans[name] = { create, updates: [], unchanged: [], blocked: [], canApply };
+}
+const updatePlans = {};
+for (const name of ['updates', 'blocked', 'overwrite-newer']) {
+  const file = `docs/examples/exchange/update-plans/expected/${name}.json`;
+  updatePlans[name] = JSON.parse(await read(file));
 }
 const { app } = JSON.parse(
   await read('apps/desktop/src-tauri/tauri.conf.json')
@@ -51,13 +58,16 @@ try {
   let missing = false;
   let archive = 'empty-collection';
   let previewId = 0;
-  const preview = name => ({
+  const importOnly = { update: false, overwriteNewer: false };
+  const update = { update: true, overwriteNewer: false };
+  const preview = (name, mode = importOnly) => ({
     id: ++previewId,
     fileName: 'deck.zip',
     createdAt: '2026-12-21T09:00:00Z',
     generator: 'ankiniki-fixture 1',
     sourceDecks: ['Programming'],
-    plan: plans[name],
+    mode,
+    plan: mode.update ? updatePlans[name] : plans[name],
   });
   const written = {
     modelsCreated: ['Cloze'],
@@ -66,8 +76,10 @@ try {
     notesAdded: [{ sourceNoteId: 1, noteId: 2 }],
     cardsMoved: 1,
     warnings: [],
+    notesUpdated: [],
   };
   const answers = [];
+  const replans = [];
   const note = (noteId, front, tags = ['kept']) => ({
     noteId,
     modelName: 'Basic',
@@ -161,7 +173,10 @@ try {
         if (!archive) {
           throw 'Invalid exchange archive\n- notes.json: changed';
         }
-        return preview(archive);
+        return preview(archive, args.mode);
+      case 'replan_archive_import':
+        assert.equal(args.id, previewId);
+        return replans.shift()(args.mode);
       case 'apply_archive_import':
         assert.equal(args.id, previewId);
         return answers.shift()();
@@ -302,6 +317,79 @@ try {
     'This archive cannot be imported until the conflicts are resolved.'
   );
   await visible('Media "diagram.svg": a different file with this name exists');
+
+  // Existing notes: every change is shown, and confirmed before writing.
+  const keep = page.getByLabel(/^Do not change them/);
+  const bringUpToDate = page.getByLabel(/^Update them from the archive/);
+  const overwrite = page.getByLabel(/^Also overwrite notes edited in Anki/);
+  replans.push(() => {
+    throw 'This AnkiConnect cannot plan an archive update';
+  });
+  await bringUpToDate.click();
+  await visible('This AnkiConnect cannot plan an archive update');
+  assert.ok(await keep.isChecked());
+  assert.equal(await overwrite.count(), 0);
+  replans.push(mode => {
+    assert.deepEqual(mode, update);
+    return preview('blocked', mode);
+  });
+  await bringUpToDate.click();
+  await visible(
+    'Note 1700000000002: edited in Anki after the archive was created'
+  );
+  await visible('0 new, 3 blocked, 0 cards to move to another deck');
+  assert.equal(await page.getByRole('button', { name: /^Update/ }).count(), 0);
+  replans.push(mode => {
+    assert.deepEqual(mode, { update: true, overwriteNewer: true });
+    return preview('overwrite-newer', mode);
+  });
+  await overwrite.click();
+  await visible('2 notes to update, 1 unchanged');
+  await visible('typed later');
+  assert.ok(await overwrite.isChecked());
+
+  // Overwriting is not carried over to the next archive.
+  archive = 'updates';
+  await click('Open archive');
+  await visible('Update 2 notes and import 1 note');
+  assert.equal(await overwrite.count(), 0);
+  assert.deepEqual(
+    await page
+      .locator('.note-update')
+      .first()
+      .locator('del, ins')
+      .allInnerTexts(),
+    [
+      '}}.',
+      '::memory management}} and {{c2::borrowing}}.\n<img src="diagram.svg">',
+    ]
+  );
+  if (process.env.SCREENSHOT_DIR) {
+    await page.screenshot({
+      path: `${process.env.SCREENSHOT_DIR}/update.png`,
+      fullPage: true,
+    });
+  }
+  confirms.push('No');
+  await click('Update 2 notes and import 1 note');
+  await page
+    .getByRole('button', { name: 'Update 2 notes and import 1 note' })
+    .waitFor();
+  assert.equal(confirms.length, 0);
+  confirms.push('Yes');
+  answers.push(() => ({
+    status: 'applied',
+    result: {
+      ...written,
+      notesUpdated: [{ sourceNoteId: 2, noteId: 2 }],
+      failure: { step: 'update', item: 'note 3', message: 'changed in Anki' },
+    },
+  }));
+  await click('Update 2 notes and import 1 note');
+  await visible('Import stopped at updating "note 3": changed in Anki');
+  await visible('1 added, 1 updated');
+  assert.equal(answers.length + replans.length + confirms.length, 0);
+
   archive = null;
   await click('Open archive');
   await page

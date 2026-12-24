@@ -1,7 +1,15 @@
 import type {
-  ExchangeImportPlan,
-  ExchangeImportResult,
+  ExchangeUpdatePlan,
+  ExchangeUpdateResult,
 } from '@ankiniki/shared';
+
+/** What to do with notes that already exist in Anki. */
+export interface ImportMode {
+  /** Update them. Otherwise they block the import as duplicates. */
+  update: boolean;
+  /** Also overwrite notes edited in Anki after the archive was created. */
+  overwriteNewer: boolean;
+}
 
 /** What importing an exchange archive would do, planned by the Rust core. */
 export interface ArchivePreview {
@@ -11,7 +19,9 @@ export interface ArchivePreview {
   createdAt: string;
   generator: string;
   sourceDecks: string[];
-  plan: ExchangeImportPlan;
+  mode: ImportMode;
+  /** Without update mode, only its `create` part is used. */
+  plan: ExchangeUpdatePlan;
 }
 
 export interface ArchiveExport {
@@ -23,7 +33,7 @@ export interface ArchiveExport {
 }
 
 export type ArchiveImport =
-  | { status: 'applied'; result: ExchangeImportResult }
+  | { status: 'applied'; result: ExchangeUpdateResult }
   /** Something changed since the preview; nothing was written. */
   | { status: 'changed'; preview: ArchivePreview };
 

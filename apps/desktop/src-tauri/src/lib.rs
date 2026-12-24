@@ -135,6 +135,7 @@ pub fn run() {
             progress::save_progress,
             archive_export::export_archive,
             archive_import::preview_archive_import,
+            archive_import::replan_archive_import,
             archive_import::apply_archive_import,
             anki_commands::anki_version,
             anki_commands::list_decks,
