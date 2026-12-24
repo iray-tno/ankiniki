@@ -111,7 +111,8 @@ scheduler. The shared-core migration can use their fixtures and screen contracts
       in the native window.
 - [x] Play a card's audio in the desktop's study screen, except text-to-speech;
       not yet checked against a real Anki.
-- [ ] Render MathJax in the desktop's study screen.
+- [x] Render MathJax in the desktop's study screen; not yet checked against a
+      real Anki.
 - [x] Search existing notes and edit their fields and tags in the desktop; not
       yet checked against a real Anki.
 

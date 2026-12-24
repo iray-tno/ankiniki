@@ -470,6 +470,35 @@ try {
     [3, 2],
     [1, 3],
   ]);
+  // Formulas, with the texts that must be left alone or fail on their own.
+  studyCards = [
+    studyCard(
+      4,
+      2,
+      'Math \\(\\frac{a}{b}\\) \\(x < [...]\\)<code>\\(code\\)</code>'.replace(
+        '<',
+        '&lt;'
+      ) + '\\[\\ce{H2O}\\text{ 日本語 }\\sum_{i=1}^n i\\] \\(\\frac{a}\\)',
+      ''
+    ),
+  ];
+  await click('Reload');
+  await shows('Question', 'Math');
+  const formulas = side('Question').locator('mjx-container');
+  assert.equal(await formulas.count(), 4);
+  assert.equal(await formulas.locator('svg').count(), 4);
+  assert.equal(await side('Question').locator('[display="true"]').count(), 1);
+  await shows('Question', '\\(code\\)');
+  await formulas.filter({ hasText: '日本語' }).waitFor();
+  const size = await formulas.first().boundingBox();
+  assert.ok(size.width > 5 && size.width < 60 && size.height > 15);
+  if (process.env.SCREENSHOT_DIR) {
+    await page.screenshot({ path: `${process.env.SCREENSHOT_DIR}/math.png` });
+  }
+
+  await click('Show Answer');
+  await click('Good');
+
   // The deck's options can turn automatic playback off.
   studyCards = [studyCard(1, 2, '[anki:play:q:0]Q1', '')];
   autoplay = false;
