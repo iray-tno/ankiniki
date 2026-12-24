@@ -1,6 +1,6 @@
 //! Choosing cards for a study session and answering them.
 
-use std::collections::HashMap;
+use std::collections::{BTreeSet, HashMap};
 
 use base64::{engine::general_purpose::STANDARD, Engine};
 use serde::{Deserialize, Serialize};
@@ -8,6 +8,8 @@ use serde_json::{json, Value};
 
 use super::collect::read_media;
 use super::{deck_search, AnkiClient, AnkiError, DEFAULT_TIMEOUT};
+use crate::card_sounds::{card_sounds, CardSounds, RenderedCard};
+use crate::import_plan::ModelDefinition;
 
 #[derive(Debug, Clone, Serialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
@@ -18,6 +20,11 @@ pub struct StudyCards {
     pub due: usize,
     /// New cards Anki still allows today, before applying the limit.
     pub new: usize,
+    /// The audio files of the cards that have any, by card ID. A card with audio
+    /// is left out when Anki did not return its note type.
+    pub sounds: HashMap<i64, CardSounds>,
+    /// Whether the deck's options play audio when a side is shown.
+    pub autoplay: bool,
 }
 
 /// The `queue` of cards whose `due` is a time today, in seconds since 1970.
@@ -32,6 +39,11 @@ struct CardState {
 #[derive(Deserialize)]
 struct DeckStats {
     new_count: usize,
+}
+
+#[derive(Deserialize)]
+struct DeckConfig {
+    autoplay: bool,
 }
 
 impl AnkiClient {
@@ -66,17 +78,54 @@ impl AnkiClient {
         ids.extend(new);
         ids.truncate(limit);
 
-        let cards = if ids.is_empty() {
+        let cards: Vec<Value> = if ids.is_empty() {
             Vec::new()
         } else {
             self.request("cardsInfo", json!({ "cards": ids }), DEFAULT_TIMEOUT)
                 .await?
         };
+        let sounds = self.sounds(&cards).await;
+        // Cards can be studied without this, so a failure keeps Anki's default.
+        let autoplay = sounds.is_empty()
+            || self
+                .request("getDeckConfig", json!({ "deck": deck }), DEFAULT_TIMEOUT)
+                .await
+                .map_or(true, |config: DeckConfig| config.autoplay);
         Ok(StudyCards {
             cards,
             due,
             new: new_count,
+            sounds,
+            autoplay,
         })
+    }
+
+    /// Cards can be studied without their audio, so failures leave it out.
+    async fn sounds(&self, cards: &[Value]) -> HashMap<i64, CardSounds> {
+        let cards: Vec<_> = cards
+            .iter()
+            .filter_map(|card| RenderedCard::deserialize(card).ok())
+            .filter(RenderedCard::has_sounds)
+            .collect();
+        let names: BTreeSet<_> = cards.iter().map(|card| &card.model_name).collect();
+        if names.is_empty() {
+            return HashMap::new();
+        }
+        let models: Vec<ModelDefinition> = self
+            .request(
+                "findModelsByName",
+                json!({ "modelNames": names }),
+                DEFAULT_TIMEOUT,
+            )
+            .await
+            .unwrap_or_default();
+        cards
+            .iter()
+            .filter_map(|card| {
+                let model = models.iter().find(|m| m.name == card.model_name)?;
+                Some((card.card_id, card_sounds(card, model)))
+            })
+            .collect()
     }
 
     async fn find_cards(&self, query: &str) -> Result<Vec<i64>, AnkiError> {
@@ -172,6 +221,49 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn finds_the_audio_files_of_the_cards() {
+        let mut server = Server::new_async().await;
+        deck(&mut server, json!([1, 2]), json!([]), 0).await;
+        let card = |id: i64, question: &str| {
+            json!({
+                "cardId": id,
+                "ord": 0,
+                "modelName": "Listening",
+                "fields": { "Audio": { "value": "[sound:a.mp3]", "order": 0 } },
+                "question": question,
+                "answer": question,
+            })
+        };
+        let cards = json!([card(1, "[anki:play:q:0]"), card(2, "none")]);
+        mock(&mut server, "cardsInfo", json!({}), cards).await;
+        let client = AnkiClient::new(server.url());
+
+        // Without the note type or the options, the cards are still returned.
+        let study = client.study_cards("Rust", 20).await.unwrap();
+        assert_eq!((study.cards.len(), study.sounds.len()), (2, 0));
+        assert!(study.autoplay);
+
+        let model = json!([{
+            "name": "Listening", "type": 0, "css": "", "flds": [],
+            "tmpls": [{ "name": "Card 1", "ord": 0, "qfmt": "{{Audio}}", "afmt": "{{FrontSide}}" }],
+        }]);
+        let names = json!({ "modelNames": ["Listening"] });
+        mock(&mut server, "findModelsByName", names, model).await;
+        let options = json!({ "autoplay": false, "name": "Default" });
+        mock(
+            &mut server,
+            "getDeckConfig",
+            json!({ "deck": "Rust" }),
+            options,
+        )
+        .await;
+        let study = client.study_cards("Rust", 20).await.unwrap();
+        let sounds = json!({ "1": { "question": ["a.mp3"], "answer": [] } });
+        assert_eq!(json!(study.sounds), sounds);
+        assert!(!study.autoplay);
+    }
+
+    #[tokio::test]
     async fn respects_a_used_up_new_limit() {
         let mut server = Server::new_async().await;
         deck(&mut server, json!([]), json!([1, 2]), 0).await;
@@ -184,6 +276,8 @@ mod tests {
             cards: vec![],
             due: 0,
             new: 0,
+            sounds: HashMap::new(),
+            autoplay: true,
         };
         assert_eq!(client.study_cards("Rust", 20).await, Ok(empty));
         info.assert_async().await;

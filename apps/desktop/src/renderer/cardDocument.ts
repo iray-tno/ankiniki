@@ -1,3 +1,4 @@
+import { soundLabel, soundsOn, type CardSide } from './cardSounds';
 import type { AnkiCardInfo } from './types';
 
 /** Base64 contents of a file in Anki's media folder; null when missing. */
@@ -46,7 +47,7 @@ function mediaName(reference: string): string | null {
  */
 export async function buildCardDocument(
   card: AnkiCardInfo,
-  side: 'question' | 'answer',
+  side: CardSide,
   readMedia: ReadMedia
 ): Promise<string> {
   const embed = async (reference: string): Promise<string | null> => {
@@ -59,10 +60,13 @@ export async function buildCardDocument(
     return `data:${type ?? 'application/octet-stream'};base64,${data}`;
   };
 
+  const sounds = soundsOn(card, side);
   const html = card[side]
-    .replace(
-      /\[anki:play:[qa]:\d+\]/g,
-      '<span title="Play audio in Anki">🔊</span>'
+    .replace(/\[anki:play:[qa]:\d+\]/g, mark =>
+      soundLabel(
+        sounds.findIndex(sound => sound.mark === mark),
+        sounds.length
+      )
     )
     // Anki puts a text box here, and the expected text on the answer side.
     .replace(/\[\[type:([^\]]+)\]\]/g, (_, target: string) => {

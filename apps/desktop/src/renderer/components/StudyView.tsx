@@ -1,8 +1,10 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { buildCardDocument } from '../cardDocument';
+import { soundsOn, type CardSide } from '../cardSounds';
 import { desktopApi } from '../desktopApi';
 import { nextCard, type QueuedCard } from '../studyQueue';
-import type { AnkiCardInfo } from '../types';
+import type { AnkiCardInfo, StudyCards } from '../types';
+import { CardAudio } from './CardAudio';
 
 interface StudyViewProps {
   selectedDeck: string | null;
@@ -10,7 +12,7 @@ interface StudyViewProps {
 
 interface CardFrameProps {
   card: AnkiCardInfo;
-  side: 'question' | 'answer';
+  side: CardSide;
 }
 
 /** One side of a card, isolated from the app. */
@@ -49,6 +51,10 @@ export function StudyView({ selectedDeck }: StudyViewProps) {
   const [queue, setQueue] = useState<QueuedCard[]>([]);
   const [current, setCurrent] = useState<QueuedCard>();
   const [available, setAvailable] = useState({ due: 0, new: 0 });
+  const [audio, setAudio] = useState<Pick<StudyCards, 'sounds' | 'autoplay'>>({
+    sounds: {},
+    autoplay: false,
+  });
   const [showAnswer, setShowAnswer] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -71,8 +77,11 @@ export function StudyView({ selectedDeck }: StudyViewProps) {
         cards: raw,
         due,
         new: unseen,
+        sounds,
+        autoplay,
       } = await desktopApi.anki.studyCards(selectedDeck, studySessionSize);
       setAvailable({ due, new: unseen });
+      setAudio({ sounds, autoplay });
       const loaded = raw
         // Anki answers `{}` for a card deleted meanwhile.
         .filter(card => card.cardId)
@@ -186,6 +195,8 @@ export function StudyView({ selectedDeck }: StudyViewProps) {
     );
   }
 
+  const side = showAnswer ? 'answer' : 'question';
+  const { cardId } = current.card;
   return (
     <div className='study-view'>
       <header className='study-header'>
@@ -206,9 +217,11 @@ export function StudyView({ selectedDeck }: StudyViewProps) {
       </header>
 
       <div className='study-content'>
-        <CardFrame
-          card={current.card}
-          side={showAnswer ? 'answer' : 'question'}
+        <CardFrame card={current.card} side={side} />
+        <CardAudio
+          key={`${cardId} ${side}`}
+          sounds={soundsOn(current.card, side, audio.sounds[cardId])}
+          autoplay={audio.autoplay}
         />
 
         {answerError && (

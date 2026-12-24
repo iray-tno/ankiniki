@@ -9,6 +9,7 @@
 pub mod anki_connect;
 pub mod archive;
 mod archive_schema;
+pub mod card_sounds;
 mod consistency;
 mod error;
 mod fields;

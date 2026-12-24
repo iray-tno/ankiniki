@@ -37,6 +37,12 @@ export interface AppSettings {
 }
 
 /** Raw AnkiConnect `cardsInfo` entry (only the fields the desktop reads). */
+/** The files behind a card's audio marks, by number; null is speech. */
+export interface CardSounds {
+  question: (string | null)[];
+  answer: (string | null)[];
+}
+
 export interface AnkiCardInfo {
   cardId: number;
   /** The template's position in the note type, from 0. */
@@ -72,4 +78,8 @@ export interface StudyCards {
   /** Available today, before applying the session size. */
   due: number;
   new: number;
+  /** By card ID; missing for cards whose audio could not be looked up. */
+  sounds: Record<number, CardSounds>;
+  /** Whether the deck's options play audio when a side is shown. */
+  autoplay: boolean;
 }
