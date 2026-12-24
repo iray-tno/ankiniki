@@ -416,7 +416,7 @@ pub(crate) mod tests {
         assert!(text.contains("Not a readable zip"), "{text}");
     }
 
-    fn temp_zip() -> NamedTempFile {
+    pub(crate) fn temp_zip() -> NamedTempFile {
         let mut file = NamedTempFile::new().unwrap();
         file.write_all(&fixture_zip()).unwrap();
         file

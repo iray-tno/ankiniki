@@ -130,6 +130,8 @@ scheduler. The shared-core migration can use their fixtures and screen contracts
 - [x] Add a [local collection](docs/reference/local-collection.md) to the shared
       core: SQLite persistence, review events, FSRS and daily study queues, filled
       from exchange archives.
+- [x] Study it in the desktop without Anki, and save a copy of it. Not yet checked
+      in the native window.
 - [ ] Edit local notes, and set deck options and scheduling parameters.
 - [ ] Preserve the existing Anki workflows and distinguish content exchange,
       AnkiWeb sync and independent device sync.

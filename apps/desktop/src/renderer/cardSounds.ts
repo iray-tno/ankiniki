@@ -1,4 +1,4 @@
-import type { AnkiCardInfo, CardSounds, SoundSource } from './types';
+import type { CardContent, CardSounds, SoundSource } from './types';
 
 export type CardSide = 'question' | 'answer';
 
@@ -14,9 +14,9 @@ const MARK = /\[anki:play:([qa]):(\d+)\]/g;
 
 /** The audio of one side of a card, in the order Anki plays it. */
 export function soundsOn(
-  card: AnkiCardInfo,
+  card: CardContent,
   side: CardSide,
-  files?: CardSounds
+  files?: Pick<CardSounds, CardSide>
 ): CardSound[] {
   const sounds = new Map<string, CardSound>();
   for (const [mark, origin, number] of card[side].matchAll(MARK)) {

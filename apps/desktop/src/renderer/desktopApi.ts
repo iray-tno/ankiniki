@@ -10,6 +10,10 @@ import type {
   ArchivePreview,
   DeckBackup,
   ImportMode,
+  LocalCard,
+  LocalDeck,
+  LocalImport,
+  LocalStudy,
   NoteEdit,
   RecordedUpdate,
   RestoreAnswer,
@@ -49,6 +53,12 @@ function backupStamp(): string {
   const local = new Date(now.getTime() - now.getTimezoneOffset() * 60_000);
   return local.toISOString().slice(0, 19).replace('T', '_').replaceAll(':', '');
 }
+
+/** The time and time zone, which decide what is due today. */
+const clock = () => ({
+  now: Date.now(),
+  utcOffset: -new Date().getTimezoneOffset(),
+});
 
 const STORAGE_KEY = 'ankiniki-settings';
 export const DEFAULT_SETTINGS: AppSettings = {
@@ -156,6 +166,37 @@ export const desktopApi = {
     /** Undoes the update if Anki still gives the plan that was shown. */
     undoUpdate: (id: string, plan: UndoPlan): Promise<UpdateUndo> =>
       ankiCommand('undo_update', { id, plan, now: new Date().toISOString() }),
+  },
+  /** The collection on this computer, which works without Anki. */
+  local: {
+    decks: (): Promise<LocalDeck[]> =>
+      ankiCommand('local_decks', { clock: clock() }),
+    /** Asks for an exchange archive and adds it; null when cancelled. */
+    import: (): Promise<LocalImport | null> => ankiCommand('local_import'),
+    next: (deck: string): Promise<LocalStudy> =>
+      ankiCommand('local_next', { deck, clock: clock() }),
+    /** `event` identifies the answer: sending it again counts once. */
+    answer: (
+      event: string,
+      card: LocalCard,
+      rating: 1 | 2 | 3 | 4,
+      takenMs: number
+    ): Promise<void> =>
+      ankiCommand('local_answer', {
+        event,
+        cardId: card.cardId,
+        version: card.version,
+        rating,
+        takenMs: Math.min(Math.round(takenMs), 3_600_000),
+        clock: clock(),
+      }),
+    media: (cardId: number, name: string): Promise<string | null> =>
+      ankiCommand('local_media', { cardId, name }),
+    /** Asks where to save a copy; null when cancelled. */
+    backUp: (): Promise<string | null> =>
+      ankiCommand('local_back_up', {
+        name: `ankiniki-local-${backupStamp()}.db`,
+      }),
   },
   settings: {
     get: async (): Promise<AppSettings> => {

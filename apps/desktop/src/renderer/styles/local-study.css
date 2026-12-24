@@ -1,0 +1,66 @@
+.local-status,
+.local-error {
+  padding: 0.75rem;
+  border-left: 3px solid var(--success-color);
+  background-color: var(--bg-secondary);
+  color: var(--text-primary);
+  overflow-wrap: anywhere;
+}
+.local-error {
+  border-color: var(--danger-color);
+  white-space: pre-line;
+}
+.local-decks {
+  padding: 0;
+  list-style: none;
+}
+.local-decks li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-block: 0.75rem;
+  border-bottom: 1px solid var(--border-color);
+}
+.local-decks li > div {
+  display: grid;
+  gap: 0.25rem;
+  min-width: 0;
+}
+.local-decks span {
+  color: var(--text-secondary);
+  font-size: 0.875rem;
+}
+.local-study {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  max-width: 800px;
+  margin: 0 auto;
+  padding: 2rem;
+  color: var(--text-primary);
+}
+.local-study header {
+  display: grid;
+  justify-items: start;
+  gap: 0.5rem;
+  margin-bottom: 1.5rem;
+}
+.local-study h1 {
+  font-size: 1.5rem;
+  font-weight: bold;
+}
+.local-study .local-error {
+  margin-bottom: 1.5rem;
+}
+.local-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.75rem;
+}
+.local-actions small {
+  display: block;
+  color: var(--text-secondary);
+  font-weight: normal;
+}

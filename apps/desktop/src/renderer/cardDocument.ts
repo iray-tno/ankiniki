@@ -1,8 +1,8 @@
 import { soundLabel, soundsOn, type CardSide } from './cardSounds';
-import type { AnkiCardInfo } from './types';
+import type { CardContent } from './types';
 
-/** Base64 contents of a file in Anki's media folder; null when missing. */
-type ReadMedia = (name: string) => Promise<string | null>;
+/** Base64 contents of a media file; null when missing. */
+export type ReadMedia = (name: string) => Promise<string | null>;
 
 const MIME: Record<string, string> = {
   avif: 'image/avif',
@@ -49,7 +49,7 @@ function mediaName(reference: string): string | null {
  * decks, so nothing in them may run or reach the app.
  */
 export async function buildCardDocument(
-  card: AnkiCardInfo,
+  card: CardContent,
   side: CardSide,
   dark: boolean,
   readMedia: ReadMedia

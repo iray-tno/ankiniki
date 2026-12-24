@@ -109,6 +109,7 @@ try {
   const backups = [];
   const undos = [];
   const restores = [];
+  const local = [];
   let updates = [];
   const { plan: undoPlan } = JSON.parse(
     await read('docs/examples/exchange/update-records/undo.json')
@@ -193,6 +194,16 @@ try {
       case 'back_up_previewed_notes':
         assert.equal(args.id, previewId);
         return backups.shift()();
+      case 'local_decks':
+      case 'local_import':
+      case 'local_next':
+      case 'local_answer':
+      case 'local_media':
+      case 'local_back_up': {
+        const [expected, answer] = local.shift() ?? [];
+        assert.equal(command, expected);
+        return answer(args);
+      }
       case 'preview_restore':
       case 'apply_restore':
       case 'open_restore_in_anki':
@@ -927,9 +938,134 @@ try {
   await click('Back to results');
   await visible('From Anki');
   assert.equal(edits.length + confirms.length, 0);
+  // Studying without Anki, from an empty collection.
+  local.push(['local_decks', () => []]);
+  await click(/💻 On this computer/);
+  await visible('No decks yet.');
+  local.push(['local_import', () => null]);
+  await click('Add an archive');
+  const localDeck = { name: 'Programming', cards: 2, new: 2, learning: 0 };
+  local.push(
+    [
+      'local_import',
+      () => ({
+        fileName: 'deck.zip',
+        added: 2,
+        updated: 0,
+        unchanged: 0,
+        older: 1,
+      }),
+    ],
+    [
+      'local_decks',
+      ({ clock }) => {
+        assert.ok(clock.now > 0 && Number.isInteger(clock.utcOffset));
+        return [
+          { ...localDeck, review: 0 },
+          { ...localDeck, name: 'Programming::Rust', cards: 1, review: 0 },
+        ];
+      },
+    ]
+  );
+  await page.waitForFunction(() =>
+    [...document.querySelectorAll('button')].some(
+      button => button.textContent === 'Add an archive' && !button.disabled
+    )
+  );
+  await click('Add an archive');
+  await visible(
+    'deck.zip: 2 notes added, 0 updated, 0 unchanged, 1 left alone because they are newer here.'
+  );
+  if (process.env.SCREENSHOT_DIR) {
+    await page.screenshot({
+      path: `${process.env.SCREENSHOT_DIR}/local-decks.png`,
+    });
+  }
+  local.push(['local_back_up', ({ name }) => `C:\\copies\\${name}`]);
+  await click('Save a copy');
+  await page
+    .getByText(/^Copy saved: .*ankiniki-local-\d{4}-\d\d-\d\d_\d{6}\.db$/)
+    .waitFor();
+
+  const localCard = {
+    cardId: 5,
+    version: 0,
+    ord: 0,
+    state: 'new',
+    question: '<style>.card{color:teal}</style>local front <img src="a.png">',
+    answer: '<style></style>local back [anki:play:a:0]',
+    fields: {},
+    sounds: { question: [], answer: ['a.wav'] },
+    due: [{ minutes: 1 }, { minutes: 6 }, { minutes: 10 }, { days: 8 }],
+  };
+  const left = { new: 2, learning: 0, review: 0 };
+  local.push(
+    [
+      'local_next',
+      args => {
+        assert.equal(args.deck, 'Programming');
+        return { card: localCard, left };
+      },
+    ],
+    [
+      'local_media',
+      args => {
+        assert.deepEqual([args.cardId, args.name], [5, 'a.png']);
+        return pixel;
+      },
+    ]
+  );
+  await click('Study Programming');
+  await visible('Left today: 2 new, 0 learning, 0 to review');
+  await page
+    .frameLocator('iframe[title="Question"]')
+    .getByText('local front')
+    .waitFor();
+  local.push(['local_media', () => audio[0]]);
+  await click('Show answer');
+  await page
+    .frameLocator('iframe[title="Answer"]')
+    .getByText('local back')
+    .waitFor();
+  await page.getByText('8 days').waitFor();
+  if (process.env.SCREENSHOT_DIR) {
+    await page.screenshot({
+      path: `${process.env.SCREENSHOT_DIR}/local-study.png`,
+    });
+  }
+  // Trying again after an error sends the same event.
+  const events = [];
+  const saved5 = fails => args => {
+    events.push(args.event);
+    assert.deepEqual([args.cardId, args.version, args.rating], [5, 0, 3]);
+    assert.ok(Number.isInteger(args.takenMs) && args.clock.now > 0);
+    if (fails) {
+      throw 'database is locked';
+    }
+  };
+  local.push(['local_answer', saved5(true)]);
+  await click(/^Good/);
+  await page.getByText(/^database is locked/).waitFor();
+  local.push(
+    ['local_answer', saved5(false)],
+    [
+      'local_next',
+      () => ({ card: null, left: { new: 0, learning: 1, review: 0 } }),
+    ]
+  );
+  await click(/^Good/);
+  await visible('Nothing to study now');
+  await visible('Cards still in learning come back later today.');
+  assert.equal(events.length, 2);
+  assert.equal(events[0], events[1]);
+  local.push(['local_decks', () => []]);
+  await click('Back to the decks');
+  await visible('No decks yet.');
+  assert.equal(local.length, 0);
+
   assert.deepEqual(errors, []);
   console.log(
-    'Desktop practice, audio, resume, review, recent lessons, unavailable history, study, note editing, archive import and archive export passed.'
+    'Desktop practice, audio, resume, review, recent lessons, unavailable history, study, note editing, archive import, archive export and local study passed.'
   );
 } finally {
   await browser.close();

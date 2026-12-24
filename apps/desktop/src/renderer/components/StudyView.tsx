@@ -1,63 +1,13 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { buildCardDocument } from '../cardDocument';
-import { soundsOn, type CardSide } from '../cardSounds';
+import { soundsOn } from '../cardSounds';
 import { desktopApi } from '../desktopApi';
 import { nextCard, type QueuedCard } from '../studyQueue';
-import { useAppearance } from '../theme';
-import type { AnkiCardInfo, StudyCards } from '../types';
+import type { StudyCards } from '../types';
 import { CardAudio } from './CardAudio';
+import { CardFrame } from './CardFrame';
 
 interface StudyViewProps {
   selectedDeck: string | null;
-}
-
-interface CardFrameProps {
-  card: AnkiCardInfo;
-  side: CardSide;
-}
-
-/** One side of a card, isolated from the app. */
-function CardFrame({ card, side }: CardFrameProps) {
-  const appearance = useAppearance();
-  const [shown, setShown] = useState<
-    CardFrameProps & { appearance: string; html: string }
-  >();
-
-  useEffect(() => {
-    let current = true;
-    buildCardDocument(
-      card,
-      side,
-      appearance === 'dark',
-      desktopApi.anki.cardMedia
-    ).then(html => {
-      if (current) {
-        setShown({ card, side, appearance, html });
-      }
-    });
-    return () => {
-      current = false;
-    };
-  }, [card, side, appearance]);
-
-  // Never show the previous card's answer while this one is prepared. This also
-  // makes every frame a new one: Chromium leaves a frame blank when its document
-  // is replaced while the previous one is still loading.
-  if (
-    shown?.card !== card ||
-    shown.side !== side ||
-    shown.appearance !== appearance
-  ) {
-    return <div className={`card-frame ${appearance}`} />;
-  }
-  return (
-    <iframe
-      className={`card-frame ${appearance}`}
-      title={side === 'question' ? 'Question' : 'Answer'}
-      sandbox=''
-      srcDoc={shown.html}
-    />
-  );
 }
 
 export function StudyView({ selectedDeck }: StudyViewProps) {
@@ -224,9 +174,14 @@ export function StudyView({ selectedDeck }: StudyViewProps) {
       </header>
 
       <div className='study-content'>
-        <CardFrame card={current.card} side={side} />
+        <CardFrame
+          card={current.card}
+          side={side}
+          readMedia={desktopApi.anki.cardMedia}
+        />
         <CardAudio
           key={`${cardId} ${side}`}
+          readMedia={desktopApi.anki.cardMedia}
           sounds={soundsOn(current.card, side, sounds[cardId])}
           autoplay={sounds[cardId]?.autoplay ?? false}
         />
@@ -362,18 +317,6 @@ export function StudyView({ selectedDeck }: StudyViewProps) {
           max-width: 800px;
           margin: 0 auto;
         }
-
-        .card-frame {
-          flex: 1;
-          min-height: 16rem;
-          margin-bottom: 1.5rem;
-          background-color: white;
-          border: 1px solid var(--border-color);
-          border-radius: var(--radius-lg);
-          box-shadow: var(--shadow-lg);
-        }
-
-        .card-frame.dark { background-color: #2c2c2c; }
 
         .study-actions {
           display: flex;

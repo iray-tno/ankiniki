@@ -1,3 +1,4 @@
+import type { CardSide } from './cardSounds';
 import type {
   ExchangeUpdatePlan,
   ExchangeUpdateResult,
@@ -25,6 +26,43 @@ export interface ArchivePreview {
   mode: ImportMode;
   /** Without update mode, only its `create` part is used. */
   plan: ExchangeUpdatePlan;
+}
+
+/** Cards left to study today. */
+export interface StudyCounts {
+  new: number;
+  learning: number;
+  review: number;
+}
+
+export interface LocalDeck extends StudyCounts {
+  name: string;
+  cards: number;
+}
+
+/** What adding an archive to the local collection changed, in notes. */
+export interface LocalImport {
+  fileName: string;
+  added: number;
+  updated: number;
+  unchanged: number;
+  /** Left alone, because a newer archive was added before. */
+  older: number;
+}
+
+/** A card of the local collection, rendered as Anki would. */
+export interface LocalCard extends CardContent {
+  /** Sent back with the answer; an answer to an older one is refused. */
+  version: number;
+  state: 'new' | 'learning' | 'review' | 'relearning';
+  sounds: Pick<CardSounds, CardSide>;
+  /** When each rating, from "again" to "easy", shows the card again. */
+  due: Array<{ minutes: number } | { days: number }>;
+}
+
+export interface LocalStudy {
+  card: LocalCard | null;
+  left: StudyCounts;
 }
 
 export interface ArchiveExport {
@@ -105,15 +143,19 @@ export interface CardSounds {
   autoplay: boolean;
 }
 
-/** Raw AnkiConnect `cardsInfo` entry (only the fields the desktop reads). */
-export interface AnkiCardInfo {
+/** What showing a card needs. */
+export interface CardContent {
   cardId: number;
   /** The template's position in the note type, from 0. */
   ord: number;
-  /** HTML rendered by Anki, starting with the note type's CSS. */
+  /** HTML as Anki renders it, starting with the note type's CSS. */
   question: string;
   answer: string;
   fields: Record<string, { value: string; order: number }>;
+}
+
+/** Raw AnkiConnect `cardsInfo` entry (only the fields the desktop reads). */
+export interface AnkiCardInfo extends CardContent {
   /** 0 is a new card. */
   type?: number;
   /** 1 is a card in learning, whose `due` is a time in seconds since 1970. */
