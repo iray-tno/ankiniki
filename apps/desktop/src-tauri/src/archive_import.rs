@@ -1,6 +1,7 @@
 //! Imports an exchange archive in two steps. The preview verifies the zip,
 //! reads Anki and plans with `ankiniki-core`; it writes nothing. Applying does
-//! the same again and writes only if the previewed plan still holds.
+//! the same again and writes only if the previewed plan still holds. Notes that
+//! already exist block an import, or are brought up to date in update mode.
 
 use std::fs::File;
 use std::io::{Read, Seek};
@@ -9,11 +10,12 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Mutex;
 
 use ankiniki_core::anki_connect::{
-    apply_import, plan_import_with, AnkiClient, ImportResult, APPLY_ACTIONS,
+    apply_import, apply_update, plan_import_with, plan_update_with, AnkiClient, UpdateResult,
+    APPLY_ACTIONS,
 };
 use ankiniki_core::archive::{read_archive_files, Archive, ArchiveFiles, Manifest};
-use ankiniki_core::import_plan::ImportPlan;
-use serde::Serialize;
+use ankiniki_core::update_plan::UpdatePlan;
+use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, State};
 use tauri_plugin_dialog::DialogExt;
 
@@ -21,6 +23,17 @@ use crate::SettingsState;
 
 /// Same limit as the CLI, applied to the zip and to its unpacked contents.
 pub(crate) const MAX_ARCHIVE_BYTES: u64 = 1024 * 1024 * 1024;
+
+/// What to do with notes that already exist in Anki.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ImportMode {
+    /// Update them. Otherwise they block the import as duplicates.
+    update: bool,
+    /// Also overwrite notes edited in Anki after the archive was created.
+    overwrite_newer: bool,
+}
+
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ArchivePreview {
@@ -30,7 +43,9 @@ pub struct ArchivePreview {
     created_at: String,
     generator: String,
     source_decks: Vec<String>,
-    plan: ImportPlan,
+    mode: ImportMode,
+    /// Without update mode, only its `create` part is used.
+    plan: UpdatePlan,
 }
 
 /// What the user was shown. The archive itself is read again when applying:
@@ -41,7 +56,8 @@ struct Previewed {
     path: PathBuf,
     url: String,
     manifest: Manifest,
-    plan: ImportPlan,
+    mode: ImportMode,
+    plan: UpdatePlan,
 }
 
 /// The preview on screen, if it has not been applied.
@@ -71,7 +87,7 @@ impl ImportState {
 #[serde(tag = "status", rename_all = "kebab-case")]
 pub enum ArchiveImport {
     /// Writing started; `result.failure` tells whether it finished.
-    Applied { result: ImportResult },
+    Applied { result: UpdateResult },
     /// Something changed since the preview. Nothing was written.
     Changed { preview: ArchivePreview },
 }
@@ -134,15 +150,38 @@ pub(crate) fn anki_url(settings: &SettingsState) -> Result<String, String> {
     Ok(settings.anki_connect_url.clone())
 }
 
-async fn preview(path: PathBuf, url: String) -> Result<(Previewed, Archive), String> {
+async fn plan(
+    client: &AnkiClient,
+    archive: &Archive,
+    mode: ImportMode,
+) -> Result<UpdatePlan, String> {
+    if mode.update {
+        return plan_update_with(client, archive, mode.overwrite_newer).await;
+    }
+    let create = plan_import_with(client, archive).await?;
+    Ok(UpdatePlan {
+        can_apply: create.can_apply,
+        create,
+        updates: Vec::new(),
+        unchanged: Vec::new(),
+        blocked: Vec::new(),
+    })
+}
+
+async fn preview(
+    path: PathBuf,
+    url: String,
+    mode: ImportMode,
+) -> Result<(Previewed, Archive), String> {
     static NEXT_ID: AtomicU64 = AtomicU64::new(1);
     let archive = read_in_background(path.clone()).await?;
-    let plan = plan_import_with(&AnkiClient::new(url.clone()), &archive).await?;
+    let plan = plan(&AnkiClient::new(url.clone()), &archive, mode).await?;
     let previewed = Previewed {
         id: NEXT_ID.fetch_add(1, Ordering::Relaxed),
         path,
         url,
         manifest: archive.manifest.clone(),
+        mode,
         plan,
     };
     Ok((previewed, archive))
@@ -161,6 +200,7 @@ impl Previewed {
             created_at: manifest.created_at.clone(),
             generator: format!("{} {}", manifest.generator.name, manifest.generator.version),
             source_decks: manifest.source.decks.clone(),
+            mode: self.mode,
             plan: self.plan.clone(),
         }
     }
@@ -173,7 +213,7 @@ async fn apply_previewed(
     url: String,
     state: &ImportState,
 ) -> Result<ArchiveImport, String> {
-    let (current, archive) = preview(shown.path.clone(), url).await?;
+    let (current, archive) = preview(shown.path.clone(), url, shown.mode).await?;
     if current.url != shown.url || current.manifest != shown.manifest || current.plan != shown.plan
     {
         let preview = current.describe();
@@ -184,17 +224,37 @@ async fn apply_previewed(
         return Err("This import plan has conflicts or blocked notes and cannot be applied".into());
     }
     let client = AnkiClient::new(current.url);
-    client
-        .require_actions("apply an archive import", &APPLY_ACTIONS)
-        .await?;
-    Ok(ArchiveImport::Applied {
-        result: apply_import(&client, &archive, &current.plan).await,
-    })
+    let result = if current.mode.update {
+        apply_update(&client, &archive, &current.plan).await?
+    } else {
+        client
+            .require_actions("apply an archive import", &APPLY_ACTIONS)
+            .await?;
+        UpdateResult {
+            import: apply_import(&client, &archive, &current.plan.create).await,
+            notes_updated: Vec::new(),
+        }
+    };
+    Ok(ArchiveImport::Applied { result })
+}
+
+/// Plans the archive of `shown` again in another mode.
+async fn replan(
+    shown: &Previewed,
+    url: String,
+    mode: ImportMode,
+    state: &ImportState,
+) -> Result<ArchivePreview, String> {
+    let (previewed, _) = preview(shown.path.clone(), url, mode).await?;
+    let preview = previewed.describe();
+    state.set(Some(previewed))?;
+    Ok(preview)
 }
 
 /// Asks for a `.zip` and plans its import. `None` when the user cancels.
 #[tauri::command]
 pub async fn preview_archive_import(
+    mode: ImportMode,
     app: AppHandle,
     settings: State<'_, SettingsState>,
     state: State<'_, ImportState>,
@@ -216,10 +276,28 @@ pub async fn preview_archive_import(
         .into_path()
         .map_err(|e| format!("Cannot open the archive: {e}"))?;
     state.set(None)?;
-    let (previewed, _) = preview(path, url).await?;
+    let (previewed, _) = preview(path, url, mode).await?;
     let shown = previewed.describe();
     state.set(Some(previewed))?;
     Ok(Some(shown))
+}
+
+/// Plans the archive shown by the preview `id` in another mode. After an error
+/// the old preview is still current.
+#[tauri::command]
+pub async fn replan_archive_import(
+    id: u64,
+    mode: ImportMode,
+    settings: State<'_, SettingsState>,
+    state: State<'_, ImportState>,
+) -> Result<ArchivePreview, String> {
+    let url = anki_url(&settings)?;
+    let shown = state.take(id)?;
+    let outcome = replan(&shown, url, mode, &state).await;
+    if outcome.is_err() {
+        state.set(Some(shown))?;
+    }
+    outcome
 }
 
 /// Imports the archive shown by the preview `id`.
@@ -304,7 +382,12 @@ pub(crate) mod tests {
     }
 
     async fn show(zip: &NamedTempFile, url: &str) -> Previewed {
-        preview(zip.path().into(), url.into()).await.unwrap().0
+        show_in(zip, url, ImportMode::default()).await
+    }
+
+    async fn show_in(zip: &NamedTempFile, url: &str, mode: ImportMode) -> Previewed {
+        let shown = preview(zip.path().into(), url.into(), mode).await;
+        shown.unwrap().0
     }
 
     /// An Anki holding the fixture.
@@ -316,7 +399,7 @@ pub(crate) mod tests {
         let ArchiveImport::Applied { result } = applied.unwrap() else {
             panic!("not applied");
         };
-        assert_eq!(result.failure, None);
+        assert_eq!(result.import.failure, None);
         (server, anki)
     }
 
@@ -354,6 +437,54 @@ pub(crate) mod tests {
             .unwrap_err();
         assert!(error.contains("cannot be applied"), "{error}");
         assert!(anki.lock().unwrap().writes.is_empty());
+    }
+
+    #[tokio::test]
+    async fn updates_only_in_update_mode_and_as_previewed() {
+        let (server, anki) = filled_anki().await;
+        let zip = temp_zip();
+        let state = ImportState::default();
+        let update = ImportMode {
+            update: true,
+            overwrite_newer: false,
+        };
+        let back = |text: &str| {
+            anki.lock().unwrap().notes[0]["fields"]["Back"] = text.into();
+        };
+        back("old back");
+        anki.lock().unwrap().writes.clear();
+
+        // The existing notes block a plain import, and changing the mode helps.
+        let shown = show(&zip, &server.url()).await;
+        assert!(!shown.plan.can_apply);
+        let url = server.url();
+        let preview = replan(&shown, url.clone(), update, &state).await.unwrap();
+        assert_eq!(preview.mode, update);
+        assert!(preview.plan.can_apply);
+        assert_eq!(preview.plan.updates[0].fields[0].before, "old back");
+
+        // Text typed after the preview is shown before it is replaced.
+        let shown = state.take(preview.id).unwrap();
+        back("typed meanwhile");
+        let Ok(ArchiveImport::Changed { preview }) =
+            apply_previewed(&shown, url.clone(), &state).await
+        else {
+            panic!("not refused");
+        };
+        assert_eq!(preview.mode, update);
+        assert_eq!(preview.plan.updates[0].fields[0].before, "typed meanwhile");
+        assert!(anki.lock().unwrap().writes.is_empty());
+
+        let shown = state.take(preview.id).unwrap();
+        let Ok(ArchiveImport::Applied { result }) = apply_previewed(&shown, url, &state).await
+        else {
+            panic!("not applied");
+        };
+        assert_eq!(result.import.failure, None);
+        assert_eq!(result.notes_updated.len(), 1);
+        assert_eq!(anki.lock().unwrap().writes, ["updateNoteFields"]);
+        let archived = fixture().notes[0].fields.0["Back"].clone();
+        assert_eq!(anki.lock().unwrap().notes[0]["fields"]["Back"], archived);
     }
 
     #[tokio::test]

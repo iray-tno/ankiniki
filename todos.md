@@ -46,7 +46,8 @@ Updated 2026-12-23. This file separates existing features from planned milestone
       first failed write without rollback. Not yet checked against a real Anki.
 - [x] Add previewable update plans with [identity rules](docs/reference/exchange-archive.md#既存ノートの更新)
       (`note import <file>.zip --update`). Not yet checked against a real Anki.
-- [ ] Update existing notes from the desktop.
+- [x] Update existing notes from the desktop's Import screen. Not yet checked
+      against a real Anki.
 - [ ] Restore native model/media data only through verified capabilities.
 - [ ] Preserve/recover scheduling and review history through a verified native
       package or supported connector; never imply content JSON provides this.

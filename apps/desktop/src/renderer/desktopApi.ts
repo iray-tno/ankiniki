@@ -7,6 +7,7 @@ import type {
   ArchiveExport,
   ArchiveImport,
   ArchivePreview,
+  ImportMode,
   NoteEdit,
   StudyCards,
 } from './types';
@@ -108,8 +109,14 @@ export const desktopApi = {
         createdAt: new Date().toISOString(),
       }),
     /** Asks for an archive and plans its import; null when cancelled. */
-    previewArchiveImport: (): Promise<ArchivePreview | null> =>
-      ankiCommand('preview_archive_import'),
+    previewArchiveImport: (mode: ImportMode): Promise<ArchivePreview | null> =>
+      ankiCommand('preview_archive_import', { mode }),
+    /** Plans a previewed archive again. After an error the old one still holds. */
+    replanArchiveImport: (
+      id: number,
+      mode: ImportMode
+    ): Promise<ArchivePreview> =>
+      ankiCommand('replan_archive_import', { id, mode }),
     /** Writes a previewed archive to Anki. An error means nothing was written. */
     applyArchiveImport: (id: number): Promise<ArchiveImport> =>
       ankiCommand('apply_archive_import', { id }),
