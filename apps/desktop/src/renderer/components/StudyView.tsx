@@ -3,6 +3,7 @@ import { buildCardDocument } from '../cardDocument';
 import { soundsOn, type CardSide } from '../cardSounds';
 import { desktopApi } from '../desktopApi';
 import { nextCard, type QueuedCard } from '../studyQueue';
+import { useAppearance } from '../theme';
 import type { AnkiCardInfo, StudyCards } from '../types';
 import { CardAudio } from './CardAudio';
 
@@ -17,29 +18,41 @@ interface CardFrameProps {
 
 /** One side of a card, isolated from the app. */
 function CardFrame({ card, side }: CardFrameProps) {
-  const [shown, setShown] = useState<CardFrameProps & { html: string }>();
+  const appearance = useAppearance();
+  const [shown, setShown] = useState<
+    CardFrameProps & { appearance: string; html: string }
+  >();
 
   useEffect(() => {
     let current = true;
-    buildCardDocument(card, side, desktopApi.anki.cardMedia).then(html => {
+    buildCardDocument(
+      card,
+      side,
+      appearance === 'dark',
+      desktopApi.anki.cardMedia
+    ).then(html => {
       if (current) {
-        setShown({ card, side, html });
+        setShown({ card, side, appearance, html });
       }
     });
     return () => {
       current = false;
     };
-  }, [card, side]);
+  }, [card, side, appearance]);
 
   // Never show the previous card's answer while this one is prepared. This also
   // makes every frame a new one: Chromium leaves a frame blank when its document
   // is replaced while the previous one is still loading.
-  if (shown?.card !== card || shown.side !== side) {
-    return <div className='card-frame' />;
+  if (
+    shown?.card !== card ||
+    shown.side !== side ||
+    shown.appearance !== appearance
+  ) {
+    return <div className={`card-frame ${appearance}`} />;
   }
   return (
     <iframe
-      className='card-frame'
+      className={`card-frame ${appearance}`}
       title={side === 'question' ? 'Question' : 'Answer'}
       sandbox=''
       srcDoc={shown.html}
@@ -51,10 +64,7 @@ export function StudyView({ selectedDeck }: StudyViewProps) {
   const [queue, setQueue] = useState<QueuedCard[]>([]);
   const [current, setCurrent] = useState<QueuedCard>();
   const [available, setAvailable] = useState({ due: 0, new: 0 });
-  const [audio, setAudio] = useState<Pick<StudyCards, 'sounds' | 'autoplay'>>({
-    sounds: {},
-    autoplay: false,
-  });
+  const [sounds, setSounds] = useState<StudyCards['sounds']>({});
   const [showAnswer, setShowAnswer] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -73,16 +83,13 @@ export function StudyView({ selectedDeck }: StudyViewProps) {
     setSessionStats({ studied: 0, correct: 0 });
     try {
       const { studySessionSize } = await desktopApi.settings.get();
-      const {
-        cards: raw,
-        due,
-        new: unseen,
-        sounds,
-        autoplay,
-      } = await desktopApi.anki.studyCards(selectedDeck, studySessionSize);
-      setAvailable({ due, new: unseen });
-      setAudio({ sounds, autoplay });
-      const loaded = raw
+      const study = await desktopApi.anki.studyCards(
+        selectedDeck,
+        studySessionSize
+      );
+      setAvailable({ due: study.due, new: study.new });
+      setSounds(study.sounds);
+      const loaded = study.cards
         // Anki answers `{}` for a card deleted meanwhile.
         .filter(card => card.cardId)
         .map(card => ({
@@ -220,8 +227,8 @@ export function StudyView({ selectedDeck }: StudyViewProps) {
         <CardFrame card={current.card} side={side} />
         <CardAudio
           key={`${cardId} ${side}`}
-          sounds={soundsOn(current.card, side, audio.sounds[cardId])}
-          autoplay={audio.autoplay}
+          sounds={soundsOn(current.card, side, sounds[cardId])}
+          autoplay={sounds[cardId]?.autoplay ?? false}
         />
 
         {answerError && (
@@ -365,6 +372,8 @@ export function StudyView({ selectedDeck }: StudyViewProps) {
           border-radius: var(--radius-lg);
           box-shadow: var(--shadow-lg);
         }
+
+        .card-frame.dark { background-color: #2c2c2c; }
 
         .study-actions {
           display: flex;

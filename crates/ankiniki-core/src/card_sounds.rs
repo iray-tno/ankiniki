@@ -29,6 +29,7 @@ pub struct RenderedCard {
     pub card_id: i64,
     pub ord: i64,
     pub model_name: String,
+    pub deck_name: String,
     pub fields: IndexMap<String, FieldValue>,
     pub question: String,
     pub answer: String,
@@ -277,6 +278,7 @@ mod tests {
             card_id: 1,
             ord,
             model_name: "M".into(),
+            deck_name: "D".into(),
             fields: fields
                 .iter()
                 .map(|(name, value)| {

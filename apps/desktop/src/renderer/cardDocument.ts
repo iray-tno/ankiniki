@@ -20,9 +20,12 @@ const MIME: Record<string, string> = {
 const CSP =
   "default-src 'none'; img-src data:; font-src data:; style-src 'unsafe-inline'";
 
-// What Anki's own reviewer adds around a card.
+// What Anki's own reviewer adds around a card, with its colors.
 const BASE_CSS = `
   :root { color-scheme: light; }
+  :root.night-mode { color-scheme: dark; }
+  body.nightMode { background-color: #2c2c2c; color: #fcfcfc; }
+  .nightMode a { color: #bfdbfe; }
   body { margin: 20px; overflow-wrap: break-word; }
   img { max-width: 100%; max-height: 95vh; }
   hr { height: 1px; border: 0; background: #ccc; margin: 1em; }
@@ -48,6 +51,7 @@ function mediaName(reference: string): string | null {
 export async function buildCardDocument(
   card: AnkiCardInfo,
   side: CardSide,
+  dark: boolean,
   readMedia: ReadMedia
 ): Promise<string> {
   const embed = async (reference: string): Promise<string | null> => {
@@ -121,8 +125,12 @@ export async function buildCardDocument(
     style.textContent = css;
   }
 
-  return `<!doctype html><html><head><meta charset="utf-8">
+  // Note types style their dark cards by these classes of Anki.
+  const [page, body] = dark
+    ? [' class="night-mode" data-bs-theme="dark"', ' nightMode night_mode']
+    : ['', ''];
+  return `<!doctype html><html${page}><head><meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="${CSP}">
 <base target="_blank"><style>${BASE_CSS}</style>${parsed.head.innerHTML}</head>
-<body class="card card${card.ord + 1}"><div id="qa">${parsed.body.innerHTML}</div></body></html>`;
+<body class="card card${card.ord + 1}${body}"><div id="qa">${parsed.body.innerHTML}</div></body></html>`;
 }

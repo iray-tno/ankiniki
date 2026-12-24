@@ -13,28 +13,12 @@ import {
   type RecentLesson,
 } from '../lesson';
 import { desktopApi } from '../desktopApi';
+import { useAppearance } from '../theme';
 import '../styles/practice.css';
 
 type Lesson = NonNullable<Awaited<ReturnType<typeof openLesson>>>;
 type History = Awaited<ReturnType<typeof loadHistory>>;
 type Mode = 'all' | 'audio' | 'review' | 'resume';
-
-function useAppearance() {
-  const getTheme = () =>
-    document.documentElement.dataset.theme === 'dark'
-      ? ('dark' as const)
-      : ('light' as const);
-  const [appearance, setAppearance] = useState(getTheme);
-  useEffect(() => {
-    const observer = new MutationObserver(() => setAppearance(getTheme()));
-    observer.observe(document.documentElement, {
-      attributes: true,
-      attributeFilter: ['data-theme'],
-    });
-    return () => observer.disconnect();
-  }, []);
-  return appearance;
-}
 
 function LessonPractice({
   lesson,
