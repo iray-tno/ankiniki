@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import type { Theme } from './types';
 
 const DARK_QUERY = '(prefers-color-scheme: dark)';
@@ -25,4 +26,20 @@ export function applyTheme(theme: Theme): void {
   update();
   media.addEventListener('change', update);
   stopFollowingSystem = () => media.removeEventListener('change', update);
+}
+
+/** The theme on screen, which can change while `system` is followed. */
+export function useAppearance(): 'light' | 'dark' {
+  const read = () =>
+    document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
+  const [appearance, setAppearance] = useState<'light' | 'dark'>(read);
+  useEffect(() => {
+    const observer = new MutationObserver(() => setAppearance(read()));
+    observer.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['data-theme'],
+    });
+    return () => observer.disconnect();
+  }, []);
+  return appearance;
 }

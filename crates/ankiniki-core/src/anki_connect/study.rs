@@ -22,8 +22,15 @@ pub struct StudyCards {
     pub new: usize,
     /// The audio files of the cards that have any, by card ID. A card with audio
     /// is left out when Anki did not return its note type.
-    pub sounds: HashMap<i64, CardSounds>,
-    /// Whether the deck's options play audio when a side is shown.
+    pub sounds: HashMap<i64, StudySounds>,
+}
+
+#[derive(Debug, Clone, Serialize, PartialEq)]
+pub struct StudySounds {
+    #[serde(flatten)]
+    pub files: CardSounds,
+    /// Whether the options of the card's own deck, which may be a subdeck of the
+    /// studied one, play audio when a side is shown.
     pub autoplay: bool,
 }
 
@@ -85,23 +92,16 @@ impl AnkiClient {
                 .await?
         };
         let sounds = self.sounds(&cards).await;
-        // Cards can be studied without this, so a failure keeps Anki's default.
-        let autoplay = sounds.is_empty()
-            || self
-                .request("getDeckConfig", json!({ "deck": deck }), DEFAULT_TIMEOUT)
-                .await
-                .map_or(true, |config: DeckConfig| config.autoplay);
         Ok(StudyCards {
             cards,
             due,
             new: new_count,
             sounds,
-            autoplay,
         })
     }
 
     /// Cards can be studied without their audio, so failures leave it out.
-    async fn sounds(&self, cards: &[Value]) -> HashMap<i64, CardSounds> {
+    async fn sounds(&self, cards: &[Value]) -> HashMap<i64, StudySounds> {
         let cards: Vec<_> = cards
             .iter()
             .filter_map(|card| RenderedCard::deserialize(card).ok())
@@ -119,13 +119,30 @@ impl AnkiClient {
             )
             .await
             .unwrap_or_default();
-        cards
-            .iter()
-            .filter_map(|card| {
-                let model = models.iter().find(|m| m.name == card.model_name)?;
-                Some((card.card_id, card_sounds(card, model)))
-            })
-            .collect()
+        let mut autoplay = HashMap::new();
+        let mut sounds = HashMap::new();
+        for card in &cards {
+            let Some(model) = models.iter().find(|m| m.name == card.model_name) else {
+                continue;
+            };
+            let deck = card.deck_name.as_str();
+            if !autoplay.contains_key(deck) {
+                autoplay.insert(deck, self.autoplay(deck).await);
+            }
+            let sound = StudySounds {
+                files: card_sounds(card, model),
+                autoplay: autoplay[deck],
+            };
+            sounds.insert(card.card_id, sound);
+        }
+        sounds
+    }
+
+    /// Anki's default when the options cannot be read, as for a filtered deck.
+    async fn autoplay(&self, deck: &str) -> bool {
+        self.request("getDeckConfig", json!({ "deck": deck }), DEFAULT_TIMEOUT)
+            .await
+            .map_or(true, |config: DeckConfig| config.autoplay)
     }
 
     async fn find_cards(&self, query: &str) -> Result<Vec<i64>, AnkiError> {
@@ -223,10 +240,11 @@ mod tests {
     #[tokio::test]
     async fn finds_the_audio_files_of_the_cards() {
         let mut server = Server::new_async().await;
-        deck(&mut server, json!([1, 2]), json!([]), 0).await;
-        let card = |id: i64, question: &str| {
+        deck(&mut server, json!([1, 2, 3, 4]), json!([]), 0).await;
+        let card = |id: i64, deck: &str, question: &str| {
             json!({
                 "cardId": id,
+                "deckName": deck,
                 "ord": 0,
                 "modelName": "Listening",
                 "fields": { "Audio": { "value": "[sound:a.mp3]", "order": 0 } },
@@ -234,14 +252,19 @@ mod tests {
                 "answer": question,
             })
         };
-        let cards = json!([card(1, "[anki:play:q:0]"), card(2, "none")]);
+        let mark = "[anki:play:q:0]";
+        let cards = json!([
+            card(1, "Rust", mark),
+            card(2, "Rust", "none"),
+            card(3, "Rust::Quiet", mark),
+            card(4, "Filtered", mark),
+        ]);
         mock(&mut server, "cardsInfo", json!({}), cards).await;
         let client = AnkiClient::new(server.url());
 
-        // Without the note type or the options, the cards are still returned.
+        // Without the note type, the cards are still returned.
         let study = client.study_cards("Rust", 20).await.unwrap();
-        assert_eq!((study.cards.len(), study.sounds.len()), (2, 0));
-        assert!(study.autoplay);
+        assert_eq!((study.cards.len(), study.sounds.len()), (4, 0));
 
         let model = json!([{
             "name": "Listening", "type": 0, "css": "", "flds": [],
@@ -249,18 +272,26 @@ mod tests {
         }]);
         let names = json!({ "modelNames": ["Listening"] });
         mock(&mut server, "findModelsByName", names, model).await;
-        let options = json!({ "autoplay": false, "name": "Default" });
-        mock(
-            &mut server,
-            "getDeckConfig",
-            json!({ "deck": "Rust" }),
-            options,
-        )
-        .await;
+        for (deck, options) in [
+            ("Rust", json!({ "autoplay": true })),
+            ("Rust::Quiet", json!({ "autoplay": false })),
+            ("Filtered", json!(false)),
+        ] {
+            mock(
+                &mut server,
+                "getDeckConfig",
+                json!({ "deck": deck }),
+                options,
+            )
+            .await;
+        }
         let study = client.study_cards("Rust", 20).await.unwrap();
-        let sounds = json!({ "1": { "question": ["a.mp3"], "answer": [] } });
-        assert_eq!(json!(study.sounds), sounds);
-        assert!(!study.autoplay);
+        let sounds =
+            |autoplay| json!({ "question": ["a.mp3"], "answer": [], "autoplay": autoplay });
+        assert_eq!(
+            json!(study.sounds),
+            json!({ "1": sounds(true), "3": sounds(false), "4": sounds(true) })
+        );
     }
 
     #[tokio::test]
@@ -277,7 +308,6 @@ mod tests {
             due: 0,
             new: 0,
             sounds: HashMap::new(),
-            autoplay: true,
         };
         assert_eq!(client.study_cards("Rust", 20).await, Ok(empty));
         info.assert_async().await;

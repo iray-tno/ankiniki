@@ -131,8 +131,9 @@ try {
           cards: studyCards,
           due: 1,
           new: studyCards.length - 1,
-          sounds: { 1: { question: ['q.wav'], answer: ['a.wav', null] } },
-          autoplay,
+          sounds: {
+            1: { question: ['q.wav'], answer: ['a.wav', null], autoplay },
+          },
         };
       case 'answer_card':
         if (answerFails) {
@@ -487,6 +488,34 @@ try {
       .evaluate(async img => (await img.decode(), img.naturalWidth)),
     1
   );
+  // Dark cards get Anki's classes and colors, which outrank a plain .card rule.
+  const setTheme = theme =>
+    page.evaluate(name => {
+      document.documentElement.dataset.theme = name;
+    }, theme);
+  await setTheme('dark');
+  await side('Question').locator('.card2.nightMode.night_mode').waitFor();
+  const colors = await body.evaluate(el => {
+    const { color, backgroundColor } = getComputedStyle(el);
+    return { color, backgroundColor };
+  });
+  assert.deepEqual(colors, {
+    color: 'rgb(252, 252, 252)',
+    backgroundColor: 'rgb(44, 44, 44)',
+  });
+  assert.equal(
+    await side('Question').locator('html').getAttribute('class'),
+    'night-mode'
+  );
+  if (process.env.SCREENSHOT_DIR) {
+    await page.screenshot({
+      path: `${process.env.SCREENSHOT_DIR}/study-dark.png`,
+    });
+  }
+  // The new frame does not play the audio again.
+  assert.deepEqual(played(), ['q.wav']);
+  await setTheme('light');
+  await side('Question').locator('.card2:not(.nightMode)').waitFor();
   // The card is cut off from the app, and Tauri's commands with it.
   assert.equal(
     await page.locator('iframe.card-frame').getAttribute('sandbox'),

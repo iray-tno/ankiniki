@@ -108,8 +108,8 @@ scheduler. The shared-core migration can use their fixtures and screen contracts
 - [x] Study new cards from the desktop, within the deck's daily limit; not yet
       checked against a real Anki.
 - [x] Show desktop study cards as their Anki templates render them, with CSS and
-      images, and bring learning cards back within the session; not yet checked
-      in the native window.
+      images, in the light or dark theme, and bring learning cards back within the
+      session; not yet checked in the native window.
 - [x] Play a card's audio in the desktop's study screen, except text-to-speech;
       not yet checked against a real Anki.
 - [x] Render MathJax in the desktop's study screen; not yet checked against a
