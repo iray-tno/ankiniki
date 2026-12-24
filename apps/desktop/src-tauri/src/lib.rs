@@ -4,6 +4,7 @@ mod archive_import;
 mod backup;
 pub mod commands;
 mod lesson;
+mod local_study;
 mod progress;
 mod recent;
 mod restore;
@@ -118,6 +119,7 @@ pub fn run() {
         .plugin(tauri_plugin_dialog::init())
         .manage(archive_import::ImportState::default())
         .manage(restore::RestoreState::default())
+        .manage(local_study::LocalState::default())
         .setup(|app| {
             let initial_settings = commands::load_settings(app.handle());
             app.manage(SettingsState {
@@ -146,6 +148,12 @@ pub fn run() {
             archive_import::preview_archive_import,
             archive_import::replan_archive_import,
             archive_import::apply_archive_import,
+            local_study::local_decks,
+            local_study::local_import,
+            local_study::local_next,
+            local_study::local_answer,
+            local_study::local_media,
+            local_study::local_back_up,
             update_records::list_updates,
             update_records::preview_update_undo,
             update_records::undo_update,

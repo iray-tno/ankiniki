@@ -4,6 +4,7 @@ import { DeckList } from './components/DeckList';
 import { CardEditor } from './components/CardEditor';
 import { StudyView } from './components/StudyView';
 import { Settings } from './components/Settings';
+import { LocalStudyView } from './components/LocalStudyView';
 import { PracticeView } from './components/PracticeView';
 import { NotesView } from './components/NotesView';
 import { ArchiveExportView } from './components/ArchiveExportView';
@@ -17,6 +18,7 @@ export type DesktopView =
   | 'editor'
   | 'notes'
   | 'study'
+  | 'local'
   | 'practice'
   | 'import'
   | 'export'
@@ -104,6 +106,8 @@ function App() {
         return <CardEditor selectedDeck={selectedDeck} />;
       case 'study':
         return <StudyView selectedDeck={selectedDeck} />;
+      case 'local':
+        return <LocalStudyView />;
       case 'practice':
         return <PracticeView />;
       case 'notes':
