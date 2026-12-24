@@ -1,5 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { desktopApi } from '../desktopApi';
+import type { DeckBackup } from '../types';
+import { BackupList } from './BackupList';
 
 interface DeckListProps {
   onSelectDeck: (deckName: string) => void;
@@ -13,6 +15,9 @@ export function DeckList({ onSelectDeck, onStudy, onPractice }: DeckListProps) {
   const [error, setError] = useState<string | null>(null);
   const [newDeckName, setNewDeckName] = useState('');
   const [showCreateForm, setShowCreateForm] = useState(false);
+  const [backingUp, setBackingUp] = useState<string | null>(null);
+  const [backups, setBackups] = useState<DeckBackup[]>([]);
+  const [backupError, setBackupError] = useState<string | null>(null);
 
   useEffect(() => {
     loadDecks();
@@ -62,6 +67,19 @@ export function DeckList({ onSelectDeck, onStudy, onPractice }: DeckListProps) {
       await loadDecks();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to delete deck');
+    }
+  };
+
+  const backUp = async (name: string) => {
+    setBackingUp(name);
+    setBackupError(null);
+    try {
+      setBackups((await desktopApi.anki.backUpDeck(name)) ?? []);
+    } catch (err) {
+      setBackups([]);
+      setBackupError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setBackingUp(null);
     }
   };
 
@@ -132,6 +150,13 @@ export function DeckList({ onSelectDeck, onStudy, onPractice }: DeckListProps) {
         </div>
       )}
 
+      {backups.length > 0 && <BackupList backups={backups} />}
+      {backupError && (
+        <p role='alert' className='backup-error'>
+          The backup failed. {backupError}
+        </p>
+      )}
+
       {decks.length === 0 ? (
         <p className='empty-state'>
           No decks found. Create one above or open Anki to add decks.
@@ -154,6 +179,16 @@ export function DeckList({ onSelectDeck, onStudy, onPractice }: DeckListProps) {
                   }}
                 >
                   Study
+                </button>
+                <button
+                  className='study-button'
+                  disabled={backingUp !== null}
+                  onClick={e => {
+                    e.stopPropagation();
+                    backUp(name);
+                  }}
+                >
+                  {backingUp === name ? 'Backing up…' : 'Back up'}
                 </button>
                 <button
                   className='delete-button'
@@ -307,6 +342,17 @@ export function DeckList({ onSelectDeck, onStudy, onPractice }: DeckListProps) {
           background-color: var(--primary-color);
           color: white;
           border-color: var(--primary-color);
+        }
+
+        .study-button:disabled { opacity: 0.5; cursor: wait; }
+
+        .backup-error {
+          margin-bottom: 1.5rem;
+          padding: 0.75rem;
+          border-left: 3px solid var(--danger-color);
+          color: var(--text-primary);
+          background-color: var(--bg-secondary);
+          overflow-wrap: anywhere;
         }
 
         .delete-button:hover {

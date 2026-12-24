@@ -8,7 +8,8 @@ import type {
   UpdateBlockReason,
 } from '@ankiniki/shared';
 import { desktopApi } from '../desktopApi';
-import type { ArchivePreview, ImportMode } from '../types';
+import type { ArchivePreview, DeckBackup, ImportMode } from '../types';
+import { BackupList } from './BackupList';
 import { NoteUpdates } from './NoteUpdates';
 import '../styles/practice.css';
 import '../styles/archive-import.css';
@@ -217,6 +218,8 @@ export function ArchiveImportView() {
   const [nextMode, setNextMode] = useState(IMPORT_ONLY);
   const [error, setError] = useState('');
   const [changed, setChanged] = useState(false);
+  const [backUpFirst, setBackUpFirst] = useState(true);
+  const [backups, setBackups] = useState<DeckBackup[]>([]);
   const [busy, setBusy] = useState<'reading' | 'importing' | null>(null);
 
   const mode = preview?.mode ?? nextMode;
@@ -254,6 +257,7 @@ export function ArchiveImportView() {
           setPreview(next);
           setOutcome(null);
           setChanged(false);
+          setBackups([]);
         }
       } catch (err) {
         // An older plan next to a new error would be misleading.
@@ -280,10 +284,28 @@ export function ArchiveImportView() {
       if (
         updates > 0 &&
         !(await desktopApi.dialog.confirm(
-          `Change ${count(updates, 'existing note')}? The replaced text cannot be restored from here.`
+          `Change ${count(updates, 'existing note')}? ${
+            backUpFirst
+              ? 'Their decks are backed up first, to a folder you choose next.'
+              : 'The replaced text cannot be restored from here.'
+          }`
         ))
       ) {
         return;
+      }
+      if (updates > 0 && backUpFirst) {
+        let written: DeckBackup[] | null;
+        try {
+          written = await desktopApi.anki.backUpPreviewedNotes(id);
+        } catch (err) {
+          throw new Error(
+            `The backup failed, so nothing was changed. ${err instanceof Error ? err.message : String(err)}`
+          );
+        }
+        if (!written) {
+          return;
+        }
+        setBackups(written);
       }
       const answer = await desktopApi.anki.applyArchiveImport(id);
       if (answer.status === 'changed') {
@@ -364,6 +386,19 @@ export function ArchiveImportView() {
       {preview && <PlanDetails preview={preview} />}
       {preview && label && (
         <>
+          {preview.plan.updates.length > 0 && (
+            <p>
+              <label>
+                <input
+                  type='checkbox'
+                  checked={backUpFirst}
+                  disabled={busy !== null}
+                  onChange={event => setBackUpFirst(event.target.checked)}
+                />{' '}
+                Back up the decks of the changed notes first
+              </label>
+            </p>
+          )}
           <p>
             <button
               className='lesson-action primary'
@@ -379,6 +414,7 @@ export function ArchiveImportView() {
           </p>
         </>
       )}
+      {backups.length > 0 && <BackupList backups={backups} />}
       {outcome && <ImportOutcome {...outcome} />}
     </div>
   );

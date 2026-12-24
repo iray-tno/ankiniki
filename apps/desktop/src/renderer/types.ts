@@ -32,6 +32,13 @@ export interface ArchiveExport {
   media: number;
 }
 
+export interface DeckBackup {
+  deck: string;
+  path: string;
+  /** Cards of the deck that a filtered deck had borrowed. */
+  missingCards: number;
+}
+
 export type ArchiveImport =
   | { status: 'applied'; result: ExchangeUpdateResult }
   /** Something changed since the preview; nothing was written. */

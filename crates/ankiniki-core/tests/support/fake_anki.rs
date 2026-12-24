@@ -29,6 +29,10 @@ pub struct FakeAnki {
     /// Report success for new field text without storing it, as an open editor
     /// in Anki can cause.
     pub keep_old_text: bool,
+    /// Cards in filtered decks.
+    pub borrowed: Vec<u64>,
+    /// Report packages as written without a file, as Anki on another computer.
+    pub writes_packages_elsewhere: bool,
 }
 
 impl FakeAnki {
@@ -155,6 +159,16 @@ impl FakeAnki {
             "version" => json!(6),
             "findCards" => {
                 let query = text("query");
+                if query.ends_with(" (deck:filtered)") {
+                    return Ok(json!(self.borrowed));
+                }
+                if let Some(notes) = query.strip_prefix("nid:") {
+                    let notes: Vec<usize> = notes.split(',').map(|n| n.parse().unwrap()).collect();
+                    return Ok((0..self.cards.len())
+                        .filter(|card| notes.contains(&(self.cards[*card].0 + 1)))
+                        .map(|card| card + 1)
+                        .collect());
+                }
                 let deck = query
                     .strip_prefix("deck:\"")
                     .unwrap()
@@ -224,6 +238,14 @@ impl FakeAnki {
                         json!({ "cardId": id, "note": note + 1, "ord": ord, "deckName": deck })
                     })
                     .collect()
+            }
+            "exportPackage" => {
+                assert_eq!(params["includeSched"], true);
+                let exists = self.decks.contains(&text("deck"));
+                if exists && !self.writes_packages_elsewhere {
+                    std::fs::write(text("path"), "apkg").unwrap();
+                }
+                json!(exists)
             }
             "changeDeck" => {
                 for id in params["cards"].as_array().unwrap() {

@@ -2,6 +2,7 @@
 //! Needs the `anki-connect` feature.
 
 mod apply;
+mod backup;
 mod collect;
 mod notes;
 mod plan;

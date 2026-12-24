@@ -145,7 +145,7 @@ impl AnkiClient {
             .map_or(true, |config: DeckConfig| config.autoplay)
     }
 
-    async fn find_cards(&self, query: &str) -> Result<Vec<i64>, AnkiError> {
+    pub(super) async fn find_cards(&self, query: &str) -> Result<Vec<i64>, AnkiError> {
         self.request("findCards", json!({ "query": query }), DEFAULT_TIMEOUT)
             .await
     }

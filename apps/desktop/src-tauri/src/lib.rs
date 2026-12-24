@@ -1,6 +1,7 @@
 pub mod anki_commands;
 mod archive_export;
 mod archive_import;
+mod backup;
 pub mod commands;
 mod lesson;
 mod progress;
@@ -134,6 +135,8 @@ pub fn run() {
             progress::load_progress,
             progress::save_progress,
             archive_export::export_archive,
+            backup::back_up_deck,
+            backup::back_up_previewed_notes,
             archive_import::preview_archive_import,
             archive_import::replan_archive_import,
             archive_import::apply_archive_import,

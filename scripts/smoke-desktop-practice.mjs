@@ -106,6 +106,7 @@ try {
   const searches = [];
   const edits = [];
   const confirms = [];
+  const backups = [];
   let studyCards = [];
   const recorded = [];
   let answerFails = false;
@@ -179,6 +180,13 @@ try {
       case 'replan_archive_import':
         assert.equal(args.id, previewId);
         return replans.shift()(args.mode);
+      case 'back_up_deck':
+        assert.equal(args.deck, 'Programming');
+        assert.match(args.stamp, /^\d{4}-\d\d-\d\d_\d{6}$/);
+        return backups.shift()();
+      case 'back_up_previewed_notes':
+        assert.equal(args.id, previewId);
+        return backups.shift()();
       case 'apply_archive_import':
         assert.equal(args.id, previewId);
         return answers.shift()();
@@ -378,6 +386,30 @@ try {
     .getByRole('button', { name: 'Update 2 notes and import 1 note' })
     .waitFor();
   assert.equal(confirms.length, 0);
+  // Without a backup, nothing is written.
+  confirms.push('Yes', 'Yes');
+  backups.push(
+    () => null,
+    () => {
+      throw 'Disk full';
+    }
+  );
+  await click('Update 2 notes and import 1 note');
+  await page.waitForFunction(
+    () =>
+      ![...document.querySelectorAll('button')].some(
+        button => button.textContent === 'Importing…'
+      )
+  );
+  await click('Update 2 notes and import 1 note');
+  await visible('The backup failed, so nothing was changed. Disk full');
+  assert.equal(confirms.length + backups.length, 0);
+  const backup = {
+    deck: 'Programming',
+    path: 'C:\\backups\\Programming-2026-12-24_130509.apkg',
+    missingCards: 1,
+  };
+  backups.push(() => [backup]);
   confirms.push('Yes');
   answers.push(() => ({
     status: 'applied',
@@ -390,6 +422,8 @@ try {
   await click('Update 2 notes and import 1 note');
   await visible('Import stopped at updating "note 3": changed in Anki');
   await visible('1 added, 1 updated');
+  await visible(backup.path);
+  await visible('Not in this file: 1 card in a filtered deck.');
   assert.equal(answers.length + replans.length + confirms.length, 0);
 
   archive = null;
@@ -464,6 +498,26 @@ try {
     studyCard(3, 0, `Q3 [anki:play:q:0] [[type:Back]]${hint}`, '[[type:Back]]'),
     {},
   ];
+  await click(/📚 Decks/);
+  const backUp = page.getByRole('button', { name: 'Back up' }).nth(1);
+  backups.push(
+    () => [backup],
+    () => {
+      throw 'Anki could not export the deck "Programming"';
+    }
+  );
+  await backUp.click();
+  const backupPath = page.locator('code:visible', { hasText: backup.path });
+  await backupPath.waitFor();
+  if (process.env.SCREENSHOT_DIR) {
+    await page.screenshot({ path: `${process.env.SCREENSHOT_DIR}/backup.png` });
+  }
+  await backUp.click();
+  await visible(
+    'The backup failed. Anki could not export the deck "Programming"'
+  );
+  assert.equal(await backupPath.count(), 0);
+
   const played = () => mediaReads.filter(name => name.endsWith('.wav'));
   const side = title => page.frameLocator(`iframe[title="${title}"]`);
   const shows = (title, text) =>

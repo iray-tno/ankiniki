@@ -70,6 +70,15 @@ impl ImportState {
         Ok(())
     }
 
+    /// The notes in Anki that applying the preview would change.
+    pub(crate) fn updated_notes(&self, id: u64) -> Result<Vec<i64>, String> {
+        let current = self.0.lock().map_err(|e| format!("Mutex poisoned: {e}"))?;
+        let shown = current.as_ref().filter(|shown| shown.id == id);
+        let shown = shown.ok_or("This preview is no longer current. Open the archive again.")?;
+        let updates = shown.plan.updates.iter();
+        Ok(updates.map(|update| update.target_note_id).collect())
+    }
+
     /// Takes the preview so that a second request cannot apply it again.
     fn take(&self, id: u64) -> Result<Previewed, String> {
         let mut current = self.0.lock().map_err(|e| format!("Mutex poisoned: {e}"))?;
