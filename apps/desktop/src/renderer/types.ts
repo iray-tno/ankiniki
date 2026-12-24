@@ -1,6 +1,8 @@
 import type {
   ExchangeUpdatePlan,
   ExchangeUpdateResult,
+  UndoPlan,
+  UndoResult,
 } from '@ankiniki/shared';
 
 /** What to do with notes that already exist in Anki. */
@@ -38,6 +40,21 @@ export interface DeckBackup {
   /** Cards of the deck that a filtered deck had borrowed. */
   missingCards: number;
 }
+
+/** An update whose replaced text was saved on this computer. */
+export interface RecordedUpdate {
+  id: string;
+  createdAt: string;
+  /** Name of the archive. */
+  source: string;
+  notes: number;
+  undoneAt: string | null;
+}
+
+export type UpdateUndo =
+  | { status: 'applied'; result: UndoResult }
+  /** Something changed since the plan was shown; nothing was written. */
+  | { status: 'changed'; plan: UndoPlan };
 
 export type ArchiveImport =
   | { status: 'applied'; result: ExchangeUpdateResult }

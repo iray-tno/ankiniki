@@ -19,7 +19,7 @@ pub const UPDATE_PLAN_ACTIONS: [&str; 2] = ["findNotes", "notesInfo"];
 /// Actions applying an update uses, besides `APPLY_ACTIONS`.
 pub const UPDATE_ACTIONS: [&str; 2] = ["updateNoteFields", "addTags"];
 
-const NOTES_PER_REQUEST: usize = 500;
+pub(super) const NOTES_PER_REQUEST: usize = 500;
 
 #[derive(Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -40,7 +40,7 @@ pub struct UpdateResult {
 
 impl AnkiClient {
     /// Leaves out notes that do not exist.
-    async fn existing_notes(&self, ids: &[i64]) -> Result<Vec<ExistingNote>, AnkiError> {
+    pub(super) async fn existing_notes(&self, ids: &[i64]) -> Result<Vec<ExistingNote>, AnkiError> {
         let answers: Vec<Value> = self
             .request("notesInfo", json!({ "notes": ids }), READ_TIMEOUT)
             .await?;

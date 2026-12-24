@@ -19,7 +19,7 @@ use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, State};
 use tauri_plugin_dialog::DialogExt;
 
-use crate::SettingsState;
+use crate::{update_records, SettingsState};
 
 /// Same limit as the CLI, applied to the zip and to its unpacked contents.
 pub(crate) const MAX_ARCHIVE_BYTES: u64 = 1024 * 1024 * 1024;
@@ -215,12 +215,19 @@ impl Previewed {
     }
 }
 
+/// Where to record what updates replace, and the time to file it under.
+struct Records<'a> {
+    folder: &'a Path,
+    now: &'a str,
+}
+
 /// Applies `shown` if reading the archive and Anki at `url` again gives the
 /// same plan. An error means that nothing was written.
 async fn apply_previewed(
     shown: &Previewed,
     url: String,
     state: &ImportState,
+    records: Records<'_>,
 ) -> Result<ArchiveImport, String> {
     let (current, archive) = preview(shown.path.clone(), url, shown.mode).await?;
     if current.url != shown.url || current.manifest != shown.manifest || current.plan != shown.plan
@@ -231,6 +238,10 @@ async fn apply_previewed(
     }
     if !current.plan.can_apply {
         return Err("This import plan has conflicts or blocked notes and cannot be applied".into());
+    }
+    if !current.plan.updates.is_empty() {
+        let source = current.describe().file_name;
+        update_records::save(records.folder, &current.plan.updates, source, records.now)?;
     }
     let client = AnkiClient::new(current.url);
     let result = if current.mode.update {
@@ -309,16 +320,23 @@ pub async fn replan_archive_import(
     outcome
 }
 
-/// Imports the archive shown by the preview `id`.
+/// Imports the archive shown by the preview `id`. `now` is an ISO time in UTC.
 #[tauri::command]
 pub async fn apply_archive_import(
+    app: AppHandle,
     id: u64,
+    now: String,
     settings: State<'_, SettingsState>,
     state: State<'_, ImportState>,
 ) -> Result<ArchiveImport, String> {
     let url = anki_url(&settings)?;
+    let folder = update_records::folder(&app)?;
+    let records = Records {
+        folder: &folder,
+        now: &now,
+    };
     let shown = state.take(id)?;
-    let outcome = apply_previewed(&shown, url, &state).await;
+    let outcome = apply_previewed(&shown, url, &state, records).await;
     if outcome.is_err() {
         // Nothing was written, so the same preview may be tried again.
         state.set(Some(shown))?;
@@ -342,6 +360,20 @@ pub(crate) mod tests {
     use std::io::{Cursor, Write};
     use tempfile::NamedTempFile;
     use zip::write::SimpleFileOptions;
+
+    /// With a throwaway folder for records.
+    async fn apply_in_test(
+        shown: &Previewed,
+        url: String,
+        state: &ImportState,
+    ) -> Result<ArchiveImport, String> {
+        let folder = tempfile::tempdir().unwrap();
+        let records = Records {
+            folder: folder.path(),
+            now: "2026-12-25T01:02:03.456Z",
+        };
+        apply_previewed(shown, url, state, records).await
+    }
 
     fn exchange() -> std::path::PathBuf {
         Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../docs/examples/exchange")
@@ -404,7 +436,7 @@ pub(crate) mod tests {
         let (server, anki) = fake_anki().await;
         let zip = temp_zip();
         let shown = show(&zip, &server.url()).await;
-        let applied = apply_previewed(&shown, shown.url.clone(), &ImportState::default()).await;
+        let applied = apply_in_test(&shown, shown.url.clone(), &ImportState::default()).await;
         let ArchiveImport::Applied { result } = applied.unwrap() else {
             panic!("not applied");
         };
@@ -426,22 +458,22 @@ pub(crate) mod tests {
         // Another file, even with the same plan.
         let mut other_file = shown.clone();
         other_file.manifest.files[0].sha256 = "0".repeat(64);
-        refused(apply_previewed(&other_file, shown.url.clone(), &state).await);
+        refused(apply_in_test(&other_file, shown.url.clone(), &state).await);
         // Another Anki, even with the same plan.
         let mut other_anki = shown.clone();
         other_anki.url = "http://elsewhere".into();
-        refused(apply_previewed(&other_anki, shown.url.clone(), &state).await);
+        refused(apply_in_test(&other_anki, shown.url.clone(), &state).await);
         // Another plan: a conflicting file appeared.
         let svg = STANDARD.encode("<svg/>");
         anki.lock().unwrap().media.insert("diagram.svg".into(), svg);
-        let new = refused(apply_previewed(&shown, shown.url.clone(), &state).await);
+        let new = refused(apply_in_test(&shown, shown.url.clone(), &state).await);
         assert!(!new.plan.can_apply);
 
         // The new preview replaces the old one, and its plan is refused.
         assert!(state.take(shown.id).is_err());
         let new = state.take(new.id).unwrap();
         assert!(state.take(new.id).is_err());
-        let error = apply_previewed(&new, new.url.clone(), &state)
+        let error = apply_in_test(&new, new.url.clone(), &state)
             .await
             .unwrap_err();
         assert!(error.contains("cannot be applied"), "{error}");
@@ -476,7 +508,7 @@ pub(crate) mod tests {
         let shown = state.take(preview.id).unwrap();
         back("typed meanwhile");
         let Ok(ArchiveImport::Changed { preview }) =
-            apply_previewed(&shown, url.clone(), &state).await
+            apply_in_test(&shown, url.clone(), &state).await
         else {
             panic!("not refused");
         };
@@ -485,8 +517,24 @@ pub(crate) mod tests {
         assert!(anki.lock().unwrap().writes.is_empty());
 
         let shown = state.take(preview.id).unwrap();
-        let Ok(ArchiveImport::Applied { result }) = apply_previewed(&shown, url, &state).await
-        else {
+        // Nothing is replaced unless the old text could be saved.
+        let folder = tempfile::tempdir().unwrap();
+        let file = folder.path().join("file");
+        fs::write(&file, "").unwrap();
+        let records = |folder| Records {
+            folder,
+            now: "2026-12-25T01:02:03.456Z",
+        };
+        let error = apply_previewed(&shown, url.clone(), &state, records(&file)).await;
+        assert!(error.unwrap_err().contains("could not be saved"));
+        assert!(anki.lock().unwrap().writes.is_empty());
+
+        let applied = apply_previewed(&shown, url, &state, records(folder.path())).await;
+        let saved = folder.path().join("2026-12-25T01-02-03.456Z.json");
+        assert!(fs::read_to_string(saved)
+            .unwrap()
+            .contains("typed meanwhile"));
+        let Ok(ArchiveImport::Applied { result }) = applied else {
             panic!("not applied");
         };
         assert_eq!(result.import.failure, None);
@@ -502,7 +550,7 @@ pub(crate) mod tests {
         let zip = temp_zip();
         let shown = show(&zip, &server.url()).await;
         anki.lock().unwrap().unsupported = Some("changeDeck");
-        let error = apply_previewed(&shown, shown.url.clone(), &ImportState::default())
+        let error = apply_in_test(&shown, shown.url.clone(), &ImportState::default())
             .await
             .unwrap_err();
         assert!(error.contains("cannot apply an archive import"), "{error}");

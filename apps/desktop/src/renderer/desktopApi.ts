@@ -1,6 +1,7 @@
 import { invoke } from '@tauri-apps/api/core';
 import { listen, type UnlistenFn } from '@tauri-apps/api/event';
 import { ask, message } from '@tauri-apps/plugin-dialog';
+import type { UndoPlan } from '@ankiniki/shared';
 import type {
   AnkiNote,
   AppSettings,
@@ -10,7 +11,9 @@ import type {
   DeckBackup,
   ImportMode,
   NoteEdit,
+  RecordedUpdate,
   StudyCards,
+  UpdateUndo,
 } from './types';
 
 export const isTauri = (): boolean => {
@@ -133,7 +136,17 @@ export const desktopApi = {
       ankiCommand('replan_archive_import', { id, mode }),
     /** Writes a previewed archive to Anki. An error means nothing was written. */
     applyArchiveImport: (id: number): Promise<ArchiveImport> =>
-      ankiCommand('apply_archive_import', { id }),
+      ankiCommand('apply_archive_import', {
+        id,
+        now: new Date().toISOString(),
+      }),
+    /** Updates of existing notes made here or with the CLI, newest first. */
+    listUpdates: (): Promise<RecordedUpdate[]> => ankiCommand('list_updates'),
+    previewUpdateUndo: (id: string): Promise<UndoPlan> =>
+      ankiCommand('preview_update_undo', { id }),
+    /** Undoes the update if Anki still gives the plan that was shown. */
+    undoUpdate: (id: string, plan: UndoPlan): Promise<UpdateUndo> =>
+      ankiCommand('undo_update', { id, plan, now: new Date().toISOString() }),
   },
   settings: {
     get: async (): Promise<AppSettings> => {

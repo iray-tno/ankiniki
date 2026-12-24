@@ -49,7 +49,27 @@ function FieldText({ label, parts }: { label: string; parts: string[] }) {
   );
 }
 
-/** Every change to existing notes, in full: replaced text cannot be restored. */
+/** The text now in Anki, and the text that replaces it. */
+export function FieldChanges({
+  fields,
+  newLabel,
+}: {
+  fields: NoteUpdate['fields'];
+  newLabel: string;
+}) {
+  return fields.map(({ name, before, after }) => {
+    const parts = split(before, after);
+    return (
+      <div key={name}>
+        <strong>{name}</strong>
+        <FieldText label='Now' parts={parts.before} />
+        <FieldText label={newLabel} parts={parts.after} />
+      </div>
+    );
+  });
+}
+
+/** Every change to existing notes, in full. */
 export function NoteUpdates({ updates }: { updates: NoteUpdate[] }) {
   const [shown, setShown] = useState(PAGE);
   if (updates.length === 0) {
@@ -65,16 +85,7 @@ export function NoteUpdates({ updates }: { updates: NoteUpdate[] }) {
             Found by its {update.matchedBy === 'id' ? 'note ID' : 'first field'}
             .
           </p>
-          {update.fields.map(({ name, before, after }) => {
-            const parts = split(before, after);
-            return (
-              <div key={name}>
-                <strong>{name}</strong>
-                <FieldText label='Now' parts={parts.before} />
-                <FieldText label='New' parts={parts.after} />
-              </div>
-            );
-          })}
+          <FieldChanges fields={update.fields} newLabel='New' />
           {update.tagsToAdd.length > 0 && (
             <p>
               <strong>Tags to add:</strong> {update.tagsToAdd.join(', ')}

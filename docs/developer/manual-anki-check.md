@@ -232,6 +232,16 @@ mise exec -- npx tsx scripts/manual-anki-check.mjs compare temp/manual-check/fro
 8. `update.zip` を開き直す。
    - [ ] 上書きの選択は外れていて、また止まる。
 
+### 3-4. 更新の取り消し
+
+3-3の更新のあとに続ける。3-3の6でノートの裏面を書き換えているので、先に手で `update.zip` の文章へ戻すか、もう一度更新してから始める。
+
+1. **Import** の **Past updates of existing notes** で、いちばん上の **Undo…** を押す。
+   - [ ] CLIで行った2-7の更新も一覧に出ている。
+   - [ ] 変わる裏面の前後と、外すタグが表示される。
+2. **Change 1 note back** を押し、「はい」にあたるほうを選ぶ。
+   - [ ] `1 note changed back.` と表示され、Ankiで裏面とタグが元に戻る。一覧では `(undone)` になる。
+
 ## 4. デスクトップの基本操作（`ankiniki-b`）
 
 1. **Decks** でデッキ `Ankiniki Check Desktop` を作る。

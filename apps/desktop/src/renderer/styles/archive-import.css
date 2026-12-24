@@ -7,6 +7,9 @@
 .archive-plan {
   justify-items: stretch;
 }
+.archive-plan + .archive-plan {
+  margin-top: 1.5rem;
+}
 .archive-plan h3 {
   font-size: 1rem;
   font-weight: 600;
@@ -103,4 +106,10 @@
 }
 .update-text ins {
   background: color-mix(in srgb, var(--success-color) 25%, transparent);
+}
+.archive-plan .past-updates {
+  display: grid;
+  gap: 0.75rem;
+  padding: 0;
+  list-style: none;
 }

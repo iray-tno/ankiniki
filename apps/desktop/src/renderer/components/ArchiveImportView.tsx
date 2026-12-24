@@ -11,6 +11,7 @@ import { desktopApi } from '../desktopApi';
 import type { ArchivePreview, DeckBackup, ImportMode } from '../types';
 import { BackupList } from './BackupList';
 import { NoteUpdates } from './NoteUpdates';
+import { PastUpdates } from './PastUpdates';
 import '../styles/practice.css';
 import '../styles/archive-import.css';
 
@@ -186,7 +187,7 @@ function ImportOutcome({ fileName, mode, result }: Outcome) {
       </p>
       {failure && (
         <p>
-          Everything listed here was already written to Anki and is not undone.
+          Everything listed here was already written to Anki and stays there.
           After a timeout, Anki may also have finished the step that stopped.
           Opening the archive again shows notes that were already written as{' '}
           {mode.update ? 'unchanged' : 'blocked'}.
@@ -287,7 +288,7 @@ export function ArchiveImportView() {
           `Change ${count(updates, 'existing note')}? ${
             backUpFirst
               ? 'Their decks are backed up first, to a folder you choose next.'
-              : 'The replaced text cannot be restored from here.'
+              : 'Undo in the list of past updates can put the replaced text back.'
           }`
         ))
       ) {
@@ -409,13 +410,14 @@ export function ArchiveImportView() {
             </button>
           </p>
           <p className='practice-note'>
-            An import cannot be undone here. Keep this app and Anki open until
-            it finishes.
+            Changes to existing notes can be undone below; what is added stays.
+            Keep this app and Anki open until it finishes.
           </p>
         </>
       )}
       {backups.length > 0 && <BackupList backups={backups} />}
       {outcome && <ImportOutcome {...outcome} />}
+      <PastUpdates disabled={busy !== null} />
     </div>
   );
 }

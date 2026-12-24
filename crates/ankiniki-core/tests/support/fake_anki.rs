@@ -222,7 +222,8 @@ impl FakeAnki {
             "updateNote" => {
                 let edit = &params["note"];
                 let note = &mut self.notes[index(&edit["id"])];
-                for (name, value) in edit["fields"].as_object().into_iter().flatten() {
+                let fields = edit["fields"].as_object().into_iter().flatten();
+                for (name, value) in fields.filter(|_| !self.keep_old_text) {
                     note["fields"][name] = value.clone();
                 }
                 if edit["tags"].is_array() {

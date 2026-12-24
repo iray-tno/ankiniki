@@ -6,6 +6,7 @@ pub mod commands;
 mod lesson;
 mod progress;
 mod recent;
+mod update_records;
 
 use serde::{Deserialize, Serialize};
 use std::sync::Mutex;
@@ -140,6 +141,9 @@ pub fn run() {
             archive_import::preview_archive_import,
             archive_import::replan_archive_import,
             archive_import::apply_archive_import,
+            update_records::list_updates,
+            update_records::preview_update_undo,
+            update_records::undo_update,
             anki_commands::anki_version,
             anki_commands::list_decks,
             anki_commands::create_deck,
