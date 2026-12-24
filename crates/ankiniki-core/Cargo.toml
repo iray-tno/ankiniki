@@ -12,9 +12,13 @@ publish = false
 anki-connect = ["dep:base64", "dep:reqwest"]
 # Reading deck packages. Builds SQLite from source.
 sqlite = ["dep:rusqlite"]
+# A local collection with its own scheduling.
+collection = ["sqlite", "dep:fsrs"]
 
 [dependencies]
 base64 = { version = "0.22", optional = true }
+# The scheduler Anki uses as well.
+fsrs = { version = "7", optional = true }
 indexmap = { version = "2", features = ["serde"] }
 serde = { version = "1.0", features = ["derive"] }
 # Field order is part of the exchange data, so objects keep their key order.
@@ -28,7 +32,12 @@ reqwest = { version = "0.12", default-features = false, features = ["json"], opt
 
 [dev-dependencies]
 mockito = "1"
+tempfile = "3"
 tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
+
+[[test]]
+name = "collection"
+required-features = ["collection"]
 
 [[test]]
 name = "anki_connect"

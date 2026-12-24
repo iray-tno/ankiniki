@@ -2,7 +2,7 @@
 //!
 //! By default this crate has no Anki, HTTP, file system or Tauri dependency; the
 //! `anki-connect` feature adds an AnkiConnect client over HTTP, and `sqlite`
-//! reads deck packages. It follows
+//! reads deck packages. `collection` keeps notes and reviews in a SQLite file. It follows
 //! the same contracts as `@ankiniki/shared` and is tested with the same
 //! fixtures. See `docs/design/anki-exchange.md`.
 
@@ -12,6 +12,8 @@ pub mod archive;
 mod archive_schema;
 pub mod card_render;
 pub mod card_sounds;
+#[cfg(feature = "collection")]
+pub mod collection;
 mod consistency;
 #[cfg(feature = "sqlite")]
 pub mod deck_package;
