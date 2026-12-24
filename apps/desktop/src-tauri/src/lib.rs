@@ -6,6 +6,7 @@ pub mod commands;
 mod lesson;
 mod progress;
 mod recent;
+mod restore;
 mod update_records;
 
 use serde::{Deserialize, Serialize};
@@ -116,6 +117,7 @@ pub fn run() {
         .plugin(tauri_plugin_log::Builder::default().build())
         .plugin(tauri_plugin_dialog::init())
         .manage(archive_import::ImportState::default())
+        .manage(restore::RestoreState::default())
         .setup(|app| {
             let initial_settings = commands::load_settings(app.handle());
             app.manage(SettingsState {
@@ -138,6 +140,9 @@ pub fn run() {
             archive_export::export_archive,
             backup::back_up_deck,
             backup::back_up_previewed_notes,
+            restore::preview_restore,
+            restore::apply_restore,
+            restore::open_restore_in_anki,
             archive_import::preview_archive_import,
             archive_import::replan_archive_import,
             archive_import::apply_archive_import,

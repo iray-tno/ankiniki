@@ -108,6 +108,7 @@ try {
   const confirms = [];
   const backups = [];
   const undos = [];
+  const restores = [];
   let updates = [];
   const { plan: undoPlan } = JSON.parse(
     await read('docs/examples/exchange/update-records/undo.json')
@@ -192,6 +193,10 @@ try {
       case 'back_up_previewed_notes':
         assert.equal(args.id, previewId);
         return backups.shift()();
+      case 'preview_restore':
+      case 'apply_restore':
+      case 'open_restore_in_anki':
+        return restores.shift()(command, args);
       case 'list_updates':
         return updates;
       case 'preview_update_undo':
@@ -567,6 +572,39 @@ try {
     'The backup failed. Anki could not export the deck "Programming"'
   );
   assert.equal(await backupPath.count(), 0);
+
+  // Restoring shows what comes back, asks first, and can hand over to Anki.
+  const restorable = plan => ({ id: 7, fileName: 'b.apkg', plan });
+  const plan = { missing: [1, 2], updated: [3], kept: [4] };
+  restores.push(() => restorable(plan));
+  await click('Restore a backup');
+  await visible('2 notes not in Anki: back with scheduling and review history');
+  await visible('1 note left as now, with their text and scheduling');
+  if (process.env.SCREENSHOT_DIR) {
+    await page.screenshot({
+      path: `${process.env.SCREENSHOT_DIR}/restore.png`,
+    });
+  }
+  confirms.push('Yes');
+  restores.push((command, args) => {
+    assert.deepEqual([command, args.id], ['apply_restore', 7]);
+    return { status: 'changed', preview: restorable({ ...plan, updated: [] }) };
+  });
+  await click('Restore 3 notes');
+  await page.getByText(/so nothing was imported/).waitFor();
+  confirms.push('Yes');
+  restores.push(() => ({ status: 'applied', restored: 2, missing: [] }));
+  await click('Restore 2 notes');
+  await visible('Backup imported: 2 notes came back.');
+  restores.push(
+    () => restorable(null),
+    command => assert.equal(command, 'open_restore_in_anki')
+  );
+  await click('Restore a backup');
+  await page.getByText(/Only Anki can tell/).waitFor();
+  await click('Open in Anki');
+  await visible("Continue in Anki's import dialog.");
+  assert.equal(restores.length + confirms.length, 0);
 
   const played = () => mediaReads.filter(name => name.endsWith('.wav'));
   const side = title => page.frameLocator(`iframe[title="${title}"]`);

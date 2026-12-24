@@ -55,7 +55,7 @@ Updated 2026-12-23. This file separates existing features from planned milestone
       before an update, in the CLI and the desktop; [what they restore](docs/reference/deck-backup.md) was
       measured with Anki's engine, not yet through a running Anki.
 - [x] Bring deleted notes back from a backup with scheduling and review history
-      (`restore`); never imply content JSON provides this. Rewinding cards that
+      (`restore`, and the desktop's Decks screen); never imply content JSON provides this. Rewinding cards that
       still exist is not possible through Anki's import. Not yet checked through a
       running Anki.
 

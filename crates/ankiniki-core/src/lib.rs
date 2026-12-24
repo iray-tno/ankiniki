@@ -1,7 +1,8 @@
 //! Portable exchange data for Ankiniki: parsing, validation and serialization.
 //!
 //! By default this crate has no Anki, HTTP, file system or Tauri dependency; the
-//! `anki-connect` feature adds an AnkiConnect client over HTTP. It follows
+//! `anki-connect` feature adds an AnkiConnect client over HTTP, and `sqlite`
+//! reads deck packages. It follows
 //! the same contracts as `@ankiniki/shared` and is tested with the same
 //! fixtures. See `docs/design/anki-exchange.md`.
 
@@ -11,6 +12,8 @@ pub mod archive;
 mod archive_schema;
 pub mod card_sounds;
 mod consistency;
+#[cfg(feature = "sqlite")]
+pub mod deck_package;
 mod error;
 mod fields;
 pub mod import_plan;

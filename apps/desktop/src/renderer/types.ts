@@ -1,6 +1,7 @@
 import type {
   ExchangeUpdatePlan,
   ExchangeUpdateResult,
+  RestorePlan,
   UndoPlan,
   UndoResult,
 } from '@ankiniki/shared';
@@ -55,6 +56,19 @@ export type UpdateUndo =
   | { status: 'applied'; result: UndoResult }
   /** Something changed since the plan was shown; nothing was written. */
   | { status: 'changed'; plan: UndoPlan };
+
+export interface RestorePreview {
+  id: number;
+  fileName: string;
+  /** Note IDs by what the import does; null when only Anki can tell. */
+  plan: RestorePlan | null;
+}
+
+export type RestoreAnswer =
+  /** `missing` lists notes that did not come back. */
+  | { status: 'applied'; restored: number; missing: number[] }
+  /** Anki changed since the preview; nothing was imported. */
+  | { status: 'changed'; preview: RestorePreview };
 
 export type ArchiveImport =
   | { status: 'applied'; result: ExchangeUpdateResult }

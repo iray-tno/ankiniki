@@ -272,6 +272,7 @@ mise exec -- npx tsx scripts/manual-anki-check.mjs compare temp/manual-check/fro
    - [ ] サブデッキを作って別のオプションを割り当て、自動再生をそのサブデッキだけ変えて親デッキを学習すると、カードごとに入っているデッキの設定に従う。
    - [ ] **Settings** でテーマを **Dark** にすると、カードもAnkiのダークテーマと同じ配色で出る。`.nightMode` の指定があるノートタイプでは、その色になる。
    - [ ] **Decks** でこのデッキの **Back up** を押してフォルダを選ぶと、`.apkg` のパスが表示される。使い捨ての空のプロファイルに取り込むと、予定と復習履歴も戻る。
+   - [ ] 書き出した `.apkg` のノートを1件Ankiで削除し、**Decks** の **Restore a backup** で選ぶと、`1 note not in Anki` と表示される。**Restore 1 note** で、ノートが予定と復習履歴ごと戻る。
 4. **Show Answer**、**Again** の順に押す。ほかのカードにも答えていく。
    - [ ] **Again** のカードが、押し直しなしでもう一度出る（1分たつか、ほかのカードがなくなったとき）。`New` の印は消えている。
    - 続けて **Good** で答え、`Session complete!` が出るまで進める。

@@ -31,6 +31,8 @@ pub struct FakeAnki {
     pub keep_old_text: bool,
     /// Cards in filtered decks.
     pub borrowed: Vec<u64>,
+    /// Notes that importing a package adds.
+    pub package: Vec<Value>,
     /// Report packages as written without a file, as Anki on another computer.
     pub writes_packages_elsewhere: bool,
 }
@@ -247,6 +249,13 @@ impl FakeAnki {
                     std::fs::write(text("path"), "apkg").unwrap();
                 }
                 json!(exists)
+            }
+            "importPackage" | "guiImportFile" => {
+                self.writes.push(format!("{action} {}", text("path")));
+                if action == "importPackage" {
+                    self.notes.append(&mut self.package);
+                }
+                json!(true)
             }
             "changeDeck" => {
                 for id in params["cards"].as_array().unwrap() {

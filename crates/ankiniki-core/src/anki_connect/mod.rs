@@ -6,6 +6,8 @@ mod backup;
 mod collect;
 mod notes;
 mod plan;
+#[cfg(feature = "sqlite")]
+mod restore;
 mod study;
 mod undo;
 mod update;
@@ -14,6 +16,8 @@ pub use apply::{apply_import, AddedNote, Failure, ImportResult, Step, APPLY_ACTI
 pub use collect::{collect_archive, CollectOptions, EXPORT_ACTIONS};
 pub use notes::{FieldEdit, Note, NoteEdit, NoteField, NotePage, TagsEdit};
 pub use plan::{plan_import_with, PLAN_ACTIONS};
+#[cfg(feature = "sqlite")]
+pub use restore::RestorePlan;
 pub use study::StudyCards;
 pub use undo::{apply_undo, plan_undo_with, UndoFailure, UndoResult};
 pub use update::{

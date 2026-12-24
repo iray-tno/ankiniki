@@ -15,7 +15,7 @@ crate-type = ["staticlib", "cdylib", "rlib"]
 tauri-build = { version = "2.6.3" }
 
 [dependencies]
-ankiniki-core = { path = "../../../crates/ankiniki-core", features = ["anki-connect"] }
+ankiniki-core = { path = "../../../crates/ankiniki-core", features = ["anki-connect", "sqlite"] }
 base64 = "0.22"
 cap-std = "4"
 sha2 = "0.10"

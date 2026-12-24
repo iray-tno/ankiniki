@@ -5,8 +5,8 @@ export function BackupList({ backups }: { backups: DeckBackup[] }) {
   return (
     <div role='status' className='backup-list'>
       <p>
-        Backed up with scheduling. Open a file in Anki to restore it; to get
-        changed text back, set it to always update notes.
+        Backed up with scheduling. Restore a backup on the Decks screen brings
+        deleted notes back.
       </p>
       <ul>
         {backups.map(({ deck, path, missingCards }) => (
