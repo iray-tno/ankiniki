@@ -10,6 +10,7 @@ import { createDeleteCommand } from './delete';
 import { createGenerateCommand } from './generate';
 import { importCommand } from './import';
 import { createTagCommand } from './tag';
+import { createUndoCommand } from './undo';
 
 export function createNoteCommand(): Command {
   const command = new Command('note');
@@ -23,6 +24,7 @@ export function createNoteCommand(): Command {
   command.addCommand(createGenerateCommand());
   command.addCommand(importCommand);
   command.addCommand(createTagCommand());
+  command.addCommand(createUndoCommand());
 
   return command;
 }

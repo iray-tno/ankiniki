@@ -136,6 +136,22 @@ mise exec -- node apps/cli/dist/index.js note import temp/manual-check/update.zi
 - [ ] デッキ名と `.apkg` のパスが表示され、そのファイルがある。続いて `Updated 1 note(s)` と出る。
 - [ ] Ankiでその `.apkg` を開き、ノートの更新を「常に」にして取り込むと、裏面が「戻したい文章」に戻る。
 
+### 2-7. 更新の取り消し
+
+2-6の更新のすぐあとに、次を実行する。2-6で `.apkg` を取り込んで裏面を戻していたら、2-6の更新だけをもう一度行う。
+
+```powershell
+mise exec -- node apps/cli/dist/index.js note undo
+```
+
+- [ ] 変わる裏面の前後と、外すタグ `updated` が表示され、確認を求められる。
+- [ ] `y` と答えると `Changed 1 note(s) back` と表示され、Ankiで裏面が「戻したい文章」に戻り、タグ `updated` だけが外れている。カードのデッキと予定は変わっていない。
+- [ ] `note undo --list` で、その更新に `undone` が付いている。
+
+もう一度2-6の更新を行い、Ankiのブラウザで裏面を書き換え、別のノートを選んでから `note undo` を実行する。
+
+- [ ] `edited in Anki after the update (Back)` と表示され、書き換えた文章が残っている。
+
 ## 3. デスクトップで取り込む（`ankiniki-b`）
 
 Ankiを `ankiniki-b` に切り替え、`deck list` で既定のデッキだけであることを確かめてから起動する。初回はRustのビルドに時間がかかる。

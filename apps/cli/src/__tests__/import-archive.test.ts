@@ -9,6 +9,8 @@ import {
 } from '@ankiniki/shared';
 import { readExchangeArchiveZip, runArchiveImport } from '../commands/import';
 import { sha256Hex, zipArchiveFiles } from '../commands/export';
+import { runUndo } from '../commands/undo';
+import { listUpdateRecords } from '../update-records';
 
 const fixtureDir = new URL(
   '../../../../docs/examples/exchange/basic-archive/',
@@ -86,6 +88,7 @@ function fakeAnki() {
     changeDeck: vi.fn(async () => undefined),
     findNotes: vi.fn(async () => []),
     updateNoteFields: vi.fn(async () => undefined),
+    updateNote: vi.fn(async () => undefined),
     addTags: vi.fn(async () => undefined),
   } as unknown as Parameters<typeof runArchiveImport>[2] & {
     added: typeof added;
@@ -100,6 +103,7 @@ const output = () =>
 
 beforeEach(() => {
   root = fs.mkdtempSync(path.join(os.tmpdir(), 'ankiniki-archive-test-'));
+  vi.stubEnv('ANKINIKI_UPDATES_PATH', path.join(root, 'updates'));
   vi.spyOn(console, 'log').mockImplementation(() => {});
   vi.spyOn(console, 'error').mockImplementation(() => {});
   process.exitCode = undefined;
@@ -107,6 +111,7 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.restoreAllMocks();
+  vi.unstubAllEnvs();
   fs.rmSync(root, { recursive: true, force: true });
   process.exitCode = previousExitCode;
 });
@@ -259,6 +264,10 @@ describe('note import of an exchange archive', () => {
           }
         }
       );
+      anki.updateNote.mockImplementation(
+        async (edit: { id: number; fields: Record<string, string> }) =>
+          anki.updateNoteFields(edit.id, edit.fields)
+      );
       return { anki, notes };
     }
 
@@ -346,6 +355,62 @@ describe('note import of an exchange archive', () => {
       expect(anki.updateNoteFields).toHaveBeenCalledTimes(1);
       expect(anki.exportPackage.mock.invocationCallOrder.at(-1)).toBeLessThan(
         anki.updateNoteFields.mock.invocationCallOrder[0]
+      );
+    });
+
+    it('records what it replaces, and note undo puts it back', async () => {
+      const { anki, notes } = filledAnki();
+      const old = structuredClone(notes);
+      const file = await writeArchive();
+      const update = { update: true, overwriteNewer: true, yes: true };
+
+      // A file where the folder should be: nothing may be written.
+      fs.writeFileSync(path.join(root, 'updates'), '');
+      await runArchiveImport(file, update, anki);
+      expect(process.exitCode).toBe(1);
+      expect(notes).toEqual(old);
+      fs.rmSync(path.join(root, 'updates'));
+      process.exitCode = undefined;
+
+      await runArchiveImport(file, update, anki);
+      expect(notes).not.toEqual(old);
+      const [{ id }] = listUpdateRecords().records;
+      expect(output()).toContain(`note undo ${id}`);
+
+      const confirm = vi.fn(async () => false);
+      await runUndo(undefined, {}, anki, confirm);
+      expect(confirm).toHaveBeenCalledWith('Change 1 note back?');
+      await runUndo(undefined, { preview: true }, anki, confirm);
+      expect(notes).not.toEqual(old);
+
+      await runUndo(id, { yes: true }, anki);
+      expect(notes).toEqual(old);
+      await runUndo(undefined, { list: true }, anki);
+      expect(output()).toContain('1 note from archive.zip, undone');
+      await expect(runUndo(undefined, {}, anki)).rejects.toThrow(
+        'no update is left'
+      );
+      await expect(runUndo('../x', {}, anki)).rejects.toThrow('no update "');
+      expect(process.exitCode).toBeUndefined();
+    });
+
+    it('leaves later edits alone when undoing', async () => {
+      const { anki, notes } = filledAnki();
+      await runArchiveImport(
+        await writeArchive(),
+        { update: true, overwriteNewer: true, yes: true },
+        anki
+      );
+      notes[0].fields.Back.value = 'edited later';
+      await runUndo(undefined, { yes: true }, anki);
+      expect(notes[0].fields.Back.value).toBe('edited later');
+      expect(output()).toContain('edited in Anki after the update (Back)');
+      expect(listUpdateRecords().records[0].record.undoneAt).toBeUndefined();
+
+      fs.writeFileSync(path.join(root, 'updates', 'broken.json'), '{');
+      await runUndo(undefined, { list: true }, anki);
+      expect(console.error).toHaveBeenCalledWith(
+        expect.stringContaining('broken.json')
       );
     });
 

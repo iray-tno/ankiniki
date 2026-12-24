@@ -218,6 +218,15 @@ export class AnkiConnectClient {
     });
   }
 
+  /** Replaces the given fields and, if given, all tags in one step. */
+  async updateNote(note: {
+    id: number;
+    fields: Record<string, string>;
+    tags?: string[];
+  }): Promise<void> {
+    await this.request('updateNote', { note });
+  }
+
   async deleteNotes(noteIds: number[]): Promise<void> {
     return this.request<void>('deleteNotes', { notes: noteIds });
   }
