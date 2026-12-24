@@ -10,7 +10,7 @@ use serde_json::json;
 use super::{deck_search, AnkiClient, AnkiError, READ_TIMEOUT};
 
 /// Writing a package copies all media of the deck.
-const PACKAGE_TIMEOUT: Duration = Duration::from_secs(600);
+pub(super) const PACKAGE_TIMEOUT: Duration = Duration::from_secs(600);
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]

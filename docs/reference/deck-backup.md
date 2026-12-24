@@ -13,10 +13,10 @@ Ankiの標準パッケージ（`.apkg`）を、AnkiConnectの `exportPackage` �
 
 戻す方法は2つある。
 
-- `ankiniki restore <file>.apkg`：AnkiConnectの `importPackage` で取り込む。設定は選べず、下の表の「既定の取り込み」になる。取り込む前に、ファイルのノートIDと編集時刻をAnkiと比べ、戻るノート、文章が置き換わるノート（ファイルのほうが新しいもの）、そのまま残るノートの数を表示する。取り込んだ後に、本当に戻ったかを数え直す。
-- Ankiの取り込み画面で開く：`ankiniki restore <file>.apkg --open-in-anki`、またはAnkiで直接開く。ノートの更新を「常に」にできる。
+- `ankiniki restore <file>.apkg`、またはデスクトップの **Decks** の **Restore a backup**：AnkiConnectの `importPackage` で取り込む。設定は選べず、下の表の「既定の取り込み」になる。取り込む前に、ファイルのノートIDと編集時刻をAnkiと比べ、戻るノート、文章が置き換わるノート（ファイルのほうが新しいもの）、そのまま残るノートの数を表示する。取り込んだ後に、本当に戻ったかを数え直す。
+- Ankiの取り込み画面で開く：`ankiniki restore <file>.apkg --open-in-anki`、デスクトップの **Open in Anki**、またはAnkiで直接開く。ノートの更新を「常に」にできる。
 
-ノートの一覧を読めるのは、Ankinikiのバックアップと同じ形式（`collection.anki21`）だけ。Ankiが新しい形式で書き出した `.apkg` は `--open-in-anki` で開く。
+ノートの一覧を読めるのは、Ankinikiのバックアップと同じ形式（`collection.anki21`）だけ。Ankiが新しい形式で書き出した `.apkg` は `--open-in-anki` か **Open in Anki** で開く。
 
 | 戻す先                                           | 消したノート | 変えた文章・タグ | 学習予定・復習履歴       |
 | ------------------------------------------------ | ------------ | ---------------- | ------------------------ |

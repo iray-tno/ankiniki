@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { desktopApi } from '../desktopApi';
 import type { DeckBackup } from '../types';
 import { BackupList } from './BackupList';
+import { RestoreBackup } from './RestoreBackup';
 
 interface DeckListProps {
   onSelectDeck: (deckName: string) => void;
@@ -38,6 +39,10 @@ export function DeckList({ onSelectDeck, onStudy, onPractice }: DeckListProps) {
       setLoading(false);
     }
   };
+
+  /** Without the loading screen, which would drop the result just shown. */
+  const refreshDecks = () =>
+    desktopApi.anki.listDecks().then(setDecks, () => undefined);
 
   const createDeck = async () => {
     if (!newDeckName.trim()) {
@@ -156,6 +161,8 @@ export function DeckList({ onSelectDeck, onStudy, onPractice }: DeckListProps) {
           The backup failed. {backupError}
         </p>
       )}
+
+      <RestoreBackup onRestored={refreshDecks} />
 
       {decks.length === 0 ? (
         <p className='empty-state'>

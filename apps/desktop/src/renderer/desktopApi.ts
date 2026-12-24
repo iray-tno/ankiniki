@@ -12,6 +12,8 @@ import type {
   ImportMode,
   NoteEdit,
   RecordedUpdate,
+  RestoreAnswer,
+  RestorePreview,
   StudyCards,
   UpdateUndo,
 } from './types';
@@ -125,6 +127,13 @@ export const desktopApi = {
     /** The same for the decks of the notes a previewed archive would change. */
     backUpPreviewedNotes: (id: number): Promise<DeckBackup[] | null> =>
       ankiCommand('back_up_previewed_notes', { id, stamp: backupStamp() }),
+    /** Asks for an `.apkg` and reads what it would bring back; null when cancelled. */
+    previewRestore: (): Promise<RestorePreview | null> =>
+      ankiCommand('preview_restore'),
+    applyRestore: (id: number): Promise<RestoreAnswer> =>
+      ankiCommand('apply_restore', { id }),
+    openRestoreInAnki: (id: number): Promise<void> =>
+      ankiCommand('open_restore_in_anki', { id }),
     /** Asks for an archive and plans its import; null when cancelled. */
     previewArchiveImport: (mode: ImportMode): Promise<ArchivePreview | null> =>
       ankiCommand('preview_archive_import', { mode }),
