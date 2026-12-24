@@ -15,9 +15,11 @@ import {
   ExchangeArchiveError,
   applyExchangeArchiveImport,
   applyExchangeArchiveUpdate,
+  decksOfNotes,
   planExchangeArchiveImport,
   planExchangeArchiveUpdate,
   readExchangeArchiveFiles,
+  type BackupTarget,
   type ExchangeApplyTarget,
   type ExchangeArchive,
   type ExchangeImportPlan,
@@ -44,6 +46,7 @@ import {
   type ProcessedCard,
 } from '@ankiniki/shared';
 import { AnkiClient } from '../anki-client';
+import { backUpDecks, missingCardsWarning } from '../backup';
 
 type ImportFormat = 'csv' | 'json' | 'markdown' | 'archive';
 
@@ -51,6 +54,7 @@ interface ImportOptions {
   update?: boolean;
   overwriteNewer?: boolean;
   yes?: boolean;
+  backup?: string;
   format?: ImportFormat;
   delimiter?: string;
   deck?: string;
@@ -105,6 +109,10 @@ export const importCommand = new Command('import')
     'With --update: also overwrite notes edited in Anki after the archive was created'
   )
   .option('-y, --yes', 'With --update: skip the confirmation prompt')
+  .option(
+    '--backup <folder>',
+    'With --update: first save the decks of the changed notes, with scheduling, as .apkg files'
+  )
   .action(async (filePath: string, options: ImportOptions) => {
     try {
       if (!fs.existsSync(filePath)) {
@@ -118,8 +126,13 @@ export const importCommand = new Command('import')
       console.log(`📁 Importing from: ${absolutePath}`);
       console.log(`📄 Format: ${format}`);
 
-      if (!options.update && (options.overwriteNewer || options.yes)) {
-        console.error('❌ --overwrite-newer and --yes need --update.');
+      if (
+        !options.update &&
+        (options.overwriteNewer || options.yes || options.backup)
+      ) {
+        console.error(
+          '❌ --overwrite-newer, --yes and --backup need --update.'
+        );
         process.exitCode = 1;
         return;
       }
@@ -360,7 +373,8 @@ export async function runArchiveImport(
   target: ExchangeImportTarget &
     ExchangeApplyTarget &
     ExchangeUpdatePlanTarget &
-    ExchangeUpdateTarget,
+    ExchangeUpdateTarget &
+    BackupTarget,
   confirm: (message: string) => Promise<boolean> = askInTerminal
 ): Promise<void> {
   if (options.deck || options.deckName || options.tags || options.mapping) {
@@ -427,7 +441,7 @@ async function runArchiveUpdate(
   archive: ExchangeArchive,
   options: ImportOptions,
   previewOnly: boolean,
-  target: ExchangeUpdatePlanTarget & ExchangeUpdateTarget,
+  target: ExchangeUpdatePlanTarget & ExchangeUpdateTarget & BackupTarget,
   confirm: (message: string) => Promise<boolean>
 ): Promise<void> {
   const plan = await planExchangeArchiveUpdate(archive, target, sha256Hex, {
@@ -449,9 +463,30 @@ async function runArchiveUpdate(
   }
   const updates = plan.updates.length;
   if (updates > 0 && !options.yes) {
-    const question = `Change ${updates} existing note${updates === 1 ? '' : 's'}? The replaced text cannot be restored from here`;
+    const question = `Change ${updates} existing note${updates === 1 ? '' : 's'}? ${options.backup ? 'Their decks are backed up first' : 'The replaced text cannot be restored from here'}`;
     if (!(await confirm(question))) {
       console.log('\nCancelled. Nothing was written.');
+      return;
+    }
+  }
+  if (updates > 0 && options.backup) {
+    console.log('\n💾 Backing up...');
+    try {
+      const decks = await decksOfNotes(
+        plan.updates.map(update => update.targetNoteId),
+        target
+      );
+      for (const backup of await backUpDecks(decks, options.backup, target)) {
+        console.log(`  ${backup.deck} → ${backup.path}`);
+        if (backup.missingCards > 0) {
+          console.log(`  ⚠️  ${missingCardsWarning(backup)}`);
+        }
+      }
+    } catch (error) {
+      console.error(
+        `❌ The backup failed, so no note was changed: ${describeError(error)}`
+      );
+      process.exitCode = 1;
       return;
     }
   }

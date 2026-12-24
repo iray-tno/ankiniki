@@ -55,6 +55,8 @@ function fakeAnki() {
     findModelsByName: vi.fn(async () => []),
     retrieveMediaFile: vi.fn(async () => false as const),
     canAddNotes: vi.fn(async (notes: unknown[]) => notes.map(() => true)),
+    findCards: vi.fn(async (_query: string): Promise<number[]> => []),
+    exportPackage: vi.fn(async (_deck: string, _path: string) => true),
     createModel: vi.fn(async () => ({})),
     createDeck: vi.fn(async () => 1),
     storeMediaFile: vi.fn(async (filename: string) => filename),
@@ -244,6 +246,12 @@ describe('note import of an exchange archive', () => {
       anki.cardsInfo.mockImplementation(async (ids: number[]) =>
         fixture.cards.filter(c => ids.includes(c.cardId))
       );
+      const first = fixture.cards.find(
+        c => c.noteId === fixture.notes[0].noteId
+      )!;
+      anki.findCards.mockImplementation(async (query: string) =>
+        query === 'nid:100' ? [first.cardId] : []
+      );
       anki.updateNoteFields.mockImplementation(
         async (id: number, fields: Record<string, string>) => {
           for (const [name, value] of Object.entries(fields)) {
@@ -299,6 +307,46 @@ describe('note import of an exchange archive', () => {
       });
       expect(anki.addNote).not.toHaveBeenCalled();
       expect(output()).toContain('Updated 1 note(s)');
+    });
+
+    it('backs up the decks first, and changes nothing without a backup', async () => {
+      const { anki } = filledAnki();
+      const archivePath = await writeArchive();
+      const backup = path.join(root, 'new', 'backups');
+      const run = () =>
+        runArchiveImport(
+          archivePath,
+          { update: true, yes: true, backup },
+          anki
+        );
+      for (const answer of [false, true]) {
+        // Refused, then reported without writing a file.
+        anki.exportPackage.mockResolvedValueOnce(answer);
+        process.exitCode = undefined;
+        await run();
+        expect(process.exitCode).toBe(1);
+        expect(anki.updateNoteFields).not.toHaveBeenCalled();
+      }
+
+      process.exitCode = undefined;
+      anki.exportPackage.mockImplementation(async (_deck, file) => {
+        fs.writeFileSync(file, 'apkg');
+        return true;
+      });
+      await run();
+      expect(process.exitCode).toBeUndefined();
+      expect(anki.findCards).toHaveBeenCalledWith('nid:100');
+      const [file] = fs.readdirSync(backup);
+      expect(file).toMatch(/^Programming__Basics-\d{4}-\d\d-\d\d_\d{6}\.apkg$/);
+      expect(anki.exportPackage).toHaveBeenLastCalledWith(
+        'Programming::Basics',
+        path.join(backup, file),
+        true
+      );
+      expect(anki.updateNoteFields).toHaveBeenCalledTimes(1);
+      expect(anki.exportPackage.mock.invocationCallOrder.at(-1)).toBeLessThan(
+        anki.updateNoteFields.mock.invocationCallOrder[0]
+      );
     });
 
     it('stops for later edits unless --overwrite-newer is given', async () => {

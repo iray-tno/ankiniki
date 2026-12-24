@@ -234,11 +234,14 @@ ankiniki note import programming.zip             # 計画を表示してから�
 ```bash
 ankiniki note import programming.zip --update --preview   # 変更をすべて表示
 ankiniki note import programming.zip --update             # 表示し、確認してから書き込む
+ankiniki note import programming.zip --update --backup ./backups
 ```
 
 `--update`を付けると、すでにあるノートを拒否せずに更新する。モデルが同一で、ノートIDが同じか、IDで見つからなければ先頭フィールドが同じものを、同じノートとみなす。値の違うフィールドだけを置き換え、足りないタグを足す。タグは消さず、既存カードのデッキと予定も変えない。当たるノートがなければ新しく作る。
 
-計画には、変わるフィールドの前と後を表示する。書き込む前に確認を求める。`--yes`で省略でき、端末以外から実行するときは必須。同じノートの候補が複数あるときと、アーカイブの作成後にAnkiで編集されたノートがあるときは、何も書かずに止まる。後者は`--overwrite-newer`で上書きできる。置き換えた文章はここからは戻せないので、先にAnkiでバックアップを作る。詳しくは[同じノートとみなす条件](../../../reference/exchange-archive.md#既存ノートの更新)を参照。
+計画には、変わるフィールドの前と後を表示する。書き込む前に確認を求める。`--yes`で省略でき、端末以外から実行するときは必須。同じノートの候補が複数あるときと、アーカイブの作成後にAnkiで編集されたノートがあるときは、何も書かずに止まる。後者は`--overwrite-newer`で上書きできる。詳しくは[同じノートとみなす条件](../../../reference/exchange-archive.md#既存ノートの更新)を参照。
+
+置き換えた文章はここからは戻せない。`--backup <フォルダ>`を付けると、書き換えるノートのデッキを予定つきの`.apkg`に保存してから更新し、保存に失敗すれば何も変えない。Ankiは同じコンピューターで動いている必要がある。文章を戻すときは、Ankiでそのファイルを開き、ノートの更新を「常に」にして取り込む。残っているカードの予定は戻らない。詳しくは[バックアップで戻るもの](../../../reference/deck-backup.md)を参照。
 
 ### CSV
 
@@ -363,6 +366,8 @@ ankiniki export "JavaScript" notes.apkg --include-sched
 ankiniki export "JavaScript" --format csv --query "tag:hard"
 ankiniki export "JavaScript" --format archive             # → JavaScript.zip
 ```
+
+`--include-sched`を付けた`apkg`は、デッキの[バックアップ](../../../reference/deck-backup.md)になる。フィルターデッキに移っているカードは入らず、その枚数を警告する。
 
 デッキは名前どおりのものとそのサブデッキだけが対象で、`*`と`_`はワイルドカードにならない。`--query`は`or`を含んでいても、そのデッキの中だけを絞り込む。`note edit`と`note tag`の`--deck`も同じ。
 

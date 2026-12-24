@@ -125,6 +125,17 @@ mise exec -- node apps/cli/dist/index.js note import temp/manual-check/update.zi
 
 - [ ] 更新されるか、`Anki did not store the new text` で止まる。どちらになったかを記録する。
 
+### 2-6. 更新前のバックアップ
+
+`make` をもう一度実行して `update.zip` を作り直し、Ankiでそのノートの裏面を「戻したい文章」に変えてから更新する。変えたばかりのノートなので `--overwrite-newer` が要る。
+
+```powershell
+mise exec -- node apps/cli/dist/index.js note import temp/manual-check/update.zip --update --overwrite-newer --yes --backup temp/manual-check/backups
+```
+
+- [ ] デッキ名と `.apkg` のパスが表示され、そのファイルがある。続いて `Updated 1 note(s)` と出る。
+- [ ] Ankiでその `.apkg` を開き、ノートの更新を「常に」にして取り込むと、裏面が「戻したい文章」に戻る。
+
 ## 3. デスクトップで取り込む（`ankiniki-b`）
 
 Ankiを `ankiniki-b` に切り替え、`deck list` で既定のデッキだけであることを確かめてから起動する。初回はRustのビルドに時間がかかる。

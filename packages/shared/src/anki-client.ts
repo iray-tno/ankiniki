@@ -90,7 +90,8 @@ export class AnkiConnectClient {
 
   async request<T = unknown>(
     action: string,
-    params: Record<string, unknown> = {}
+    params: Record<string, unknown> = {},
+    timeout = this.timeout
   ): Promise<T> {
     const requestData: AnkiConnectRequest = {
       action,
@@ -99,7 +100,7 @@ export class AnkiConnectClient {
     };
 
     const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), this.timeout);
+    const timeoutId = setTimeout(() => controller.abort(), timeout);
 
     try {
       this.logger?.debug('AnkiConnect request', { action, params });
@@ -345,6 +346,10 @@ export class AnkiConnectClient {
     path: string,
     includeSched: boolean = false
   ): Promise<boolean> {
-    return this.request<boolean>('exportPackage', { deck, path, includeSched });
+    return this.request<boolean>(
+      'exportPackage',
+      { deck, path, includeSched },
+      Math.max(this.timeout, ANKI_CONNECT.PACKAGE_TIMEOUT)
+    );
   }
 }
