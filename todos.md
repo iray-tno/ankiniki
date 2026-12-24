@@ -126,8 +126,11 @@ scheduler. The shared-core migration can use their fixtures and screen contracts
 
 ## Milestone 3: independent learning
 
-- [ ] Introduce a local collection only after reliable exchange and restore exist.
-- [ ] Add SQLite persistence, review events, scheduler and daily study queues.
+- [x] Render cards in the shared core without Anki, compared with Anki's engine.
+- [x] Add a [local collection](docs/reference/local-collection.md) to the shared
+      core: SQLite persistence, review events, FSRS and daily study queues, filled
+      from exchange archives.
+- [ ] Edit local notes, and set deck options and scheduling parameters.
 - [ ] Preserve the existing Anki workflows and distinguish content exchange,
       AnkiWeb sync and independent device sync.
 - [ ] Add backup/transfer, then explicitly resolve multi-device conflicts.

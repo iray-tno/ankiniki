@@ -115,7 +115,7 @@ pub(crate) fn same_text(a: &str, b: &str) -> bool {
 
 /// Whole seconds since 1970 of an archive's `createdAt`, whose layout is already
 /// verified. `None` for dates that do not exist, such as month 13.
-fn seconds_since_1970(utc: &str) -> Option<i64> {
+pub(crate) fn seconds_since_1970(utc: &str) -> Option<i64> {
     let number = |start: usize, end: usize| utc.get(start..end)?.parse::<i64>().ok();
     let (year, month, day) = (number(0, 4)?, number(5, 7)?, number(8, 10)?);
     let (hour, minute, second) = (number(11, 13)?, number(14, 16)?, number(17, 19)?);
