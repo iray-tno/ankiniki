@@ -110,6 +110,7 @@ try {
   const recorded = [];
   let answerFails = false;
   let autoplay = true;
+  let studySounds = null;
   let dueAgain = () => null;
   const mediaReads = [];
   const pixel =
@@ -131,7 +132,7 @@ try {
           cards: studyCards,
           due: 1,
           new: studyCards.length - 1,
-          sounds: {
+          sounds: studySounds ?? {
             1: { question: ['q.wav'], answer: ['a.wav', null], autoplay },
           },
         };
@@ -587,6 +588,82 @@ try {
     [3, 2],
     [1, 3],
   ]);
+  // Speech, with voices of its own: the test browser has none.
+  await page.evaluate(() => {
+    const voice = (name, lang, localService = true) => ({
+      name,
+      lang,
+      localService,
+    });
+    const voices = [
+      voice('Online', 'ja-JP', false),
+      voice('Microsoft Ayumi - Japanese (Japan)', 'ja-JP'),
+      voice('Microsoft Haruka - Japanese (Japan)', 'ja-JP'),
+      voice('Microsoft Zira', 'en-US'),
+    ];
+    window.spoken = [];
+    window.SpeechSynthesisUtterance = class {
+      constructor(text) {
+        this.text = text;
+      }
+    };
+    const synthesis = new EventTarget();
+    let loaded = false;
+    Object.assign(synthesis, {
+      getVoices: () => (loaded ? voices : []),
+      speak: utterance => {
+        const { text, voice, rate } = utterance;
+        window.spoken.push([text, voice.name, rate]);
+        window.finishSpeech = () => utterance.onend();
+      },
+      cancel: () => window.spoken.push('cancel'),
+    });
+    Object.defineProperty(window, 'speechSynthesis', { value: synthesis });
+    setTimeout(() => {
+      loaded = true;
+      synthesis.dispatchEvent(new Event('voiceschanged'));
+    }, 100);
+  });
+  const speech = (html, lang, voices = []) => ({
+    html,
+    lang,
+    voices,
+    speed: 0.5,
+  });
+  const spoken = () => page.evaluate(() => window.spoken.splice(0));
+  studySounds = {
+    5: {
+      question: [
+        speech(
+          '<b>a</b> &eacute; [...]<br>b[sound:x.mp3]<style>p</style>',
+          'en_GB'
+        ),
+        speech('日本', 'ja_JP', ['Apple_Otoya', 'Microsoft_Haruka']),
+      ],
+      answer: [speech('x', 'fr_FR')],
+      autoplay: true,
+    },
+  };
+  studyCards = [
+    studyCard(5, 2, 'Say [anki:play:q:0][anki:play:q:1]', '[anki:play:a:0]'),
+  ];
+  await click('Reload');
+  await page.getByRole('button', { name: '🔊1 Stop' }).waitFor();
+  await page.waitForFunction(() => window.spoken.length === 1);
+  assert.deepEqual(await spoken(), [['a é blank b', 'Microsoft Zira', 0.5]]);
+  await page.evaluate(() => window.finishSpeech());
+  await page.waitForFunction(() => window.spoken.length === 1);
+  await page.getByRole('button', { name: '🔊2 Stop' }).click();
+  await page.getByRole('button', { name: '🔊2 Play' }).waitFor();
+  assert.deepEqual(await spoken(), [
+    ['日本', 'Microsoft Haruka - Japanese (Japan)', 0.5],
+    'cancel',
+  ]);
+  await click('Show Answer');
+  await visible('No voice for "fr_FR" is installed.');
+  assert.deepEqual(await spoken(), []);
+  await click('Good');
+
   // Formulas, with the texts that must be left alone or fail on their own.
   studyCards = [
     studyCard(
@@ -619,6 +696,7 @@ try {
   // The deck's options can turn automatic playback off.
   studyCards = [studyCard(1, 2, '[anki:play:q:0]Q1', '')];
   autoplay = false;
+  studySounds = null;
   const before = played().length;
   await click('Reload');
   await shows('Question', '🔊Q1');

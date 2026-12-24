@@ -1,12 +1,11 @@
-import type { AnkiCardInfo, CardSounds } from './types';
+import type { AnkiCardInfo, CardSounds, SoundSource } from './types';
 
 export type CardSide = 'question' | 'answer';
 
 export interface CardSound {
   /** Anki's mark for it in the card's HTML. */
   mark: string;
-  /** The file in Anki's media folder; null when it can only play in Anki. */
-  name: string | null;
+  source: SoundSource;
   /** Whether it belongs to this side, not to the front repeated on the back. */
   own: boolean;
 }
@@ -22,8 +21,8 @@ export function soundsOn(
   const sounds = new Map<string, CardSound>();
   for (const [mark, origin, number] of card[side].matchAll(MARK)) {
     const from = origin === 'q' ? 'question' : 'answer';
-    const name = files?.[from][Number(number)] ?? null;
-    sounds.set(mark, { mark, name, own: from === side });
+    const source = files?.[from][Number(number)] ?? null;
+    sounds.set(mark, { mark, source, own: from === side });
   }
   return [...sounds.values()];
 }
