@@ -46,10 +46,23 @@ export interface AppSettings {
   studySessionSize: number;
 }
 
-/** The files behind a card's audio marks, by number; null is speech. */
+/** Text-to-speech in a card. */
+export interface CardSpeech {
+  html: string;
+  /** As in Anki, e.g. `en_US`. */
+  lang: string;
+  speed: number;
+  /** Preferred voices, by Anki's names. */
+  voices: string[];
+}
+
+/** A file in Anki's media folder, speech, or null when only Anki knows it. */
+export type SoundSource = string | CardSpeech | null;
+
+/** What a card's audio marks play, by number. */
 export interface CardSounds {
-  question: (string | null)[];
-  answer: (string | null)[];
+  question: SoundSource[];
+  answer: SoundSource[];
   /** Whether the options of the card's deck play audio when a side is shown. */
   autoplay: boolean;
 }

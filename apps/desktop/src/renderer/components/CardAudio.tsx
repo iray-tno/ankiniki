@@ -1,6 +1,8 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { soundLabel, type CardSound } from '../cardSounds';
 import { desktopApi } from '../desktopApi';
+import { speak, speechText } from '../speech';
+import type { SoundSource } from '../types';
 
 /** Plays a file from Anki's media folder; ends early when aborted. */
 async function playFile(name: string, signal: AbortSignal): Promise<void> {
@@ -34,6 +36,13 @@ async function playFile(name: string, signal: AbortSignal): Promise<void> {
   }
 }
 
+function describe(source: SoundSource): string {
+  if (source === null) {
+    return 'This audio is only available in Anki.';
+  }
+  return typeof source === 'string' ? source : speechText(source.html);
+}
+
 interface CardAudioProps {
   sounds: CardSound[];
   autoplay: boolean;
@@ -53,13 +62,15 @@ export function CardAudio({ sounds, autoplay }: CardAudioProps) {
     player.current?.abort();
     const { signal } = (player.current = new AbortController());
     setError(null);
-    for (const { mark, name } of list) {
-      if (name === null) {
+    for (const { mark, source } of list) {
+      if (source === null) {
         continue;
       }
       setPlaying(mark);
       try {
-        await playFile(name, signal);
+        await (typeof source === 'string'
+          ? playFile(source, signal)
+          : speak(source, signal));
       } catch (err) {
         if (!signal.aborted) {
           setError(err instanceof Error ? err.message : String(err));
@@ -90,10 +101,8 @@ export function CardAudio({ sounds, autoplay }: CardAudioProps) {
         return (
           <button
             key={sound.mark}
-            disabled={sound.name === null}
-            title={
-              sound.name ?? 'This audio is only available in Anki, e.g. speech.'
-            }
+            disabled={sound.source === null}
+            title={describe(sound.source)}
             onClick={() => {
               if (active) {
                 player.current?.abort();
