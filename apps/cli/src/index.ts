@@ -3,6 +3,7 @@ import chalk from 'chalk';
 import { createNoteCommand } from './commands/note';
 import { createDeckCommand } from './commands/deck';
 import { createExportCommand } from './commands/export';
+import { createRestoreCommand } from './commands/restore';
 import { createBundleCommand } from './commands/bundle';
 import { createContentCommand } from './commands/content';
 import { createStudyCommand } from './commands/study';
@@ -27,6 +28,7 @@ program.addCommand(createDeckCommand());
 
 // Import/export
 program.addCommand(createExportCommand());
+program.addCommand(createRestoreCommand());
 program.addCommand(createBundleCommand());
 program.addCommand(createContentCommand());
 

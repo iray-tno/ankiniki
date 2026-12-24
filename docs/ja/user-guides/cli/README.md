@@ -385,6 +385,18 @@ ankiniki export "JavaScript" --format archive             # → JavaScript.zip
 
 ---
 
+## `restore` — デッキのバックアップを戻す
+
+```bash
+ankiniki restore rust-deck.apkg --preview       # 何が戻るかを表示
+ankiniki restore rust-deck.apkg                 # 表示し、確認してから取り込む
+ankiniki restore rust-deck.apkg --open-in-anki  # Ankiの画面で設定を選ぶ
+```
+
+Ankiにもうないノートが、学習予定と復習履歴ごと戻る。残っているノートは、文章も予定も今のまま。ただし、ファイルのほうが新しい編集なら文章だけ置き換わる。残っているカードの予定を巻き戻す方法はない。変えた文章を戻すには、更新のあとなら[`note undo`](#既存ノートの更新)を使う。それ以外は`--open-in-anki`で開き、ノートの更新を「常に」にする。Ankiは同じコンピューターで動いている必要がある。`--yes`で確認を省略でき、端末以外から実行するときは必須。詳しくは[バックアップで戻るもの](../../../reference/deck-backup.md)を参照。
+
+---
+
 ## `stats` — レビュー統計
 
 ```bash

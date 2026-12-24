@@ -445,6 +445,25 @@ missing or your AnkiConnect lacks a required action. Import it with
 
 ---
 
+## `restore` — Restore a deck backup
+
+```bash
+ankiniki restore rust-deck.apkg --preview       # what would come back
+ankiniki restore rust-deck.apkg                 # show, ask, then import
+ankiniki restore rust-deck.apkg --open-in-anki  # choose the options in Anki
+```
+
+Notes that are no longer in Anki come back with their scheduling and review
+history. Notes that are still there keep their text and scheduling, unless the
+file has a newer edit of the text. No import setting rewinds the scheduling of
+cards that still exist. To get back other changed text, use
+[`note undo`](#update-existing-notes) after an update, or `--open-in-anki` and set
+Anki to always update notes. Anki must be running on the same computer.
+`--yes` skips the question and is required without a terminal. Details:
+[what a backup restores](../../reference/deck-backup.md).
+
+---
+
 ## `stats` — Review statistics
 
 ```bash

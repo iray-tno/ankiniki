@@ -14,6 +14,7 @@ export {
 } from './anki-exchange-apply';
 export * from './anki-exchange-update';
 export * from './anki-backup';
+export * from './anki-restore';
 export * from './anki-update-undo';
 export * from './content-markdown';
 export * from './content-package';
