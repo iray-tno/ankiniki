@@ -13,6 +13,7 @@ export {
   type ExchangeImportResult,
 } from './anki-exchange-apply';
 export * from './anki-exchange-update';
+export * from './anki-backup';
 export * from './content-markdown';
 export * from './content-package';
 export * from './content-authoring';

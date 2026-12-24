@@ -10,6 +10,8 @@ import chalk from 'chalk';
 import JSZip from 'jszip';
 import ora from 'ora';
 import {
+  cardsMissingFromPackage,
+  deckFileName,
   deckSearch,
   ANKI_MESSAGES,
   APP_CONFIG,
@@ -20,6 +22,7 @@ import {
   type NoteInfo,
 } from '@ankiniki/shared';
 import { AnkiClient } from '../anki-client';
+import { missingCardsWarning } from '../backup';
 
 type Format = 'apkg' | 'csv' | 'json' | 'archive';
 
@@ -164,7 +167,7 @@ export function createExportCommand(): Command {
         }
 
         // Resolve output path
-        const safeName = deck.replace(/[^a-zA-Z0-9_\-. ]/g, '_');
+        const safeName = deckFileName(deck);
         const outputPath = output
           ? path.resolve(output)
           : path.resolve(process.cwd(), `${safeName}.${EXTENSIONS[format]}`);
@@ -181,6 +184,9 @@ export function createExportCommand(): Command {
         if (format === 'apkg') {
           const exportSpinner = ora(`Exporting "${deck}"…`).start();
           try {
+            const missingCards = options.includeSched
+              ? await cardsMissingFromPackage(deck, client)
+              : 0;
             const ok = await client.exportPackage(
               deck,
               outputPath,
@@ -208,6 +214,13 @@ export function createExportCommand(): Command {
             );
             if (options.includeSched) {
               console.log(chalk.gray('  Scheduling data included'));
+              if (missingCards > 0) {
+                console.log(
+                  chalk.yellow(
+                    `  ⚠️  ${missingCardsWarning({ deck, path: outputPath, missingCards })}`
+                  )
+                );
+              }
             }
           } catch (error) {
             exportSpinner.fail(

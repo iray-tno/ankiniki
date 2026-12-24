@@ -49,8 +49,11 @@ Updated 2026-12-23. This file separates existing features from planned milestone
 - [x] Update existing notes from the desktop's Import screen. Not yet checked
       against a real Anki.
 - [ ] Restore native model/media data only through verified capabilities.
-- [ ] Preserve/recover scheduling and review history through a verified native
-      package or supported connector; never imply content JSON provides this.
+- [x] Back up decks as native packages with scheduling and review history, also
+      before an update; [what they restore](docs/reference/deck-backup.md) was
+      measured with Anki's engine, not yet through a running Anki.
+- [ ] Recover scheduling and review history from Ankiniki itself; never imply
+      content JSON provides this.
 
 ## Milestone 2: content sessions, shared core and Hozo screens
 

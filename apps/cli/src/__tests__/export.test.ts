@@ -151,6 +151,17 @@ describe('export command', () => {
       );
     });
 
+    it('warns about cards a filtered deck has borrowed', async () => {
+      mockClient.cardsInfo.mockResolvedValueOnce([
+        { cardId: 1001, note: 101, ord: 0, deckName: 'Cram' },
+      ]);
+      await run(['TypeScript', '/tmp/out.apkg', '--include-sched']);
+
+      expect(consoleSpy).toHaveBeenCalledWith(
+        expect.stringContaining('1 card(s) of "TypeScript"')
+      );
+    });
+
     it('does not call findNotes for apkg format', async () => {
       await run(['TypeScript', '/tmp/out.apkg']);
 

@@ -253,6 +253,7 @@ are not imported.
 ```bash
 ankiniki note import programming.zip --update --preview   # show every change
 ankiniki note import programming.zip --update             # show, ask, then write
+ankiniki note import programming.zip --update --backup ./backups
 ```
 
 With `--update`, a note that already exists is updated instead of refused. Two
@@ -264,8 +265,14 @@ existing cards stay as they are. Notes without a counterpart are created.
 The plan shows each changed field before and after. Updating asks for
 confirmation; `--yes` skips it and is required without a terminal. Nothing is
 written if a note could be more than one note, or was edited in Anki after the
-archive was created; `--overwrite-newer` overwrites such later edits. Replaced
-text cannot be restored from here, so make an Anki backup first. See the
+archive was created; `--overwrite-newer` overwrites such later edits.
+
+Replaced text cannot be restored from here. `--backup <folder>` first saves the
+decks of the changed notes as `.apkg` files with scheduling, and changes nothing
+if that fails. Anki must be running on the same computer. To get replaced text
+back, open the file in Anki and set it to always update notes; cards that still
+exist keep their current scheduling. See
+[what a backup restores](../../reference/deck-backup.md) and the
 [matching rules](../../reference/exchange-archive.md#既存ノートの更新).
 
 ### CSV
@@ -407,6 +414,10 @@ ankiniki export "JavaScript" notes.apkg --include-sched
 ankiniki export "JavaScript" --format csv --query "tag:hard"
 ankiniki export "JavaScript" --format archive           # → JavaScript.zip
 ```
+
+With `--include-sched`, an `apkg` is a [backup](../../reference/deck-backup.md) of
+the deck. Cards that a filtered deck has borrowed are not in it; a warning says
+how many.
 
 The deck is matched by its exact name, with its subdecks: `*` and `_` are not
 wildcards here. `--query` only narrows that deck, also when it contains `or`.

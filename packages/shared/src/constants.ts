@@ -2,6 +2,8 @@
 export const ANKI_CONNECT = {
   DEFAULT_URL: 'http://localhost:8765',
   DEFAULT_TIMEOUT: 5000,
+  /** Writing a package copies all media of the deck. */
+  PACKAGE_TIMEOUT: 600000,
   API_VERSION: 6,
 } as const;
 
