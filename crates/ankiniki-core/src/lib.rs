@@ -10,6 +10,7 @@
 pub mod anki_connect;
 pub mod archive;
 mod archive_schema;
+pub mod card_render;
 pub mod card_sounds;
 mod consistency;
 #[cfg(feature = "sqlite")]
@@ -21,6 +22,7 @@ mod js;
 mod json;
 mod media_refs;
 mod notes;
+mod template;
 pub mod update_plan;
 pub mod update_undo;
 
