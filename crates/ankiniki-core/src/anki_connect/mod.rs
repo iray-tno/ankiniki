@@ -6,12 +6,16 @@ mod collect;
 mod notes;
 mod plan;
 mod study;
+mod update;
 
 pub use apply::{apply_import, AddedNote, Failure, ImportResult, Step, APPLY_ACTIONS};
 pub use collect::{collect_archive, CollectOptions, EXPORT_ACTIONS};
 pub use notes::{FieldEdit, Note, NoteEdit, NoteField, NotePage, TagsEdit};
 pub use plan::{plan_import_with, PLAN_ACTIONS};
 pub use study::StudyCards;
+pub use update::{
+    apply_update, plan_update_with, UpdateResult, UpdatedNote, UPDATE_ACTIONS, UPDATE_PLAN_ACTIONS,
+};
 
 use serde::de::DeserializeOwned;
 use serde::Deserialize;

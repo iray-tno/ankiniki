@@ -18,6 +18,7 @@ mod js;
 mod json;
 mod media_refs;
 mod notes;
+pub mod update_plan;
 
 pub use error::ExchangeError;
 pub use fields::RawFields;

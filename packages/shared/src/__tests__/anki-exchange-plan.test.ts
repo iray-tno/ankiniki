@@ -14,6 +14,7 @@ import {
   planExchangeArchiveImport,
   type ExchangeImportTarget,
 } from '../anki-exchange-plan';
+import { exchange, importScenario } from './fake-anki';
 
 const sha256 = (bytes: Uint8Array) =>
   createHash('sha256').update(bytes).digest('hex');
@@ -214,50 +215,16 @@ describe('planning an archive import', () => {
     'conflicts',
     'interop-edge-cases',
   ])('plans the shared scenario %s as recorded', async name => {
-    const root = new URL('../', fixtureDir);
-    const scenario = JSON.parse(
-      readFileSync(new URL(`import-plans/${name}.json`, root), 'utf8')
-    ) as {
-      archive: string;
-      target: {
-        models: AnkiModelDefinition[];
-        media: Record<string, string>;
-        decks: string[];
-        refusedNoteIds: number[];
-      };
-    };
-    const files = new Map<string, Uint8Array>();
-    const expectedDir = new URL(`${scenario.archive}/expected/`, root);
-    const read = (path: string) =>
-      files.set(path, readFileSync(new URL(path, expectedDir)));
-    read('manifest.json');
-    const manifest = JSON.parse(
-      Buffer.from(files.get('manifest.json')!).toString('utf8')
-    ) as ExchangeArchive['manifest'];
-    manifest.files.forEach(file => read(file.path));
-    const scenarioArchive = readExchangeArchiveFiles(files, sha256);
-
-    const refused = scenarioArchive.notes
-      .filter(n => scenario.target.refusedNoteIds.includes(n.noteId))
-      .map(n => JSON.stringify(n.fields));
-    expect(refused).toHaveLength(scenario.target.refusedNoteIds.length);
-    const t = target({
-      models: scenario.target.models,
-      media: Object.fromEntries(
-        Object.entries(scenario.target.media).map(([media, path]) => [
-          media,
-          readFileSync(new URL(path, root)),
-        ])
-      ),
-      decks: scenario.target.decks,
-      addable: note => !refused.includes(JSON.stringify(note.fields)),
-    });
+    const { archive: scenarioArchive, anki: t } = importScenario(name);
     const plan = await planExchangeArchiveImport(scenarioArchive, t, sha256);
     const actual = {
       canAddNotes: t.canAddNotes.mock.calls[0]?.[0] ?? [],
       plan,
     };
-    const expectedFile = new URL(`import-plans/expected/${name}.json`, root);
+    const expectedFile = new URL(
+      `import-plans/expected/${name}.json`,
+      exchange
+    );
     if (process.env.UPDATE_EXCHANGE_EXPECTED) {
       writeFileSync(expectedFile, `${JSON.stringify(actual, null, 2)}\n`);
     }

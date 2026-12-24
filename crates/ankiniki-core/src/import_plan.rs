@@ -401,17 +401,29 @@ pub fn plan_import(
         })
         .collect();
 
-    let summary = summarize(&models, &media, &decks, &notes);
-    Ok(ImportPlan {
-        can_apply: summary.model_conflicts == 0
-            && summary.media_conflicts == 0
-            && summary.notes_blocked == 0,
-        models,
-        media,
-        decks,
-        notes,
-        summary,
-    })
+    Ok(ImportPlan::complete(models, media, decks, notes))
+}
+
+impl ImportPlan {
+    /// Adds the summary and whether the plan can be applied.
+    pub(crate) fn complete(
+        models: Vec<ModelPlan>,
+        media: Vec<MediaPlan>,
+        decks: Vec<DeckPlan>,
+        notes: Vec<NotePlan>,
+    ) -> Self {
+        let summary = summarize(&models, &media, &decks, &notes);
+        ImportPlan {
+            can_apply: summary.model_conflicts == 0
+                && summary.media_conflicts == 0
+                && summary.notes_blocked == 0,
+            models,
+            media,
+            decks,
+            notes,
+            summary,
+        }
+    }
 }
 
 fn summarize(

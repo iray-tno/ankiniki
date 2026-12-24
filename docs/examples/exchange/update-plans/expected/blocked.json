@@ -1,0 +1,63 @@
+{
+  "create": {
+    "models": [
+      {
+        "name": "Basic (and reversed card)",
+        "action": "match"
+      },
+      {
+        "name": "Cloze",
+        "action": "match"
+      },
+      {
+        "name": "日本語ノート",
+        "action": "match"
+      }
+    ],
+    "media": [
+      {
+        "name": "_code.css",
+        "action": "skip-identical"
+      },
+      {
+        "name": "cue.wav",
+        "action": "skip-identical"
+      },
+      {
+        "name": "diagram.svg",
+        "action": "skip-identical"
+      }
+    ],
+    "decks": [],
+    "notes": [],
+    "summary": {
+      "modelsToCreate": 0,
+      "modelConflicts": 0,
+      "mediaToStore": 0,
+      "mediaIdentical": 3,
+      "mediaConflicts": 0,
+      "decksToCreate": 0,
+      "notesToCreate": 0,
+      "cardMoves": 0,
+      "notesBlocked": 0
+    },
+    "canApply": true
+  },
+  "updates": [],
+  "unchanged": [],
+  "blocked": [
+    {
+      "noteId": 1700000000001,
+      "reason": "ambiguous"
+    },
+    {
+      "noteId": 1700000000002,
+      "reason": "newer-in-anki"
+    },
+    {
+      "noteId": 1700000000003,
+      "reason": "age-unknown"
+    }
+  ],
+  "canApply": false
+}

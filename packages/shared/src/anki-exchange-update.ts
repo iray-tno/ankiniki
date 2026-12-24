@@ -57,7 +57,7 @@ export type UpdateBlockReason =
   | 'ambiguous'
   /** The note was edited in Anki after the archive was created. */
   | 'newer-in-anki'
-  /** AnkiConnect did not say when the note was edited. */
+  /** When the note was edited, or the archive created, is not known. */
   | 'age-unknown';
 
 export interface ExchangeUpdatePlan {
@@ -205,6 +205,8 @@ export async function planExchangeArchiveUpdate(
     // Anki ignores case when comparing tags.
     const tags = new Set(current.tags.map(tag => tag.toLowerCase()));
     const tagsToAdd = note.tags.filter(tag => !tags.has(tag.toLowerCase()));
+    // The format accepts dates that do not exist, such as month 13.
+    const ageUnknown = current.mod === undefined || Number.isNaN(createdAt);
     if (fields.length === 0 && tagsToAdd.length === 0) {
       unchanged.push(noteId);
     } else if (note.fields[firstFields.get(note.modelName)!] === '') {
@@ -212,11 +214,11 @@ export async function planExchangeArchiveUpdate(
     } else if (
       fields.length > 0 &&
       !overwriteNewer &&
-      (current.mod === undefined || current.mod * 1000 > createdAt)
+      (ageUnknown || current.mod! * 1000 > createdAt)
     ) {
       blocked.push({
         noteId,
-        reason: current.mod === undefined ? 'age-unknown' : 'newer-in-anki',
+        reason: ageUnknown ? 'age-unknown' : 'newer-in-anki',
       });
     } else {
       updates.push({

@@ -1,0 +1,81 @@
+{
+  "importPlan": "already-present",
+  "overwriteNewer": false,
+  "notes": [
+    {
+      "noteId": 11,
+      "modelName": "Basic (and reversed card)",
+      "tags": ["code", "日本語"],
+      "fields": {
+        "Front": {
+          "value": "  <p>What does &lt;T&gt; mean?</p>\n",
+          "order": 0
+        },
+        "Back": {
+          "value": "<pre>const message = 'こんにちは';\nconsole.log(message);</pre>  ",
+          "order": 1
+        }
+      },
+      "cards": [],
+      "mod": 1797843600
+    },
+    {
+      "noteId": 12,
+      "modelName": "Basic (and reversed card)",
+      "tags": ["code", "日本語"],
+      "fields": {
+        "Front": {
+          "value": "  <p>What does &lt;T&gt; mean?</p>\n",
+          "order": 0
+        },
+        "Back": {
+          "value": "other",
+          "order": 1
+        }
+      },
+      "cards": [],
+      "mod": 1797843600
+    },
+    {
+      "noteId": 13,
+      "modelName": "Cloze",
+      "tags": ["cloze"],
+      "fields": {
+        "Text": {
+          "value": "Rust uses {{c1::ownership::memory management}} and {{c2::borrowing}}.\n<img src=\"diagram.svg\">",
+          "order": 0
+        },
+        "Back Extra": {
+          "value": "typed later",
+          "order": 1
+        }
+      },
+      "cards": [],
+      "mod": 1797843601
+    },
+    {
+      "noteId": 14,
+      "modelName": "日本語ノート",
+      "tags": [],
+      "fields": {
+        "Question": {
+          "value": "<p>Explain borrowing.</p>",
+          "order": 0
+        },
+        "Code": {
+          "value": "<pre>let value = 1;\nlet borrowed = &amp;value;</pre>",
+          "order": 1
+        },
+        "Explanation": {
+          "value": "typed some time",
+          "order": 2
+        },
+        "Source": {
+          "value": "[sound:cue.wav]\nnotes/example.md",
+          "order": 3
+        }
+      },
+      "cards": []
+    }
+  ]
+}
