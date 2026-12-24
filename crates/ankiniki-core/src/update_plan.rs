@@ -47,7 +47,7 @@ pub enum MatchedBy {
     FirstField,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct FieldChange {
     pub name: String,
     pub before: String,

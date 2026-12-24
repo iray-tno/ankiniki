@@ -7,6 +7,7 @@ mod collect;
 mod notes;
 mod plan;
 mod study;
+mod undo;
 mod update;
 
 pub use apply::{apply_import, AddedNote, Failure, ImportResult, Step, APPLY_ACTIONS};
@@ -14,6 +15,7 @@ pub use collect::{collect_archive, CollectOptions, EXPORT_ACTIONS};
 pub use notes::{FieldEdit, Note, NoteEdit, NoteField, NotePage, TagsEdit};
 pub use plan::{plan_import_with, PLAN_ACTIONS};
 pub use study::StudyCards;
+pub use undo::{apply_undo, plan_undo_with, UndoFailure, UndoResult};
 pub use update::{
     apply_update, plan_update_with, UpdateResult, UpdatedNote, UPDATE_ACTIONS, UPDATE_PLAN_ACTIONS,
 };

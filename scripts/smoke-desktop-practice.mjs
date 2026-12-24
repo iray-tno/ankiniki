@@ -107,6 +107,11 @@ try {
   const edits = [];
   const confirms = [];
   const backups = [];
+  const undos = [];
+  let updates = [];
+  const { plan: undoPlan } = JSON.parse(
+    await read('docs/examples/exchange/update-records/undo.json')
+  );
   let studyCards = [];
   const recorded = [];
   let answerFails = false;
@@ -187,8 +192,27 @@ try {
       case 'back_up_previewed_notes':
         assert.equal(args.id, previewId);
         return backups.shift()();
+      case 'list_updates':
+        return updates;
+      case 'preview_update_undo':
+        assert.equal(args.id, 'u1');
+        return undoPlan;
+      case 'undo_update':
+        assert.deepEqual([args.id, args.plan], ['u1', undoPlan]);
+        assert.match(args.now, /^\d{4}-.*Z$/);
+        return undos.shift()();
       case 'apply_archive_import':
         assert.equal(args.id, previewId);
+        assert.match(args.now, /^\d{4}-.*Z$/);
+        updates = [
+          {
+            id: 'u1',
+            createdAt: '2026-12-25T01:02:03.456Z',
+            source: 'deck.zip',
+            notes: 5,
+            undoneAt: null,
+          },
+        ];
         return answers.shift()();
       case 'forget_recent_lesson':
         recent = recent.filter(lesson => lesson.id !== args.id);
@@ -426,13 +450,39 @@ try {
   await visible('Not in this file: 1 card in a filtered deck.');
   assert.equal(answers.length + replans.length + confirms.length, 0);
 
+  // Undoing shows both texts, asks, and never writes anything else.
+  await click('Undo…');
+  await visible('2 notes to change back, 1 already as before, 2 left alone');
+  await visible('Note 2: edited in Anki after the update (Back)');
+  await visible('Note 3: no longer in Anki');
+  if (process.env.SCREENSHOT_DIR) {
+    await page.screenshot({
+      path: `${process.env.SCREENSHOT_DIR}/undo.png`,
+      fullPage: true,
+    });
+  }
+  undos.push(() => ({ status: 'changed', plan: undoPlan }));
+  confirms.push('Yes');
+  await click('Change 2 notes back');
+  await page.getByText(/^Anki changed since this was shown/).waitFor();
+  undos.push(() => {
+    updates[0].undoneAt = '2026-12-25T02:00:00Z';
+    return { status: 'applied', result: { undone: [1, 5] } };
+  });
+  confirms.push('Yes');
+  await click('Change 2 notes back');
+  await visible('2 notes changed back.');
+  await page.getByText(/5 notes from deck\.zip \(undone\)/).waitFor();
+  assert.equal(await page.getByRole('button', { name: 'Undo…' }).count(), 0);
+  assert.equal(undos.length + confirms.length, 0);
+
   archive = null;
   await click('Open archive');
   await page
     .getByRole('alert')
     .getByText(/notes\.json: changed/)
     .waitFor();
-  assert.equal(await page.getByText('deck.zip').count(), 0);
+  assert.equal(await page.getByText('deck.zip', { exact: true }).count(), 0);
 
   await click(/📤 Export/);
   await page.getByRole('alert').getByText('Anki offline').waitFor();

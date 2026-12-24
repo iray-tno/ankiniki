@@ -118,7 +118,7 @@ AnkiConnectはノートのGUIDを返さないので、次の順で決める。�
 
 足したタグは、今も付いていれば外す。ほかのフィールドとタグへの、その後の編集は残る。フィールドとタグは`updateNote`で一度に書く。`removeTags`は、版によって子のタグ（`a::b`）まで外すため使わない。新しく作ったノート・モデル・デッキ・メディアは消さない。clozeの番号を戻しても、更新で増えたカードはAnkiに残る（Ankiの「空のカード」で消せる）。
 
-記録のfixtureは[`update-records`](../examples/exchange/update-records/undo.json)。CLIの`note undo`から使う。
+記録のfixtureは[`update-records`](../examples/exchange/update-records/undo.json)。CLIの`note undo`と、デスクトップの **Import** にある **Past updates of existing notes** から使う。どちらも同じフォルダを読み書きするので、CLIでの更新をデスクトップで取り消すことも、その逆もできる。Rustでは`update_undo`と`anki_connect::{plan_undo_with, apply_undo}`。
 
 ## 単位とメディア
 
