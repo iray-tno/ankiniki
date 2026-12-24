@@ -350,6 +350,20 @@ export class AnkiConnectClient {
     return this.request<void>('sync');
   }
 
+  /** Imports with scheduling, and updates notes only if the file is newer. */
+  async importPackage(path: string): Promise<boolean> {
+    return this.request<boolean>(
+      'importPackage',
+      { path },
+      Math.max(this.timeout, ANKI_CONNECT.PACKAGE_TIMEOUT)
+    );
+  }
+
+  /** Opens Anki's import dialog; the user decides there. */
+  async importFileInAnki(path: string): Promise<void> {
+    await this.request('guiImportFile', { path });
+  }
+
   async exportPackage(
     deck: string,
     path: string,

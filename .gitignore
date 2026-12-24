@@ -57,6 +57,7 @@ packages/*/src/*.js.map
 
 # Temporary files
 *.apkg
+!docs/examples/exchange/packages/*.apkg
 *.colpkg
 *.anki2
 /temp/

@@ -152,6 +152,19 @@ mise exec -- node apps/cli/dist/index.js note undo
 
 - [ ] `edited in Anki after the update (Back)` と表示され、書き換えた文章が残っている。
 
+### 2-8. バックアップを戻す
+
+2-6で書いた `.apkg` を使う。先に、更新したノートのカードを1回復習し、`ankiniki export <デッキ名> temp/manual-check/restore.apkg --include-sched` で書き出してから、Ankiのブラウザでそのノートを削除する。
+
+```powershell
+mise exec -- node apps/cli/dist/index.js restore temp/manual-check/restore.apkg
+```
+
+- [ ] Ankiにないノートが1件と表示され、確認を求められる。
+- [ ] `y` と答えると `1 note(s) came back` と表示され、Ankiのカード情報に復習の履歴と期日が戻っている。
+- [ ] もう一度実行すると `Nothing to restore` と出る。
+- [ ] `--open-in-anki` を付けると、Ankiの取り込み画面が開く。
+
 ## 3. デスクトップで取り込む（`ankiniki-b`）
 
 Ankiを `ankiniki-b` に切り替え、`deck list` で既定のデッキだけであることを確かめてから起動する。初回はRustのビルドに時間がかかる。
