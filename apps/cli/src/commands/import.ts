@@ -15,6 +15,7 @@ import {
   ExchangeArchiveError,
   applyExchangeArchiveImport,
   applyExchangeArchiveUpdate,
+  createUpdateRecord,
   decksOfNotes,
   planExchangeArchiveImport,
   planExchangeArchiveUpdate,
@@ -47,6 +48,8 @@ import {
 } from '@ankiniki/shared';
 import { AnkiClient } from '../anki-client';
 import { backUpDecks, missingCardsWarning } from '../backup';
+import { askInTerminal, describeError, excerpts } from '../terminal';
+import { saveUpdateRecord } from '../update-records';
 
 type ImportFormat = 'csv' | 'json' | 'markdown' | 'archive';
 
@@ -151,21 +154,6 @@ export const importCommand = new Command('import')
       process.exitCode = 1;
     }
   });
-
-function describeError(error: unknown): string {
-  if (
-    error instanceof Error &&
-    error.name === 'ZodError' &&
-    'issues' in error
-  ) {
-    const issues = (error as { issues: { path: unknown[]; message: string }[] })
-      .issues;
-    return `Invalid import options: ${issues
-      .map(issue => `${issue.path.join('.') || 'options'}: ${issue.message}`)
-      .join('; ')}`;
-  }
-  return error instanceof Error ? error.message : 'Unknown error';
-}
 
 function parseTags(tags: string | undefined): string[] {
   return tags ? tags.split(',').map(t => t.trim()) : [];
@@ -397,7 +385,14 @@ export async function runArchiveImport(
       : '🚀 Planning the import...'
   );
   if (options.update) {
-    await runArchiveUpdate(archive, options, previewOnly, target, confirm);
+    await runArchiveUpdate(
+      archive,
+      path.basename(filePath),
+      options,
+      previewOnly,
+      target,
+      confirm
+    );
     return;
   }
   const plan = await planExchangeArchiveImport(archive, target, sha256Hex);
@@ -424,21 +419,9 @@ export async function runArchiveImport(
   }
 }
 
-async function askInTerminal(message: string): Promise<boolean> {
-  if (!process.stdin.isTTY) {
-    throw new ExchangeArchiveError(
-      'Updating notes needs a confirmation. Check the plan, then add --yes to run without a terminal'
-    );
-  }
-  const { default: inquirer } = await import('inquirer');
-  const { ok } = await inquirer.prompt<{ ok: boolean }>([
-    { type: 'confirm', name: 'ok', message, default: false },
-  ]);
-  return ok;
-}
-
 async function runArchiveUpdate(
   archive: ExchangeArchive,
+  source: string,
   options: ImportOptions,
   previewOnly: boolean,
   target: ExchangeUpdatePlanTarget & ExchangeUpdateTarget & BackupTarget,
@@ -463,7 +446,7 @@ async function runArchiveUpdate(
   }
   const updates = plan.updates.length;
   if (updates > 0 && !options.yes) {
-    const question = `Change ${updates} existing note${updates === 1 ? '' : 's'}? ${options.backup ? 'Their decks are backed up first' : 'The replaced text cannot be restored from here'}`;
+    const question = `Change ${updates} existing note${updates === 1 ? '' : 's'}? ${options.backup ? 'Their decks are backed up first' : 'note undo can put the replaced text back'}`;
     if (!(await confirm(question))) {
       console.log('\nCancelled. Nothing was written.');
       return;
@@ -491,27 +474,29 @@ async function runArchiveUpdate(
     }
   }
 
+  let recordId: string | undefined;
+  if (updates > 0) {
+    try {
+      recordId = saveUpdateRecord(createUpdateRecord(plan.updates, source));
+    } catch (error) {
+      console.error(
+        `❌ The old text could not be saved for an undo, so no note was changed: ${describeError(error)}`
+      );
+      process.exitCode = 1;
+      return;
+    }
+  }
+
   console.log('\n✍️  Writing to Anki...');
   const result = await applyExchangeArchiveUpdate(archive, plan, target);
   console.log(`  Updated ${result.notesUpdated.length} note(s)`);
   displayArchiveResult(result);
+  if (recordId) {
+    console.log(`   To put the old text back: ankiniki note undo ${recordId}`);
+  }
   if (result.failure) {
     process.exitCode = 1;
   }
-}
-
-const EXCERPT_LENGTH = 80;
-
-/** Both values from shortly before their first difference. */
-function excerpts(before: string, after: string): [string, string] {
-  let start = 0;
-  while (start < before.length && before[start] === after[start]) {
-    start++;
-  }
-  start = Math.max(0, start - 20);
-  const cut = (value: string) =>
-    `${start > 0 ? '…' : ''}${JSON.stringify(value.slice(start, start + EXCERPT_LENGTH))}${value.length > start + EXCERPT_LENGTH ? '…' : ''}`;
-  return [cut(before), cut(after)];
 }
 
 const BLOCK_REASONS: Record<UpdateBlockReason, string> = {

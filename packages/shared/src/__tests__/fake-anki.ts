@@ -258,6 +258,17 @@ export function fakeAnki() {
         Object.assign(notes.get(id)!.fields, fields);
       }
     ),
+    updateNote: vi.fn(
+      async (edit: {
+        id: number;
+        fields: Record<string, string>;
+        tags?: string[];
+      }) => {
+        const note = notes.get(edit.id)!;
+        Object.assign(note.fields, edit.fields);
+        note.tags = [...(edit.tags ?? note.tags)];
+      }
+    ),
     addTags: vi.fn(async (ids: number[], tags: string) => {
       ids.forEach(id => notes.get(id)!.tags.push(...tags.split(' ')));
     }),

@@ -240,6 +240,7 @@ const emptyAnki = createServer(async (req, res) => {
           .filter(n => params.query === `"note:${n.modelName}"`)
           .map(n => n.noteId)
       );
+    case 'updateNote':
     case 'updateNoteFields':
       Object.assign(
         target.notes.find(n => n.noteId === params.note.id).fields,
@@ -291,6 +292,7 @@ try {
       env: {
         ...process.env,
         ANKINIKI_CONFIG_PATH: configPath,
+        ANKINIKI_UPDATES_PATH: join(scratch, 'updates'),
         NODE_ENV: 'test',
         LOG_LEVEL: 'error',
       },
@@ -418,13 +420,16 @@ try {
     /Existing notes: 1 to update, 2 unchanged, 0 blocked/
   );
   assert.deepEqual(target.notes, original);
+  const undone = await cli(['note', 'undo', '--yes'], targetConfig);
+  assert.match(undone.stdout, /Changed 1 note\(s\) back/);
+  assert.equal(target.notes[0].fields.Back, 'changed');
   await assert.rejects(
     cli(['note', 'import', output, '--yes'], targetConfig),
     error => error.code === 1 && /need --update/.test(error.stderr)
   );
 
   console.log(
-    'CLI exchange archive export, import preview and import passed against isolated Anki stubs: notes, card decks, models and media round-trip, export only read, a repeated import was refused as duplicates, and an update changed only the differing field.'
+    'CLI exchange archive export, import preview and import passed against isolated Anki stubs: notes, card decks, models and media round-trip, export only read, a repeated import was refused as duplicates, an update changed only the differing field, and undoing it put the old text back.'
   );
 } finally {
   await new Promise(done => fakeAnki.close(done));

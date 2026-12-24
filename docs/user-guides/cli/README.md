@@ -267,11 +267,23 @@ confirmation; `--yes` skips it and is required without a terminal. Nothing is
 written if a note could be more than one note, or was edited in Anki after the
 archive was created; `--overwrite-newer` overwrites such later edits.
 
-Replaced text cannot be restored from here. `--backup <folder>` first saves the
+Before writing, the replaced text and the added tags are recorded in
+`~/.ankiniki/updates` on this computer, in plain text; if that fails, no note is
+changed. `note undo` puts them back:
+
+```bash
+ankiniki note undo --list                # recorded updates, newest first
+ankiniki note undo --preview             # what undoing the latest would change
+ankiniki note undo <id>                  # show, ask, then write (--yes skips it)
+```
+
+Notes whose recorded text was edited in Anki after the update are listed and left
+alone, as are created notes. The desktop uses the same records. Records are never
+deleted automatically.
+
+`--backup <folder>` additionally saves, before the update, the
 decks of the changed notes as `.apkg` files with scheduling, and changes nothing
-if that fails. Anki must be running on the same computer. To get replaced text
-back, open the file in Anki and set it to always update notes; cards that still
-exist keep their current scheduling. See
+if that fails. Anki must be running on the same computer. See
 [what a backup restores](../../reference/deck-backup.md) and the
 [matching rules](../../reference/exchange-archive.md#既存ノートの更新).
 

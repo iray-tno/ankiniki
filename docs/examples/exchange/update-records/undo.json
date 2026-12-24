@@ -1,0 +1,93 @@
+{
+  "record": {
+    "format": "ankiniki-update-record",
+    "version": 1,
+    "createdAt": "2026-12-25T01:02:03.456Z",
+    "source": "archive.zip",
+    "notes": [
+      {
+        "noteId": 1,
+        "fields": [
+          { "name": "Front", "before": "old front", "after": "new front" },
+          { "name": "Back", "before": "old back", "after": "new back" }
+        ],
+        "tagsAdded": ["Code"]
+      },
+      {
+        "noteId": 2,
+        "fields": [{ "name": "Back", "before": "old", "after": "new" }],
+        "tagsAdded": []
+      },
+      {
+        "noteId": 3,
+        "fields": [{ "name": "Back", "before": "old", "after": "new" }],
+        "tagsAdded": ["code"]
+      },
+      { "noteId": 4, "fields": [], "tagsAdded": ["code"] },
+      {
+        "noteId": 5,
+        "fields": [{ "name": "Back", "before": "が old", "after": "が new" }],
+        "tagsAdded": []
+      }
+    ]
+  },
+  "anki": [
+    {
+      "noteId": 1,
+      "modelName": "Basic",
+      "fields": {
+        "Front": { "value": "old front", "order": 0 },
+        "Back": { "value": "new back", "order": 1 },
+        "Extra": { "value": "edited later", "order": 2 }
+      },
+      "tags": ["code", "code::js", "mine"],
+      "cards": [11]
+    },
+    {
+      "noteId": 2,
+      "modelName": "Basic",
+      "fields": {
+        "Front": { "value": "x", "order": 0 },
+        "Back": { "value": "edited later", "order": 1 }
+      },
+      "tags": [],
+      "cards": [12]
+    },
+    {},
+    {
+      "noteId": 4,
+      "modelName": "Basic",
+      "fields": { "Front": { "value": "x", "order": 0 } },
+      "tags": ["mine"],
+      "cards": [14]
+    },
+    {
+      "noteId": 5,
+      "modelName": "Basic",
+      "fields": { "Back": { "value": "が new", "order": 0 } },
+      "tags": [],
+      "cards": [15]
+    }
+  ],
+  "plan": {
+    "undos": [
+      {
+        "noteId": 1,
+        "fields": [{ "name": "Back", "before": "new back", "after": "old back" }],
+        "tagsToRemove": ["code"],
+        "tags": ["code::js", "mine"]
+      },
+      {
+        "noteId": 5,
+        "fields": [{ "name": "Back", "before": "が new", "after": "が old" }],
+        "tagsToRemove": [],
+        "tags": []
+      }
+    ],
+    "unchanged": [4],
+    "skipped": [
+      { "noteId": 2, "reason": "edited", "fields": ["Back"] },
+      { "noteId": 3, "reason": "missing" }
+    ]
+  }
+}
