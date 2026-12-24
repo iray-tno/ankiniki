@@ -1,0 +1,1028 @@
+{
+  "generator": "Anki 26.09",
+  "deck": "Study::日本語 Deck",
+  "template": "Card <1>",
+  "cases": [
+    {
+      "name": "plain and front side",
+      "kind": "standard",
+      "model": "M0",
+      "front": "{{Front}}",
+      "back": "{{FrontSide}}<hr id=answer>{{Back}}",
+      "css": ".card{color:red}",
+      "fields": {
+        "Front": "<b>Q</b> &amp; [sound:q.wav]",
+        "Back": "A [sound:a one.wav]",
+        "Extra": ""
+      },
+      "tags": ["t1", "日本::語"],
+      "cards": [
+        {
+          "ord": 0,
+          "question": "<style>.card{color:red}</style><b>Q</b> &amp; [anki:play:q:0]",
+          "answer": "<style>.card{color:red}</style><b>Q</b> &amp; [anki:play:q:0]<hr id=answer>A [anki:play:a:0]",
+          "questionAudio": ["q.wav"],
+          "answerAudio": ["a one.wav"]
+        }
+      ]
+    },
+    {
+      "name": "audio on both sides",
+      "kind": "standard",
+      "model": "M1",
+      "front": "{{Front}}{{Back}}",
+      "back": "{{FrontSide}}{{Back}}{{Front}}",
+      "css": ".card{color:red}",
+      "fields": {
+        "Front": "<b>Q</b> &amp; [sound:q.wav]",
+        "Back": "A [sound:a one.wav]",
+        "Extra": ""
+      },
+      "tags": ["t1", "日本::語"],
+      "cards": [
+        {
+          "ord": 0,
+          "question": "<style>.card{color:red}</style><b>Q</b> &amp; [anki:play:q:0]A [anki:play:q:1]",
+          "answer": "<style>.card{color:red}</style><b>Q</b> &amp; [anki:play:q:0]A [anki:play:q:1]A [anki:play:a:0]<b>Q</b> &amp; [anki:play:a:1]",
+          "questionAudio": ["q.wav", "a one.wav"],
+          "answerAudio": ["a one.wav", "q.wav"]
+        }
+      ]
+    },
+    {
+      "name": "sections",
+      "kind": "standard",
+      "model": "M2",
+      "front": "{{#Front}}f{{/Front}}{{^Front}}no{{/Front}}{{#Extra}}e{{/Extra}}{{^Extra}}none{{/Extra}}{{Front}}",
+      "back": "{{#Front}}{{#Back}}both{{/Back}}{{/Front}}",
+      "css": ".card{color:red}",
+      "fields": {
+        "Front": "<b>Q</b> &amp; [sound:q.wav]",
+        "Back": "A [sound:a one.wav]",
+        "Extra": ""
+      },
+      "tags": ["t1", "日本::語"],
+      "cards": [
+        {
+          "ord": 0,
+          "question": "<style>.card{color:red}</style>fnone<b>Q</b> &amp; [anki:play:q:0]",
+          "answer": "<style>.card{color:red}</style>both",
+          "questionAudio": ["q.wav"],
+          "answerAudio": []
+        }
+      ]
+    },
+    {
+      "name": "only a break counts as empty",
+      "kind": "standard",
+      "model": "M3",
+      "front": "{{Front}}{{#Extra}}x{{/Extra}}{{^Extra}}empty{{/Extra}}",
+      "back": "b",
+      "css": ".card{color:red}",
+      "fields": {
+        "Front": "<b>Q</b> &amp; [sound:q.wav]",
+        "Back": "A [sound:a one.wav]",
+        "Extra": "<br>&nbsp;"
+      },
+      "tags": ["t1", "日本::語"],
+      "cards": [
+        {
+          "ord": 0,
+          "question": "<style>.card{color:red}</style><b>Q</b> &amp; [anki:play:q:0]x",
+          "answer": "<style>.card{color:red}</style>b",
+          "questionAudio": ["q.wav"],
+          "answerAudio": []
+        }
+      ]
+    },
+    {
+      "name": "only a break",
+      "kind": "standard",
+      "model": "M4",
+      "front": "{{Front}}{{#Extra}}x{{/Extra}}{{^Extra}}empty{{/Extra}}",
+      "back": "b",
+      "css": ".card{color:red}",
+      "fields": {
+        "Front": "<b>Q</b> &amp; [sound:q.wav]",
+        "Back": "A [sound:a one.wav]",
+        "Extra": "<br> <div></div>"
+      },
+      "tags": ["t1", "日本::語"],
+      "cards": [
+        {
+          "ord": 0,
+          "question": "<style>.card{color:red}</style><b>Q</b> &amp; [anki:play:q:0]empty",
+          "answer": "<style>.card{color:red}</style>b",
+          "questionAudio": ["q.wav"],
+          "answerAudio": []
+        }
+      ]
+    },
+    {
+      "name": "special fields",
+      "kind": "standard",
+      "model": "Type & name",
+      "front": "{{Front}}|{{Tags}}|{{Type}}|{{Deck}}|{{Subdeck}}|{{Card}}|{{CardFlag}}",
+      "back": "{{Tags}}",
+      "css": ".card{color:red}",
+      "fields": {
+        "Front": "<b>Q</b> &amp; [sound:q.wav]",
+        "Back": "A [sound:a one.wav]",
+        "Extra": ""
+      },
+      "tags": ["t1", "日本::語"],
+      "cards": [
+        {
+          "ord": 0,
+          "question": "<style>.card{color:red}</style><b>Q</b> &amp; [anki:play:q:0]|t1 日本::語|Type & name|Study::日本語 Deck|日本語 Deck|Card <1>|flag0",
+          "answer": "<style>.card{color:red}</style>t1 日本::語",
+          "questionAudio": ["q.wav"],
+          "answerAudio": []
+        }
+      ]
+    },
+    {
+      "name": "special fields in sections",
+      "kind": "standard",
+      "model": "M6",
+      "front": "{{Front}}{{#Tags}}t{{/Tags}}{{^Tags}}no tags{{/Tags}}{{#Deck}}d{{/Deck}}{{#Card}}c{{/Card}}",
+      "back": "b",
+      "css": ".card{color:red}",
+      "fields": {
+        "Front": "<b>Q</b> &amp; [sound:q.wav]",
+        "Back": "A [sound:a one.wav]",
+        "Extra": ""
+      },
+      "tags": [],
+      "cards": [
+        {
+          "ord": 0,
+          "question": "<style>.card{color:red}</style><b>Q</b> &amp; [anki:play:q:0]no tagsdc",
+          "answer": "<style>.card{color:red}</style>b",
+          "questionAudio": ["q.wav"],
+          "answerAudio": []
+        }
+      ]
+    },
+    {
+      "name": "special fields in sections with tags",
+      "kind": "standard",
+      "model": "M7",
+      "front": "{{Front}}{{#Tags}}t{{/Tags}}{{^Tags}}no tags{{/Tags}}",
+      "back": "b",
+      "css": ".card{color:red}",
+      "fields": {
+        "Front": "<b>Q</b> &amp; [sound:q.wav]",
+        "Back": "A [sound:a one.wav]",
+        "Extra": ""
+      },
+      "tags": ["t1", "日本::語"],
+      "cards": [
+        {
+          "ord": 0,
+          "question": "<style>.card{color:red}</style><b>Q</b> &amp; [anki:play:q:0]t",
+          "answer": "<style>.card{color:red}</style>b",
+          "questionAudio": ["q.wav"],
+          "answerAudio": []
+        }
+      ]
+    },
+    {
+      "name": "text",
+      "kind": "standard",
+      "model": "M8",
+      "front": "{{text:Front}}",
+      "back": "{{text:Back}}",
+      "css": ".card{color:red}",
+      "fields": {
+        "Front": "<p>a&nbsp;&lt;b&gt;</p><br>c<style>x</style><script>y</script><!-- z --> &quot;d&quot; [sound:q.wav]",
+        "Back": "A [sound:a one.wav]",
+        "Extra": ""
+      },
+      "tags": ["t1", "日本::語"],
+      "cards": [
+        {
+          "ord": 0,
+          "question": "<style>.card{color:red}</style>a <b>c \"d\" [anki:play:q:0]",
+          "answer": "<style>.card{color:red}</style>A [anki:play:a:0]",
+          "questionAudio": ["q.wav"],
+          "answerAudio": ["a one.wav"]
+        }
+      ]
+    },
+    {
+      "name": "hint",
+      "kind": "standard",
+      "model": "M9",
+      "front": "{{Front}}{{hint:Back}}{{hint:Extra}}{{hint:text:Back}}",
+      "back": "{{hint:Back}}",
+      "css": ".card{color:red}",
+      "fields": {
+        "Front": "<b>Q</b> &amp; [sound:q.wav]",
+        "Back": "A [sound:a one.wav]",
+        "Extra": ""
+      },
+      "tags": ["t1", "日本::語"],
+      "cards": [
+        {
+          "ord": 0,
+          "question": "<style>.card{color:red}</style><b>Q</b> &amp; [anki:play:q:0]\n<a class=hint href=\"#\"\nonclick=\"this.style.display='none';\ndocument.getElementById('hint5bc1c820b3fe9b72').style.display='block';\nreturn false;\" draggable=false>\nBack</a>\n<div id=\"hint5bc1c820b3fe9b72\" class=hint style=\"display: none\">A [anki:play:q:1]</div>\n\n<a class=hint href=\"#\"\nonclick=\"this.style.display='none';\ndocument.getElementById('hint5bc1c820b3fe9b72').style.display='block';\nreturn false;\" draggable=false>\nBack</a>\n<div id=\"hint5bc1c820b3fe9b72\" class=hint style=\"display: none\">A [anki:play:q:2]</div>\n",
+          "answer": "<style>.card{color:red}</style>\n<a class=hint href=\"#\"\nonclick=\"this.style.display='none';\ndocument.getElementById('hint5bc1c820b3fe9b72').style.display='block';\nreturn false;\" draggable=false>\nBack</a>\n<div id=\"hint5bc1c820b3fe9b72\" class=hint style=\"display: none\">A [anki:play:a:0]</div>\n",
+          "questionAudio": ["q.wav", "a one.wav", "a one.wav"],
+          "answerAudio": ["a one.wav"]
+        }
+      ]
+    },
+    {
+      "name": "hint of a spaced name",
+      "kind": "standard",
+      "model": "M10",
+      "front": "{{Front}}{{hint:My Hint}}",
+      "back": "x",
+      "css": ".card{color:red}",
+      "fields": {
+        "Front": "f",
+        "My Hint": "<i>h</i>"
+      },
+      "tags": ["t1", "日本::語"],
+      "cards": [
+        {
+          "ord": 0,
+          "question": "<style>.card{color:red}</style>f\n<a class=hint href=\"#\"\nonclick=\"this.style.display='none';\ndocument.getElementById('hint0d762115735f3798').style.display='block';\nreturn false;\" draggable=false>\nMy Hint</a>\n<div id=\"hint0d762115735f3798\" class=hint style=\"display: none\"><i>h</i></div>\n",
+          "answer": "<style>.card{color:red}</style>x",
+          "questionAudio": [],
+          "answerAudio": []
+        }
+      ]
+    },
+    {
+      "name": "type",
+      "kind": "standard",
+      "model": "M11",
+      "front": "{{Front}}{{type:Back}}",
+      "back": "{{Front}}{{type:Back}}",
+      "css": ".card{color:red}",
+      "fields": {
+        "Front": "<b>Q</b> &amp; [sound:q.wav]",
+        "Back": "A [sound:a one.wav]",
+        "Extra": ""
+      },
+      "tags": ["t1", "日本::語"],
+      "cards": [
+        {
+          "ord": 0,
+          "question": "<style>.card{color:red}</style><b>Q</b> &amp; [anki:play:q:0][[type:Back]]",
+          "answer": "<style>.card{color:red}</style><b>Q</b> &amp; [anki:play:a:0][[type:Back]]",
+          "questionAudio": ["q.wav"],
+          "answerAudio": ["q.wav"]
+        }
+      ]
+    },
+    {
+      "name": "type nc",
+      "kind": "standard",
+      "model": "M12",
+      "front": "{{Front}}{{type:nc:Back}}",
+      "back": "{{Front}}{{type:nc:Back}}",
+      "css": ".card{color:red}",
+      "fields": {
+        "Front": "<b>Q</b> &amp; [sound:q.wav]",
+        "Back": "A [sound:a one.wav]",
+        "Extra": ""
+      },
+      "tags": ["t1", "日本::語"],
+      "cards": [
+        {
+          "ord": 0,
+          "question": "<style>.card{color:red}</style><b>Q</b> &amp; [anki:play:q:0][[type:nc:Back]]",
+          "answer": "<style>.card{color:red}</style><b>Q</b> &amp; [anki:play:a:0][[type:nc:Back]]",
+          "questionAudio": ["q.wav"],
+          "answerAudio": ["q.wav"]
+        }
+      ]
+    },
+    {
+      "name": "furigana",
+      "kind": "standard",
+      "model": "M13",
+      "front": "{{furigana:Front}}|{{kana:Front}}|{{kanji:Front}}",
+      "back": "{{furigana:Back}}{{kana:Back}}{{kanji:Back}}",
+      "css": ".card{color:red}",
+      "fields": {
+        "Front": " 漢字[かんじ]を 読[よ]む [sound:x.mp3]",
+        "Back": "日本[にほん] <b>x</b>",
+        "Extra": " "
+      },
+      "tags": ["t1", "日本::語"],
+      "cards": [
+        {
+          "ord": 0,
+          "question": "<style>.card{color:red}</style><ruby><rb>漢字</rb><rt>かんじ</rt></ruby>を<ruby><rb>読</rb><rt>よ</rt></ruby>む [anki:play:q:0]|かんじをよむ [anki:play:q:1]|漢字を読む [anki:play:q:2]",
+          "answer": "<style>.card{color:red}</style><ruby><rb>日本</rb><rt>にほん</rt></ruby> <b>x</b>にほん <b>x</b>日本 <b>x</b>",
+          "questionAudio": ["x.mp3", "x.mp3", "x.mp3"],
+          "answerAudio": []
+        }
+      ]
+    },
+    {
+      "name": "filters in order",
+      "kind": "standard",
+      "model": "M14",
+      "front": "{{text:furigana:Front}}",
+      "back": "{{furigana:text:Back}}",
+      "css": ".card{color:red}",
+      "fields": {
+        "Front": " 漢字[かんじ]を 読[よ]む [sound:x.mp3]",
+        "Back": "日本[にほん] <b>x</b>",
+        "Extra": " "
+      },
+      "tags": ["t1", "日本::語"],
+      "cards": [
+        {
+          "ord": 0,
+          "question": "<style>.card{color:red}</style>漢字かんじを読よむ [anki:play:q:0]",
+          "answer": "<style>.card{color:red}</style><ruby><rb>日本</rb><rt>にほん</rt></ruby> x",
+          "questionAudio": ["x.mp3"],
+          "answerAudio": []
+        }
+      ]
+    },
+    {
+      "name": "tts",
+      "kind": "standard",
+      "model": "M15",
+      "front": "{{Front}}{{tts en_US:Back}}",
+      "back": "{{tts ja_JP speed=0.8 voices=Apple_Otoya,Microsoft_Haruka:Front}}",
+      "css": ".card{color:red}",
+      "fields": {
+        "Front": "<b>Q</b> &amp; [sound:q.wav]",
+        "Back": "A [sound:a one.wav]",
+        "Extra": ""
+      },
+      "tags": ["t1", "日本::語"],
+      "cards": [
+        {
+          "ord": 0,
+          "question": "<style>.card{color:red}</style><b>Q</b> &amp; [anki:play:q:0][anki:play:q:1]",
+          "answer": "<style>.card{color:red}</style>[anki:play:a:0]",
+          "questionAudio": [
+            "q.wav",
+            {
+              "text": "A [sound:a one.wav]",
+              "lang": "en_US",
+              "speed": 1.0,
+              "voices": []
+            }
+          ],
+          "answerAudio": [
+            {
+              "text": "Q & [sound:q.wav]",
+              "lang": "ja_JP",
+              "speed": 0.8,
+              "voices": ["Apple_Otoya", "Microsoft_Haruka"]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "tts all",
+      "kind": "standard",
+      "model": "M16",
+      "front": "{{Front}}[anki:tts lang=en_US]spoken <b>{{Back}}</b>[/anki:tts]",
+      "back": "b",
+      "css": ".card{color:red}",
+      "fields": {
+        "Front": "<b>Q</b> &amp; [sound:q.wav]",
+        "Back": "A [sound:a one.wav]",
+        "Extra": ""
+      },
+      "tags": ["t1", "日本::語"],
+      "cards": [
+        {
+          "ord": 0,
+          "question": "<style>.card{color:red}</style><b>Q</b> &amp; [anki:play:q:0][anki:play:q:1]",
+          "answer": "<style>.card{color:red}</style>b",
+          "questionAudio": [
+            "q.wav",
+            {
+              "text": "spoken A [sound:a one.wav]",
+              "lang": "en_US",
+              "speed": 1.0,
+              "voices": []
+            }
+          ],
+          "answerAudio": []
+        }
+      ]
+    },
+    {
+      "name": "unknown filter",
+      "kind": "standard",
+      "model": "M17",
+      "front": "{{Front}}{{nope:Back}}{{text:nope:Back}}",
+      "back": "{{nope:text:Back}}",
+      "css": ".card{color:red}",
+      "fields": {
+        "Front": "<b>Q</b> &amp; [sound:q.wav]",
+        "Back": "A [sound:a one.wav]",
+        "Extra": ""
+      },
+      "tags": ["t1", "日本::語"],
+      "cards": [
+        {
+          "ord": 0,
+          "question": "<style>.card{color:red}</style><b>Q</b> &amp; [anki:play:q:0]A [anki:play:q:1]A [anki:play:q:2]",
+          "answer": "<style>.card{color:red}</style>A [anki:play:a:0]",
+          "questionAudio": ["q.wav", "a one.wav", "a one.wav"],
+          "answerAudio": ["a one.wav"]
+        }
+      ]
+    },
+    {
+      "name": "spaces in tags",
+      "kind": "standard",
+      "model": "M18",
+      "front": "{{ Front }}{{#Front }}x{{/Front }}",
+      "back": "{{text :Back }}",
+      "css": ".card{color:red}",
+      "fields": {
+        "Front": "<b>Q</b> &amp; [sound:q.wav]",
+        "Back": "A [sound:a one.wav]",
+        "Extra": ""
+      },
+      "tags": ["t1", "日本::語"],
+      "cards": [
+        {
+          "ord": 0,
+          "question": "<style>.card{color:red}</style><b>Q</b> &amp; [anki:play:q:0]x",
+          "answer": "<style>.card{color:red}</style>A [anki:play:a:0]",
+          "questionAudio": ["q.wav"],
+          "answerAudio": ["a one.wav"]
+        }
+      ]
+    },
+    {
+      "name": "comments",
+      "kind": "standard",
+      "model": "M19",
+      "front": "<!-- {{Front}} [sound:c.wav] -->{{Front}}",
+      "back": "<!-- {{Nope}} -->b",
+      "css": ".card{color:red}",
+      "fields": {
+        "Front": "<b>Q</b> &amp; [sound:q.wav]",
+        "Back": "A [sound:a one.wav]",
+        "Extra": ""
+      },
+      "tags": ["t1", "日本::語"],
+      "cards": [
+        {
+          "ord": 0,
+          "question": "<style>.card{color:red}</style><!-- {{Front}} [anki:play:q:0] --><b>Q</b> &amp; [anki:play:q:1]",
+          "answer": "<style>.card{color:red}</style><!-- {{Nope}} -->b",
+          "questionAudio": ["c.wav", "q.wav"],
+          "answerAudio": []
+        }
+      ]
+    },
+    {
+      "name": "old delimiters",
+      "kind": "standard",
+      "model": "M20",
+      "front": "{{=<% %>=}}<%Front%><%#Back%>x<%/Back%>",
+      "back": "{{=<% %>=}}<%FrontSide%><%Back%>",
+      "css": ".card{color:red}",
+      "fields": {
+        "Front": "<b>Q</b> &amp; [sound:q.wav]",
+        "Back": "A [sound:a one.wav]",
+        "Extra": ""
+      },
+      "tags": ["t1", "日本::語"],
+      "cards": [
+        {
+          "ord": 0,
+          "question": "<style>.card{color:red}</style><b>Q</b> &amp; [anki:play:q:0]x",
+          "answer": "<style>.card{color:red}</style><b>Q</b> &amp; [anki:play:q:0]xA [anki:play:a:0]",
+          "questionAudio": ["q.wav"],
+          "answerAudio": ["a one.wav"]
+        }
+      ]
+    },
+    {
+      "name": "triple braces",
+      "kind": "standard",
+      "model": "M21",
+      "front": "{{{Front}}}",
+      "back": "{{{Back}}}",
+      "css": ".card{color:red}",
+      "fields": {
+        "Front": "<b>Q</b> &amp; [sound:q.wav]",
+        "Back": "A [sound:a one.wav]",
+        "Extra": ""
+      },
+      "tags": ["t1", "日本::語"],
+      "cards": [
+        {
+          "ord": 0,
+          "question": "<style>.card{color:red}</style><b>Q</b> &amp; [anki:play:q:0]}",
+          "answer": "<style>.card{color:red}</style>A [anki:play:a:0]}",
+          "questionAudio": ["q.wav"],
+          "answerAudio": ["a one.wav"]
+        }
+      ]
+    },
+    {
+      "name": "css with a style end",
+      "kind": "standard",
+      "model": "M22",
+      "front": "{{Front}}",
+      "back": "b",
+      "css": "a{}</style>\n@import url('_x.css');",
+      "fields": {
+        "Front": "<b>Q</b> &amp; [sound:q.wav]",
+        "Back": "A [sound:a one.wav]",
+        "Extra": ""
+      },
+      "tags": ["t1", "日本::語"],
+      "cards": [
+        {
+          "ord": 0,
+          "question": "<style>a{}</style>\n@import url('_x.css');</style><b>Q</b> &amp; [anki:play:q:0]",
+          "answer": "<style>a{}</style>\n@import url('_x.css');</style>b",
+          "questionAudio": ["q.wav"],
+          "answerAudio": []
+        }
+      ]
+    },
+    {
+      "name": "cloze filter on a standard type",
+      "kind": "standard",
+      "model": "M23",
+      "front": "{{cloze:Front}}x{{Back}}",
+      "back": "b",
+      "css": ".card{color:red}",
+      "fields": {
+        "Front": "{{c1::one}}",
+        "Back": "A [sound:a one.wav]",
+        "Extra": ""
+      },
+      "tags": ["t1", "日本::語"],
+      "cards": [
+        {
+          "ord": 0,
+          "question": "<style>.card{color:red}</style><span class=\"cloze\" data-cloze=\"one\" data-ordinal=\"1\">[...]</span>xA [anki:play:q:0]",
+          "answer": "<style>.card{color:red}</style>b",
+          "questionAudio": ["a one.wav"],
+          "answerAudio": []
+        }
+      ]
+    },
+    {
+      "name": "odd sound",
+      "kind": "standard",
+      "model": "M24",
+      "front": "{{Front}}",
+      "back": "b",
+      "css": ".card{color:red}",
+      "fields": {
+        "Front": "[sound:a&amp;b.wav][sound:][sound:x",
+        "Back": "A [sound:a one.wav]",
+        "Extra": ""
+      },
+      "tags": ["t1", "日本::語"],
+      "cards": [
+        {
+          "ord": 0,
+          "question": "<style>.card{color:red}</style>[anki:play:q:0][sound:][sound:x",
+          "answer": "<style>.card{color:red}</style>b",
+          "questionAudio": ["a&b.wav"],
+          "answerAudio": []
+        }
+      ]
+    },
+    {
+      "name": "front side in text",
+      "kind": "standard",
+      "model": "M25",
+      "front": "{{Front}}",
+      "back": "{{text:FrontSide}}{{Back}}",
+      "css": ".card{color:red}",
+      "fields": {
+        "Front": "<b>Q</b> &amp; [sound:q.wav]",
+        "Back": "A [sound:a one.wav]",
+        "Extra": ""
+      },
+      "tags": ["t1", "日本::語"],
+      "cards": [
+        {
+          "ord": 0,
+          "question": "<style>.card{color:red}</style><b>Q</b> &amp; [anki:play:q:0]",
+          "answer": "<style>.card{color:red}</style><b>Q</b> &amp; [anki:play:q:0]A [anki:play:a:0]",
+          "questionAudio": ["q.wav"],
+          "answerAudio": ["a one.wav"]
+        }
+      ]
+    },
+    {
+      "name": "field named like a special one",
+      "kind": "standard",
+      "model": "M26",
+      "front": "{{Front}}{{Tags}}{{#Deck}}d{{/Deck}}",
+      "back": "b",
+      "css": ".card{color:red}",
+      "fields": {
+        "Front": "f",
+        "Tags": "own",
+        "Deck": ""
+      },
+      "tags": ["t1", "日本::語"],
+      "cards": [
+        {
+          "ord": 0,
+          "question": "<style>.card{color:red}</style>fown",
+          "answer": "<style>.card{color:red}</style>b",
+          "questionAudio": [],
+          "answerAudio": []
+        }
+      ]
+    },
+    {
+      "name": "cloze",
+      "kind": "cloze",
+      "model": "M27",
+      "front": "{{cloze:Text}}",
+      "back": "{{cloze:Text}}<br>{{Extra}}",
+      "css": "",
+      "fields": {
+        "Text": "Rust {{c1::owner<b>ship</b>::memory \"m\"}} and {{c2::borrow}} {{c1::twice}}",
+        "Extra": "e"
+      },
+      "tags": [],
+      "cards": [
+        {
+          "ord": 0,
+          "question": "<style></style>Rust <span class=\"cloze\" data-cloze=\"owner&lt;b&gt;ship&lt;&#x2F;b&gt;\" data-ordinal=\"1\">[memory \"m\"]</span> and <span class=\"cloze-inactive\" data-ordinal=\"2\">borrow</span> <span class=\"cloze\" data-cloze=\"twice\" data-ordinal=\"1\">[...]</span>",
+          "answer": "<style></style>Rust <span class=\"cloze\" data-ordinal=\"1\">owner<b>ship</b></span> and <span class=\"cloze-inactive\" data-ordinal=\"2\">borrow</span> <span class=\"cloze\" data-ordinal=\"1\">twice</span><br>e",
+          "questionAudio": [],
+          "answerAudio": []
+        },
+        {
+          "ord": 1,
+          "question": "<style></style>Rust <span class=\"cloze-inactive\" data-ordinal=\"1\">owner<b>ship</b></span> and <span class=\"cloze\" data-cloze=\"borrow\" data-ordinal=\"2\">[...]</span> <span class=\"cloze-inactive\" data-ordinal=\"1\">twice</span>",
+          "answer": "<style></style>Rust <span class=\"cloze-inactive\" data-ordinal=\"1\">owner<b>ship</b></span> and <span class=\"cloze\" data-ordinal=\"2\">borrow</span> <span class=\"cloze-inactive\" data-ordinal=\"1\">twice</span><br>e",
+          "questionAudio": [],
+          "answerAudio": []
+        }
+      ]
+    },
+    {
+      "name": "nested cloze",
+      "kind": "cloze",
+      "model": "M28",
+      "front": "{{cloze:Text}}",
+      "back": "{{cloze:Text}}<br>{{Extra}}",
+      "css": "",
+      "fields": {
+        "Text": "{{c1::a {{c2::b}} c}} {{c3::d::hint {{c1::x}}}}",
+        "Extra": "e"
+      },
+      "tags": [],
+      "cards": [
+        {
+          "ord": 0,
+          "question": "<style></style><span class=\"cloze\" data-cloze=\"a&#x20;&lt;span&#x20;class&#x3D;&quot;cloze&#x2D;inactive&quot;&#x20;data&#x2D;ordinal&#x3D;&quot;2&quot;&gt;b&lt;&#x2F;span&gt;&#x20;c\" data-ordinal=\"1\">[...]</span> <span class=\"cloze-inactive\" data-ordinal=\"3\">d<span class=\"cloze\" data-cloze=\"x\" data-ordinal=\"1\">[...]</span></span>",
+          "answer": "<style></style><span class=\"cloze\" data-ordinal=\"1\">a <span class=\"cloze-inactive\" data-ordinal=\"2\">b</span> c</span> <span class=\"cloze-inactive\" data-ordinal=\"3\">d<span class=\"cloze\" data-ordinal=\"1\">x</span></span><br>e",
+          "questionAudio": [],
+          "answerAudio": []
+        },
+        {
+          "ord": 1,
+          "question": "<style></style><span class=\"cloze-inactive\" data-ordinal=\"1\">a <span class=\"cloze\" data-cloze=\"b\" data-ordinal=\"2\">[...]</span> c</span> <span class=\"cloze-inactive\" data-ordinal=\"3\">d<span class=\"cloze-inactive\" data-ordinal=\"1\">x</span></span>",
+          "answer": "<style></style><span class=\"cloze-inactive\" data-ordinal=\"1\">a <span class=\"cloze\" data-ordinal=\"2\">b</span> c</span> <span class=\"cloze-inactive\" data-ordinal=\"3\">d<span class=\"cloze-inactive\" data-ordinal=\"1\">x</span></span><br>e",
+          "questionAudio": [],
+          "answerAudio": []
+        },
+        {
+          "ord": 2,
+          "question": "<style></style><span class=\"cloze-inactive\" data-ordinal=\"1\">a <span class=\"cloze-inactive\" data-ordinal=\"2\">b</span> c</span> <span class=\"cloze\" data-cloze=\"d&lt;span&#x20;class&#x3D;&quot;cloze&#x2D;inactive&quot;&#x20;data&#x2D;ordinal&#x3D;&quot;1&quot;&gt;x&lt;&#x2F;span&gt;\" data-ordinal=\"3\">[hint ]</span>",
+          "answer": "<style></style><span class=\"cloze-inactive\" data-ordinal=\"1\">a <span class=\"cloze-inactive\" data-ordinal=\"2\">b</span> c</span> <span class=\"cloze\" data-ordinal=\"3\">d<span class=\"cloze-inactive\" data-ordinal=\"1\">x</span></span><br>e",
+          "questionAudio": [],
+          "answerAudio": []
+        }
+      ]
+    },
+    {
+      "name": "cloze numbers",
+      "kind": "cloze",
+      "model": "M29",
+      "front": "{{cloze:Text}}",
+      "back": "{{cloze:Text}}<br>{{Extra}}",
+      "css": "",
+      "fields": {
+        "Text": "{{c1,2::ab}} {{c2::q}}",
+        "Extra": "e"
+      },
+      "tags": [],
+      "cards": [
+        {
+          "ord": 0,
+          "question": "<style></style><span class=\"cloze\" data-cloze=\"ab\" data-ordinal=\"1,2\">[...]</span> <span class=\"cloze-inactive\" data-ordinal=\"2\">q</span>",
+          "answer": "<style></style><span class=\"cloze\" data-ordinal=\"1,2\">ab</span> <span class=\"cloze-inactive\" data-ordinal=\"2\">q</span><br>e",
+          "questionAudio": [],
+          "answerAudio": []
+        },
+        {
+          "ord": 1,
+          "question": "<style></style><span class=\"cloze\" data-cloze=\"ab\" data-ordinal=\"1,2\">[...]</span> <span class=\"cloze\" data-cloze=\"q\" data-ordinal=\"2\">[...]</span>",
+          "answer": "<style></style><span class=\"cloze\" data-ordinal=\"1,2\">ab</span> <span class=\"cloze\" data-ordinal=\"2\">q</span><br>e",
+          "questionAudio": [],
+          "answerAudio": []
+        }
+      ]
+    },
+    {
+      "name": "broken cloze",
+      "kind": "cloze",
+      "model": "M30",
+      "front": "{{cloze:Text}}",
+      "back": "{{cloze:Text}}<br>{{Extra}}",
+      "css": "",
+      "fields": {
+        "Text": "{{c1::a}} }} {{c2::open",
+        "Extra": "e"
+      },
+      "tags": [],
+      "cards": [
+        {
+          "ord": 0,
+          "question": "<style></style><span class=\"cloze\" data-cloze=\"a\" data-ordinal=\"1\">[...]</span> }} ",
+          "answer": "<style></style><span class=\"cloze\" data-ordinal=\"1\">a</span> }} <br>e",
+          "questionAudio": [],
+          "answerAudio": []
+        }
+      ]
+    },
+    {
+      "name": "cloze-only",
+      "kind": "cloze",
+      "model": "M31",
+      "front": "{{cloze:Text}}|{{cloze-only:Text}}",
+      "back": "{{cloze:Text}}|{{cloze-only:Text}}",
+      "css": "",
+      "fields": {
+        "Text": "{{c1::a}} x {{c1::b::h}} y {{c2::z}}",
+        "Extra": "e"
+      },
+      "tags": [],
+      "cards": [
+        {
+          "ord": 0,
+          "question": "<style></style><span class=\"cloze\" data-cloze=\"a\" data-ordinal=\"1\">[...]</span> x <span class=\"cloze\" data-cloze=\"b\" data-ordinal=\"1\">[h]</span> y <span class=\"cloze-inactive\" data-ordinal=\"2\">z</span>|..., h",
+          "answer": "<style></style><span class=\"cloze\" data-ordinal=\"1\">a</span> x <span class=\"cloze\" data-ordinal=\"1\">b</span> y <span class=\"cloze-inactive\" data-ordinal=\"2\">z</span>|a, b",
+          "questionAudio": [],
+          "answerAudio": []
+        },
+        {
+          "ord": 1,
+          "question": "<style></style><span class=\"cloze-inactive\" data-ordinal=\"1\">a</span> x <span class=\"cloze-inactive\" data-ordinal=\"1\">b</span> y <span class=\"cloze\" data-cloze=\"z\" data-ordinal=\"2\">[...]</span>|...",
+          "answer": "<style></style><span class=\"cloze-inactive\" data-ordinal=\"1\">a</span> x <span class=\"cloze-inactive\" data-ordinal=\"1\">b</span> y <span class=\"cloze\" data-ordinal=\"2\">z</span>|z",
+          "questionAudio": [],
+          "answerAudio": []
+        }
+      ]
+    },
+    {
+      "name": "cloze-only in a cloze",
+      "kind": "cloze",
+      "model": "M32",
+      "front": "{{cloze:Text}}|{{cloze-only:Text}}",
+      "back": "{{cloze:Text}}|{{cloze-only:Text}}",
+      "css": "",
+      "fields": {
+        "Text": "{{c1::a {{c2::b}} <i>c</i>::h}} {{c2::d {{c1::e}}}}",
+        "Extra": "e"
+      },
+      "tags": [],
+      "cards": [
+        {
+          "ord": 0,
+          "question": "<style></style><span class=\"cloze\" data-cloze=\"a&#x20;&lt;span&#x20;class&#x3D;&quot;cloze&#x2D;inactive&quot;&#x20;data&#x2D;ordinal&#x3D;&quot;2&quot;&gt;b&lt;&#x2F;span&gt;&#x20;&lt;i&gt;c&lt;&#x2F;i&gt;\" data-ordinal=\"1\">[h]</span> <span class=\"cloze-inactive\" data-ordinal=\"2\">d <span class=\"cloze\" data-cloze=\"e\" data-ordinal=\"1\">[...]</span></span>|h, ...",
+          "answer": "<style></style><span class=\"cloze\" data-ordinal=\"1\">a <span class=\"cloze-inactive\" data-ordinal=\"2\">b</span> <i>c</i></span> <span class=\"cloze-inactive\" data-ordinal=\"2\">d <span class=\"cloze\" data-ordinal=\"1\">e</span></span>|a b <i>c</i>, e",
+          "questionAudio": [],
+          "answerAudio": []
+        },
+        {
+          "ord": 1,
+          "question": "<style></style><span class=\"cloze-inactive\" data-ordinal=\"1\">a <span class=\"cloze\" data-cloze=\"b\" data-ordinal=\"2\">[...]</span> <i>c</i></span> <span class=\"cloze\" data-cloze=\"d&#x20;&lt;span&#x20;class&#x3D;&quot;cloze&#x2D;inactive&quot;&#x20;data&#x2D;ordinal&#x3D;&quot;1&quot;&gt;e&lt;&#x2F;span&gt;\" data-ordinal=\"2\">[...]</span>|..., ...",
+          "answer": "<style></style><span class=\"cloze-inactive\" data-ordinal=\"1\">a <span class=\"cloze\" data-ordinal=\"2\">b</span> <i>c</i></span> <span class=\"cloze\" data-ordinal=\"2\">d <span class=\"cloze-inactive\" data-ordinal=\"1\">e</span></span>|b, d e",
+          "questionAudio": [],
+          "answerAudio": []
+        }
+      ]
+    },
+    {
+      "name": "cloze names",
+      "kind": "cloze",
+      "model": "M33",
+      "front": "{{cloze:Text}}",
+      "back": "{{cloze:Text}}<br>{{Extra}}",
+      "css": "",
+      "fields": {
+        "Text": "{{c1::é ü 漢 ー-_~}}",
+        "Extra": "e"
+      },
+      "tags": [],
+      "cards": [
+        {
+          "ord": 0,
+          "question": "<style></style><span class=\"cloze\" data-cloze=\"&#xE9;&#x20;&#xFC;&#x20;漢&#x20;ー&#x2D;&#x5F;&#x7E;\" data-ordinal=\"1\">[...]</span>",
+          "answer": "<style></style><span class=\"cloze\" data-ordinal=\"1\">é ü 漢 ー-_~</span><br>e",
+          "questionAudio": [],
+          "answerAudio": []
+        }
+      ]
+    },
+    {
+      "name": "cloze type",
+      "kind": "cloze",
+      "model": "M34",
+      "front": "{{cloze:Text}}{{type:cloze:Text}}",
+      "back": "{{cloze:Text}}{{type:cloze:Text}}",
+      "css": "",
+      "fields": {
+        "Text": "{{c1::a <b>b</b>}} x {{c1::c}} {{c2::z}}",
+        "Extra": "e"
+      },
+      "tags": [],
+      "cards": [
+        {
+          "ord": 0,
+          "question": "<style></style><span class=\"cloze\" data-cloze=\"a&#x20;&lt;b&gt;b&lt;&#x2F;b&gt;\" data-ordinal=\"1\">[...]</span> x <span class=\"cloze\" data-cloze=\"c\" data-ordinal=\"1\">[...]</span> <span class=\"cloze-inactive\" data-ordinal=\"2\">z</span>[[type:cloze:Text]]",
+          "answer": "<style></style><span class=\"cloze\" data-ordinal=\"1\">a <b>b</b></span> x <span class=\"cloze\" data-ordinal=\"1\">c</span> <span class=\"cloze-inactive\" data-ordinal=\"2\">z</span>[[type:cloze:Text]]",
+          "questionAudio": [],
+          "answerAudio": []
+        },
+        {
+          "ord": 1,
+          "question": "<style></style><span class=\"cloze-inactive\" data-ordinal=\"1\">a <b>b</b></span> x <span class=\"cloze-inactive\" data-ordinal=\"1\">c</span> <span class=\"cloze\" data-cloze=\"z\" data-ordinal=\"2\">[...]</span>[[type:cloze:Text]]",
+          "answer": "<style></style><span class=\"cloze-inactive\" data-ordinal=\"1\">a <b>b</b></span> x <span class=\"cloze-inactive\" data-ordinal=\"1\">c</span> <span class=\"cloze\" data-ordinal=\"2\">z</span>[[type:cloze:Text]]",
+          "questionAudio": [],
+          "answerAudio": []
+        }
+      ]
+    },
+    {
+      "name": "cloze with filters",
+      "kind": "cloze",
+      "model": "M35",
+      "front": "{{cloze:text:Text}}{{text:cloze:Text}}",
+      "back": "{{furigana:cloze:Text}}{{hint:cloze:Text}}",
+      "css": "",
+      "fields": {
+        "Text": "{{c1::漢字[かんじ]}} x",
+        "Extra": "e"
+      },
+      "tags": [],
+      "cards": [
+        {
+          "ord": 0,
+          "question": "<style></style><span class=\"cloze\" data-cloze=\"漢字&#x5B;かんじ&#x5D;\" data-ordinal=\"1\">[...]</span> x[...] x",
+          "answer": "<style></style><span class=\"cloze\" data-ordinal=\"1\"><ruby><rb>漢字</rb><rt>かんじ</rt></ruby></span> x\n<a class=hint href=\"#\"\nonclick=\"this.style.display='none';\ndocument.getElementById('hintf5b0a4139b70efc6').style.display='block';\nreturn false;\" draggable=false>\nText</a>\n<div id=\"hintf5b0a4139b70efc6\" class=hint style=\"display: none\"><span class=\"cloze\" data-ordinal=\"1\">漢字[かんじ]</span> x</div>\n",
+          "questionAudio": [],
+          "answerAudio": []
+        }
+      ]
+    },
+    {
+      "name": "cloze audio",
+      "kind": "cloze",
+      "model": "M36",
+      "front": "{{cloze:Text}}",
+      "back": "{{cloze:Text}}<br>{{Extra}}",
+      "css": "",
+      "fields": {
+        "Text": "{{c1::[sound:in.wav] a::[sound:h.wav]}} [sound:out.wav]",
+        "Extra": "e"
+      },
+      "tags": [],
+      "cards": [
+        {
+          "ord": 0,
+          "question": "<style></style><span class=\"cloze\" data-cloze=\"&#x5B;sound&#x3A;in&#x2E;wav&#x5D;&#x20;a\" data-ordinal=\"1\">[[anki:play:q:0]]</span> [anki:play:q:1]",
+          "answer": "<style></style><span class=\"cloze\" data-ordinal=\"1\">[anki:play:a:0] a</span> [anki:play:a:1]<br>e",
+          "questionAudio": ["h.wav", "out.wav"],
+          "answerAudio": ["in.wav", "out.wav"]
+        }
+      ]
+    },
+    {
+      "name": "cloze speech",
+      "kind": "cloze",
+      "model": "M37",
+      "front": "{{cloze:Text}}{{tts en_US:cloze:Text}}",
+      "back": "{{cloze:Text}}{{tts en_US:cloze-only:Text}}",
+      "css": "",
+      "fields": {
+        "Text": "{{c1::a::h}} b",
+        "Extra": "e"
+      },
+      "tags": [],
+      "cards": [
+        {
+          "ord": 0,
+          "question": "<style></style><span class=\"cloze\" data-cloze=\"a\" data-ordinal=\"1\">[h]</span> b[anki:play:q:0]",
+          "answer": "<style></style><span class=\"cloze\" data-ordinal=\"1\">a</span> b[anki:play:a:0]",
+          "questionAudio": [
+            {
+              "text": "[h] b",
+              "lang": "en_US",
+              "speed": 1.0,
+              "voices": []
+            }
+          ],
+          "answerAudio": [
+            {
+              "text": "a",
+              "lang": "en_US",
+              "speed": 1.0,
+              "voices": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "cloze section",
+      "kind": "cloze",
+      "model": "M38",
+      "front": "{{#c1}}one{{/c1}}{{#c2}}two{{/c2}}{{^c2}}not two{{/c2}}{{cloze:Text}}",
+      "back": "{{cloze:Text}}",
+      "css": "",
+      "fields": {
+        "Text": "{{c1::a}} {{c2::b}}",
+        "Extra": "e"
+      },
+      "tags": [],
+      "cards": [
+        {
+          "ord": 0,
+          "question": "<style></style>onenot two<span class=\"cloze\" data-cloze=\"a\" data-ordinal=\"1\">[...]</span> <span class=\"cloze-inactive\" data-ordinal=\"2\">b</span>",
+          "answer": "<style></style><span class=\"cloze\" data-ordinal=\"1\">a</span> <span class=\"cloze-inactive\" data-ordinal=\"2\">b</span>",
+          "questionAudio": [],
+          "answerAudio": []
+        },
+        {
+          "ord": 1,
+          "question": "<style></style>two<span class=\"cloze-inactive\" data-ordinal=\"1\">a</span> <span class=\"cloze\" data-cloze=\"b\" data-ordinal=\"2\">[...]</span>",
+          "answer": "<style></style><span class=\"cloze-inactive\" data-ordinal=\"1\">a</span> <span class=\"cloze\" data-ordinal=\"2\">b</span>",
+          "questionAudio": [],
+          "answerAudio": []
+        }
+      ]
+    },
+    {
+      "name": "cloze math",
+      "kind": "cloze",
+      "model": "M39",
+      "front": "{{cloze:Text}}",
+      "back": "{{cloze:Text}}<br>{{Extra}}",
+      "css": "",
+      "fields": {
+        "Text": "\\({{c1::x}^{2}}}\\) {{c1::\\(a\\)}} <anki-mathjax>{{c1::y}}</anki-mathjax>",
+        "Extra": "e"
+      },
+      "tags": [],
+      "cards": [
+        {
+          "ord": 0,
+          "question": "<style></style>\\([...]}\\) <span class=\"cloze\" data-cloze=\"&#x5C;&#x28;a&#x5C;&#x29;\" data-ordinal=\"1\">[...]</span> <anki-mathjax><span class=\"cloze\" data-cloze=\"y\" data-ordinal=\"1\">[...]</span></anki-mathjax>",
+          "answer": "<style></style>\\(x}^{2}\\) <span class=\"cloze\" data-ordinal=\"1\">\\(a\\)</span> <anki-mathjax><span class=\"cloze\" data-ordinal=\"1\">y</span></anki-mathjax><br>e",
+          "questionAudio": [],
+          "answerAudio": []
+        }
+      ]
+    },
+    {
+      "name": "cloze lines",
+      "kind": "cloze",
+      "model": "M40",
+      "front": "{{cloze:Text}}",
+      "back": "{{cloze:Text}}<br>{{Extra}}",
+      "css": "",
+      "fields": {
+        "Text": "{{c1::<div>a</div><br>b}}\n{{c1::c'\"&amp;}}",
+        "Extra": "e"
+      },
+      "tags": [],
+      "cards": [
+        {
+          "ord": 0,
+          "question": "<style></style><span class=\"cloze\" data-cloze=\"&lt;div&gt;a&lt;&#x2F;div&gt;&lt;br&gt;b\" data-ordinal=\"1\">[...]</span>\n<span class=\"cloze\" data-cloze=\"c&#x27;&quot;&amp;amp&#x3B;\" data-ordinal=\"1\">[...]</span>",
+          "answer": "<style></style><span class=\"cloze\" data-ordinal=\"1\"><div>a</div><br>b</span>\n<span class=\"cloze\" data-ordinal=\"1\">c'\"&amp;</span><br>e",
+          "questionAudio": [],
+          "answerAudio": []
+        }
+      ]
+    }
+  ]
+}

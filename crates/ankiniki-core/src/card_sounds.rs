@@ -2,7 +2,7 @@
 //!
 //! Anki replaces audio with numbered marks such as `[anki:play:q:0]`, and
 //! AnkiConnect returns the marks without what they play. The numbers follow the text,
-//! so this repeats just enough of Anki's rendering to list the audio in order.
+//! so rendering the template again lists the audio in order.
 //! The expected results in the tests are what Anki 26.09 produced.
 
 use std::sync::LazyLock;
@@ -13,6 +13,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::import_plan::ModelDefinition;
 use crate::media_refs::decode_entities;
+use crate::template::{render, Content};
 
 /// What `[anki:play:q:N]` and `[anki:play:a:N]` play, by number. `None` depends
 /// on something unknown here. A side is empty when its audio is not known for
@@ -75,15 +76,8 @@ static AUDIO: LazyLock<Regex> = LazyLock::new(|| {
 });
 static TTS_OPTION: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r#"(\w+)=(?:"([^"]*)"|(\S*))"#).expect("static pattern"));
-/// A reading in brackets after its word, as the Japanese support writes it.
-static READING: LazyLock<Regex> =
-    LazyLock::new(|| Regex::new(r" ?([^ >]+?)\[(.+?)\]").expect("static pattern"));
 /// Stands for content that is not known, so that nothing wrong is played.
 const UNKNOWN: char = '\u{0}';
-static EMPTY_FIELD: LazyLock<Regex> =
-    LazyLock::new(|| Regex::new(r"^(?:\s|</?(?:br|div) ?/?>)*$").expect("static pattern"));
-static CLOZE_PART: LazyLock<Regex> =
-    LazyLock::new(|| Regex::new(r"\{\{c(\d+(?:,\d+)*)::|\}\}").expect("static pattern"));
 
 pub fn card_sounds(card: &RenderedCard, model: &ModelDefinition) -> CardSounds {
     // Every card of a cloze note uses the only template.
@@ -105,7 +99,7 @@ pub fn card_sounds(card: &RenderedCard, model: &ModelDefinition) -> CardSounds {
             .max()
             .map_or(0, |last| last + 1);
         // A different count means this did not follow what Anki did.
-        render(format, card, question)
+        render_known(format, card, question)
             .map(|text| audio_in(&text))
             .filter(|sounds| sounds.len() == marks)
             .unwrap_or_default()
@@ -114,6 +108,40 @@ pub fn card_sounds(card: &RenderedCard, model: &ModelDefinition) -> CardSounds {
         question: side(&t.qfmt, true),
         answer: side(&t.afmt, false),
     })
+}
+
+/// The side's text as far as it is known here. `None` when the template needs
+/// something unknown.
+fn render_known(format: &str, card: &RenderedCard, question: bool) -> Option<String> {
+    let special = |name: &str, section: bool| match name {
+        "Type" | "Deck" | "Subdeck" | "Card" => Some(UNKNOWN.to_string()),
+        // The front's audio keeps its own marks, and the rest has no audio.
+        // Their text only matters when it is spoken.
+        "FrontSide" | "Tags" | "CardFlag" if !section => Some(UNKNOWN.to_string()),
+        _ => None,
+    };
+    let content = Content {
+        field: &|name| card.fields.get(name).map(|field| field.value.as_str()),
+        special: &special,
+        ord: card.ord,
+        question,
+        type_box: &|_| UNKNOWN.to_string(),
+    };
+    render(format, &content)
+}
+
+/// Replaces the audio of a rendered side with Anki's numbered marks.
+pub(crate) fn replace_audio(html: &str, side: char) -> (String, Vec<Option<Sound>>) {
+    let mut sounds = Vec::new();
+    let marked = AUDIO.replace_all(html, |c: &Captures| {
+        let found = audio_in(&c[0]);
+        if found.is_empty() {
+            return c[0].to_owned();
+        }
+        sounds.extend(found);
+        format!("[anki:play:{side}:{}]", sounds.len() - 1)
+    });
+    (marked.into_owned(), sounds)
 }
 
 fn audio_in(text: &str) -> Vec<Option<Sound>> {
@@ -149,194 +177,6 @@ fn speech(options: &str, html: &str) -> Option<Speech> {
             .map(str::to_owned)
             .collect(),
     })
-}
-
-fn replace_readings(text: &str, shown: &str) -> String {
-    READING
-        .replace_all(&text.replace("&nbsp;", " "), |c: &Captures| {
-            if c[2].starts_with("sound:") {
-                return c[0].to_owned();
-            }
-            let mut out = String::new();
-            c.expand(shown, &mut out);
-            out
-        })
-        .into_owned()
-}
-
-/// The template's text with its audio in Anki's order; other content is only
-/// approximate. `None` when the template needs something unknown.
-fn render(format: &str, card: &RenderedCard, question: bool) -> Option<String> {
-    let legacy = format.trim_start().strip_prefix("{{=<% %>=}}");
-    let format = legacy.map_or_else(
-        || format.to_owned(),
-        |rest| rest.replace("<%", "{{").replace("%>", "}}"),
-    );
-    let mut rest = format.as_str();
-    let mut out = String::new();
-    // Whether each open section is shown.
-    let mut sections: Vec<bool> = Vec::new();
-    loop {
-        let shown = sections.iter().all(|shown| *shown);
-        // Anki keeps comments as they are, audio included.
-        let comment = rest.find("<!--");
-        let Some(start) = rest.find("{{").or(comment) else {
-            break;
-        };
-        let start = comment.map_or(start, |comment| comment.min(start));
-        if shown {
-            out.push_str(&rest[..start]);
-        }
-        rest = &rest[start..];
-        if rest.starts_with("<!--") {
-            let end = rest.find("-->").map_or(rest.len(), |end| end + 3);
-            if shown {
-                out.push_str(&rest[..end]);
-            }
-            rest = &rest[end..];
-            continue;
-        }
-        let end = rest.find("}}")?;
-        let tag = rest[2..end].trim_start_matches('{').trim();
-        rest = &rest[end + 2..];
-        match tag.chars().next() {
-            Some('#') => sections.push(is_filled(tag[1..].trim(), card)?),
-            Some('^') => sections.push(!is_filled(tag[1..].trim(), card)?),
-            Some('/') => {
-                sections.pop()?;
-            }
-            _ if shown => out.push_str(&replacement(tag, card, question)?),
-            _ => {}
-        }
-    }
-    out.push_str(rest);
-    Some(out)
-}
-
-fn is_filled(name: &str, card: &RenderedCard) -> Option<bool> {
-    if let Some(field) = card.fields.get(name) {
-        return Some(!EMPTY_FIELD.is_match(&field.value));
-    }
-    if let Some(number) = name.strip_prefix('c').and_then(|n| n.parse::<i64>().ok()) {
-        return Some(number == card.ord + 1);
-    }
-    matches!(name, "Type" | "Deck" | "Subdeck" | "Card").then_some(true)
-}
-
-fn replacement(tag: &str, card: &RenderedCard, question: bool) -> Option<String> {
-    let mut parts = tag.rsplit(':').map(str::trim);
-    let name = parts.next().unwrap_or_default();
-    let Some(field) = card.fields.get(name) else {
-        // The front's audio keeps its own marks, and the rest has no audio.
-        // Their text only matters when it is spoken.
-        let known = [
-            "FrontSide",
-            "Tags",
-            "Type",
-            "Deck",
-            "Subdeck",
-            "Card",
-            "CardFlag",
-        ];
-        return known.contains(&name).then(|| UNKNOWN.to_string());
-    };
-    let mut text = field.value.clone();
-    for filter in parts {
-        text = match filter {
-            "cloze" => reveal_cloze(&text, card.ord, question, false),
-            "cloze-only" => reveal_cloze(&text, card.ord, question, true),
-            "type" => UNKNOWN.to_string(),
-            "kana" => replace_readings(&text, "$2"),
-            "kanji" => replace_readings(&text, "$1"),
-            "furigana" => replace_readings(&text, "$1$2"),
-            // Only drops HTML, which is not spoken either.
-            "text" => text,
-            "hint" => format!("{text}{UNKNOWN}"),
-            _ => match filter.strip_prefix("tts ") {
-                Some(options) if !options.starts_with(' ') && !is_option(options) => {
-                    format!("[anki:tts lang={options}]{text}[/anki:tts]")
-                }
-                // Anki leaves an unknown filter and those after it to add-ons.
-                // Without one, the text stays as it is.
-                _ => return Some(text),
-            },
-        };
-    }
-    Some(text)
-}
-
-/// Whether the first word sets an option, where Anki wants the language.
-fn is_option(options: &str) -> bool {
-    options.split(' ').next().is_some_and(|w| w.contains('='))
-}
-
-#[derive(Default)]
-struct Cloze {
-    active: bool,
-    text: String,
-    /// What `cloze-only` shows of the deletions inside this one.
-    only: Vec<String>,
-    hint: Option<String>,
-}
-
-/// The text of a cloze card: a question shows the hints of its own deletions
-/// instead of their content. `only` drops everything outside those deletions.
-fn reveal_cloze(text: &str, ord: i64, question: bool, only: bool) -> String {
-    let number = (ord + 1).to_string();
-    let mut open = vec![Cloze::default()];
-    let push = |open: &mut Vec<Cloze>, part: &str| {
-        let nested = open.len() > 1;
-        let cloze = open.last_mut().expect("the outer text is never closed");
-        match (&mut cloze.hint, part.split_once("::")) {
-            (Some(hint), _) => hint.push_str(part),
-            (None, Some((before, hint))) if nested => {
-                cloze.text.push_str(before);
-                cloze.hint = Some(hint.to_owned());
-            }
-            _ => cloze.text.push_str(part),
-        }
-    };
-    let mut last = 0;
-    let parts: Vec<Captures> = CLOZE_PART.captures_iter(text).collect();
-    for part in parts {
-        let whole = part.get(0).expect("group 0 always participates");
-        push(&mut open, &text[last..whole.start()]);
-        last = whole.end();
-        if let Some(numbers) = part.get(1) {
-            open.push(Cloze {
-                active: numbers.as_str().split(',').any(|n| n == number),
-                ..Cloze::default()
-            });
-        } else if open.len() == 1 {
-            push(&mut open, "}}");
-        } else {
-            let cloze = open.pop().expect("more than one is open");
-            let hidden = cloze.active && question;
-            let shown = if hidden {
-                cloze.hint.unwrap_or_else(|| "...".into())
-            } else {
-                cloze.text
-            };
-            let parent = open.last_mut().expect("the outer text is never closed");
-            if hidden {
-                parent.text.push_str(&format!("[{shown}]"));
-            } else {
-                parent.text.push_str(&shown);
-            }
-            if cloze.active {
-                parent.only.push(shown);
-            }
-            parent.only.extend(cloze.only);
-        }
-    }
-    push(&mut open, &text[last..]);
-    // Anki drops a deletion that is never closed.
-    let outer = open.swap_remove(0);
-    if only {
-        outer.only.join(", ")
-    } else {
-        outer.text
-    }
 }
 
 #[cfg(test)]
@@ -392,13 +232,18 @@ mod tests {
         card_sounds(&card, &model)
     }
 
-    fn names(sounds: &[Option<Sound>]) -> Vec<&str> {
+    /// Speech without the markup of filters, which is not spoken.
+    fn names(sounds: &[Option<Sound>]) -> Vec<String> {
+        let markup = Regex::new(r"</?(?:a|div|span|ruby|rb|rt)\b[^>]*>").unwrap();
         sounds
             .iter()
             .map(|sound| match sound {
-                Some(Sound::File(name)) => name,
-                Some(Sound::Speech(speech)) => &speech.html,
-                None => "?",
+                Some(Sound::File(name)) => name.clone(),
+                Some(Sound::Speech(speech)) => {
+                    let text = markup.replace_all(&speech.html, "");
+                    text.trim().replace('\n', " ")
+                }
+                None => "?".into(),
             })
             .collect()
     }
@@ -591,7 +436,7 @@ mod tests {
             ],
             &fields,
             0,
-            [&["?", "x"], &["?", "?"]],
+            [&["Front x", "x"], &["?", "?"]],
         );
     }
 
