@@ -29,11 +29,18 @@ fn array_index(name: &str) -> Option<u32> {
     (index != u32::MAX && index.to_string() == name).then_some(index)
 }
 
-impl Serialize for RawFields {
-    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+impl RawFields {
+    pub(crate) fn in_js_order(&self) -> Vec<(&String, &String)> {
         let mut entries: Vec<_> = self.0.iter().collect();
         // Stable: names that are not indexes keep their insertion order.
         entries.sort_by_key(|(name, _)| array_index(name).unwrap_or(u32::MAX));
+        entries
+    }
+}
+
+impl Serialize for RawFields {
+    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        let entries = self.in_js_order();
         let mut map = serializer.serialize_map(Some(entries.len()))?;
         for (name, value) in entries {
             map.serialize_entry(name, value)?;

@@ -1,0 +1,75 @@
+{
+  "create": {
+    "models": [
+      {
+        "name": "Basic (and reversed card)",
+        "action": "conflict",
+        "differences": [
+          "templates are [Card 2, Card 1], archive has [Card 1, Card 2]"
+        ]
+      },
+      {
+        "name": "Cloze",
+        "action": "conflict",
+        "differences": [
+          "type is standard, archive has cloze",
+          "template \"Cloze\" back differs"
+        ]
+      },
+      {
+        "name": "日本語ノート",
+        "action": "conflict",
+        "differences": [
+          "fields are [Question, Code, Explanation, 出典], archive has [Question, Code, Explanation, Source]",
+          "template \"表\" front differs",
+          "CSS differs"
+        ]
+      }
+    ],
+    "media": [
+      {
+        "name": "_code.css",
+        "action": "store"
+      },
+      {
+        "name": "cue.wav",
+        "action": "store"
+      },
+      {
+        "name": "diagram.svg",
+        "action": "conflict"
+      }
+    ],
+    "decks": [],
+    "notes": [],
+    "summary": {
+      "modelsToCreate": 0,
+      "modelConflicts": 3,
+      "mediaToStore": 2,
+      "mediaIdentical": 0,
+      "mediaConflicts": 1,
+      "decksToCreate": 0,
+      "notesToCreate": 0,
+      "cardMoves": 0,
+      "notesBlocked": 0
+    },
+    "canApply": false
+  },
+  "updates": [],
+  "unchanged": [],
+  "blocked": [
+    {
+      "noteId": 1700000000001,
+      "reason": "model-conflict"
+    },
+    {
+      "noteId": 1700000000002,
+      "reason": "model-conflict"
+    },
+    {
+      "noteId": 1700000000003,
+      "reason": "model-conflict"
+    }
+  ],
+  "canApply": false
+}

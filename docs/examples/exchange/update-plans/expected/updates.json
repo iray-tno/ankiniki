@@ -1,0 +1,103 @@
+{
+  "create": {
+    "models": [
+      {
+        "name": "Basic (and reversed card)",
+        "action": "match"
+      },
+      {
+        "name": "Cloze",
+        "action": "match"
+      },
+      {
+        "name": "日本語ノート",
+        "action": "match"
+      }
+    ],
+    "media": [
+      {
+        "name": "_code.css",
+        "action": "skip-identical"
+      },
+      {
+        "name": "cue.wav",
+        "action": "skip-identical"
+      },
+      {
+        "name": "diagram.svg",
+        "action": "skip-identical"
+      }
+    ],
+    "decks": [
+      {
+        "name": "Programming::Basics",
+        "action": "exists"
+      },
+      {
+        "name": "Review::Reversed",
+        "action": "create"
+      }
+    ],
+    "notes": [
+      {
+        "noteId": 1700000000001,
+        "action": "create",
+        "deckName": "Programming::Basics",
+        "moves": [
+          {
+            "ord": 1,
+            "deckName": "Review::Reversed"
+          }
+        ]
+      }
+    ],
+    "summary": {
+      "modelsToCreate": 0,
+      "modelConflicts": 0,
+      "mediaToStore": 0,
+      "mediaIdentical": 3,
+      "mediaConflicts": 0,
+      "decksToCreate": 1,
+      "notesToCreate": 1,
+      "cardMoves": 1,
+      "notesBlocked": 0
+    },
+    "canApply": true
+  },
+  "updates": [
+    {
+      "noteId": 1700000000002,
+      "targetNoteId": 1700000000002,
+      "matchedBy": "id",
+      "fields": [
+        {
+          "name": "Text",
+          "before": "Rust uses {{c1::ownership}}.",
+          "after": "Rust uses {{c1::ownership::memory management}} and {{c2::borrowing}}.\n<img src=\"diagram.svg\">"
+        }
+      ],
+      "tagsToAdd": []
+    },
+    {
+      "noteId": 1700000000003,
+      "targetNoteId": 12,
+      "matchedBy": "first-field",
+      "fields": [
+        {
+          "name": "Code",
+          "before": "<pre>old</pre>",
+          "after": "<pre>let value = 1;\nlet borrowed = &amp;value;</pre>"
+        },
+        {
+          "name": "Source",
+          "before": "",
+          "after": "[sound:cue.wav]\nnotes/example.md"
+        }
+      ],
+      "tagsToAdd": []
+    }
+  ],
+  "unchanged": [],
+  "blocked": [],
+  "canApply": true
+}

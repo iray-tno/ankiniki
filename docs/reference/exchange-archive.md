@@ -75,7 +75,7 @@ CLIは計画を作って表示し、`canApply`のときだけ適用する（`app
 
 ## 既存ノートの更新
 
-`planExchangeArchiveUpdate` / `applyExchangeArchiveUpdate` は、アーカイブのノートに当たるものがAnkiにあれば更新し、なければ取り込みと同じ規則で作る。CLIでは`note import <file>.zip --update`。変更の前後を表示し、確認してから書き込む。デスクトップとRustのコアにはまだない。モデルとメディアは更新しない。食い違いがあれば取り込みと同じく止まる。
+`planExchangeArchiveUpdate` / `applyExchangeArchiveUpdate` は、アーカイブのノートに当たるものがAnkiにあれば更新し、なければ取り込みと同じ規則で作る。CLIでは`note import <file>.zip --update`。変更の前後を表示し、確認してから書き込む。デスクトップの画面にはまだない。モデルとメディアは更新しない。食い違いがあれば取り込みと同じく止まる。
 
 ### 同じノートとみなす条件
 
@@ -94,7 +94,7 @@ AnkiConnectはノートのGUIDを返さないので、次の順で決める。�
 
 ### 新しい編集を守る
 
-ノートの最終編集（`notesInfo`の`mod`）がアーカイブの作成日時より後なら、フィールドを置き換えずに止める（`newer-in-anki`）。AnkiConnectが`mod`を返さないときも止める（`age-unknown`）。`overwriteNewer`を指定したときだけ上書きする。タグを足すだけなら止めない。
+ノートの最終編集（`notesInfo`の`mod`）がアーカイブの作成日時より後なら、フィールドを置き換えずに止める（`newer-in-anki`）。AnkiConnectが`mod`を返さないときや、作成日時が実在しない日付（13月など）のときも止める（`age-unknown`）。`overwriteNewer`を指定したときだけ上書きする。タグを足すだけなら止めない。
 
 この確認でわかるのは、アーカイブを作った後の編集だけである。書き出す前に両方のコレクションで別々に編集していると、Anki側の編集はアーカイブの値で置き換わる。計画には置き換える前と後の値をすべて含めるので、適用する前に確かめる。
 
@@ -162,7 +162,9 @@ TypeScript版ではSHA-256を呼び出し側が渡す（`@ankiniki/shared`はブ
 
 `import_plan::plan_import`は、TypeScript版の`planExchangeArchiveImport`と同じ計画を作る。Ankiを読むのは呼び出し側で、モデル定義、メディアのSHA-256、デッキ名を`TargetState`にまとめて渡す。重複の確認が必要なノートは`notes_to_check`が返すので、`canAddNotes`の結果を同じ順で渡す。調べていないメディアがある場合や、結果の数が合わない場合は、計画を作らずエラーにする。
 
-`anki-connect` featureを有効にすると、AnkiConnectのクライアントと、それを使う計画（`anki_connect::plan_import_with`）・適用（`anki_connect::apply_import`）、書き出す内容の読み取り（`anki_connect::collect_archive`）が加わる。featureなしではHTTPに依存しない。デスクトップはこのfeatureを使う。
+`update_plan::plan_update`は、`planExchangeArchiveUpdate`と同じ更新の計画を作る。渡すのは、import計画と、`matching_models`が返すモデルの全ノート。
+
+`anki-connect` featureを有効にすると、AnkiConnectのクライアントと、それを使う計画（`anki_connect::plan_import_with`、`plan_update_with`）・適用（`apply_import`、`apply_update`）、書き出す内容の読み取り（`anki_connect::collect_archive`）が加わる。featureなしではHTTPに依存しない。デスクトップはこのfeatureを使う。
 
 ## fixture
 
@@ -171,6 +173,8 @@ TypeScript版ではSHA-256を呼び出し側が渡す（`@ankiniki/shared`はブ
 [`docs/examples/exchange/interop-edge-cases`](../examples/exchange/interop-edge-cases/input.json)：2つの実装がずれやすい値を集めたもの。絵文字と半角カナの並び順、数字のフィールド名、制御文字、特殊な空白、エンティティやURLエンコードを含むメディア参照、同じ中身のメディアを含む。
 
 [`docs/examples/exchange/import-plans`](../examples/exchange/import-plans/conflicts.json)：import計画のシナリオ。上のアーカイブと、Ankiにあるもの（モデル定義、メディア、デッキ、重複として断るノート）を書く。`expected/`には、TypeScript版が`canAddNotes`に渡したノートと計画を記録してある。書き直すときは、下のコマンドのファイル名を`anki-exchange-plan.test.ts`に変える。
+
+[`docs/examples/exchange/update-plans`](../examples/exchange/update-plans/updates.json)：更新計画のシナリオ。import計画のシナリオ1つに、Ankiにあるノート（`notesInfo`の答え）と`overwriteNewer`を加える。`expected/`はTypeScript版の計画で、`anki-exchange-update.test.ts`で書き直す。
 
 アーカイブのfixtureは、どちらも`expected/`にTypeScript版が書いた正解のファイル一式を置き、TypeScriptとRustの両方のテストが、組み立てた結果とバイト単位で比べる。形式を意図して変えたときは、`packages/shared`で次を実行して書き直し、差分を確認する。
 

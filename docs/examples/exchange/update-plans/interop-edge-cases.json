@@ -1,0 +1,35 @@
+{
+  "importPlan": "interop-edge-cases",
+  "overwriteNewer": false,
+  "notes": [
+    {
+      "noteId": 2,
+      "modelName": "😀 番号",
+      "tags": ["A", "ß"],
+      "fields": {
+        "1": {
+          "value": "<IMG src=\"pic%20one.svg\"> <img src=\"%E5%9B%B3.svg\"> <img src=\"%FF.svg\"> <object data=o&#39;clock.svg></object>",
+          "order": 0
+        },
+        "2": {
+          "value": "",
+          "order": 1
+        },
+        "10": {
+          "value": "",
+          "order": 2
+        },
+        "01": {
+          "value": "x",
+          "order": 3
+        },
+        "名前": {
+          "value": "",
+          "order": 4
+        }
+      },
+      "cards": [],
+      "mod": 1798016400
+    }
+  ]
+}

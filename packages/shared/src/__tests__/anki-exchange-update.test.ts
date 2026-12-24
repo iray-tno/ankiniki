@@ -1,11 +1,19 @@
+import { readFileSync, writeFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import type { NoteInfo } from '../anki-client';
 import type { ExchangeArchive } from '../anki-exchange-archive';
 import {
   applyExchangeArchiveUpdate,
   planExchangeArchiveUpdate,
   type ExchangeUpdateOptions,
 } from '../anki-exchange-update';
-import { archive, fakeAnki, sha256 } from './fake-anki';
+import {
+  archive,
+  exchange,
+  fakeAnki,
+  importScenario,
+  sha256,
+} from './fake-anki';
 
 const BASIC = 1700000000001;
 const CLOZE = 1700000000002;
@@ -169,6 +177,14 @@ describe('updating from an exchange archive', () => {
     ).rejects.toThrow(/cannot be applied/);
     expectNoWrites();
 
+    // The format accepts dates that do not exist; nothing is older than those.
+    const undated = structuredClone(source);
+    undated.manifest.createdAt = '2026-13-01T00:00:00Z';
+    expect((await planFor(undated)).blocked).toEqual([
+      { noteId: BASIC, reason: 'age-unknown' },
+      { noteId: CLOZE, reason: 'age-unknown' },
+    ]);
+
     const forced = await planFor(source, { overwriteNewer: true });
     expect(forced.updates).toHaveLength(3);
     expect(forced.canApply).toBe(true);
@@ -263,6 +279,41 @@ describe('updating from an exchange archive', () => {
     );
     expect(anki.findNotes).not.toHaveBeenCalled();
     expectNoWrites();
+  });
+
+  // The Rust core compares its plans with the same files.
+  // UPDATE_EXCHANGE_EXPECTED=1 rewrites them after an intended change.
+  it.each([
+    'updates',
+    'blocked',
+    'overwrite-newer',
+    'conflicts',
+    'interop-edge-cases',
+  ])('plans the shared scenario %s as recorded', async name => {
+    const scenario = JSON.parse(
+      readFileSync(new URL(`update-plans/${name}.json`, exchange), 'utf8')
+    ) as { importPlan: string; overwriteNewer: boolean; notes: NoteInfo[] };
+    const { archive: source, anki } = importScenario(scenario.importPlan);
+    const { notes, overwriteNewer } = scenario;
+    const plan = await planExchangeArchiveUpdate(
+      source,
+      {
+        ...anki,
+        findNotes: async query =>
+          notes.filter(n => query.includes(n.modelName)).map(n => n.noteId),
+        notesInfo: async ids => notes.filter(n => ids.includes(n.noteId)),
+      },
+      sha256,
+      { overwriteNewer }
+    );
+    const expectedFile = new URL(
+      `update-plans/expected/${name}.json`,
+      exchange
+    );
+    if (process.env.UPDATE_EXCHANGE_EXPECTED) {
+      writeFileSync(expectedFile, `${JSON.stringify(plan, null, 2)}\n`);
+    }
+    expect(plan).toEqual(JSON.parse(readFileSync(expectedFile, 'utf8')));
   });
 
   it('escapes note type names in the search and checks the answer', async () => {

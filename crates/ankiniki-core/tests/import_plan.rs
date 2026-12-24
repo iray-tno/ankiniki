@@ -1,11 +1,13 @@
-//! Compares plans with the ones `planExchangeArchiveImport` in
-//! `@ankiniki/shared` recorded for the same scenarios.
+//! Compares plans with the ones `planExchangeArchiveImport` and
+//! `planExchangeArchiveUpdate` in `@ankiniki/shared` recorded for the same
+//! scenarios.
 
 use std::fs;
 use std::path::{Path, PathBuf};
 
 use ankiniki_core::archive::{read_archive_files, Archive, ArchiveFiles};
-use ankiniki_core::import_plan::{notes_to_check, plan_import, TargetState};
+use ankiniki_core::import_plan::{notes_to_check, plan_import, ImportPlan, TargetState};
+use ankiniki_core::update_plan::{plan_update, ExistingNote};
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
 
@@ -63,16 +65,20 @@ fn scenario(name: &str) -> (Archive, TargetState, Vec<u64>) {
     (archive, state, refused)
 }
 
+fn plan(archive: &Archive, target: &TargetState, refused: &[u64]) -> ImportPlan {
+    let addable: Vec<_> = notes_to_check(archive, target)
+        .iter()
+        .map(|note| !refused.contains(&note.note_id))
+        .collect();
+    plan_import(archive, target, &addable).unwrap()
+}
+
 #[test]
 fn plans_the_same_as_typescript() {
     for name in SCENARIOS {
         let (archive, target, refused) = scenario(name);
         let notes = notes_to_check(&archive, &target);
-        let addable: Vec<_> = notes
-            .iter()
-            .map(|note| !refused.contains(&note.note_id))
-            .collect();
-        let plan = plan_import(&archive, &target, &addable).unwrap();
+        let plan = plan(&archive, &target, &refused);
         let expected = read_json(
             root()
                 .join("import-plans/expected")
@@ -80,6 +86,30 @@ fn plans_the_same_as_typescript() {
         );
         assert_eq!(
             json!({ "canAddNotes": notes, "plan": plan }),
+            expected,
+            "{name}"
+        );
+    }
+}
+
+#[test]
+fn plans_the_same_updates_as_typescript() {
+    for name in [
+        "updates",
+        "blocked",
+        "overwrite-newer",
+        "conflicts",
+        "interop-edge-cases",
+    ] {
+        let dir = root().join("update-plans");
+        let update = read_json(dir.join(format!("{name}.json")));
+        let (archive, target, refused) = scenario(update["importPlan"].as_str().unwrap());
+        let base = plan(&archive, &target, &refused);
+        let existing: Vec<ExistingNote> = serde_json::from_value(update["notes"].clone()).unwrap();
+        let overwrite_newer = update["overwriteNewer"].as_bool().unwrap();
+        let expected = read_json(dir.join("expected").join(format!("{name}.json")));
+        assert_eq!(
+            json!(plan_update(&archive, &base, &existing, overwrite_newer)),
             expected,
             "{name}"
         );

@@ -3,7 +3,7 @@
 use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex};
 
-use ankiniki_core::anki_connect::APPLY_ACTIONS;
+use ankiniki_core::anki_connect::{APPLY_ACTIONS, UPDATE_ACTIONS};
 use mockito::{Server, ServerGuard};
 use serde_json::{json, Map, Value};
 
@@ -26,6 +26,9 @@ pub struct FakeAnki {
     pub unsupported: Option<&'static str>,
     /// An action to refuse, and how many calls to allow before that.
     pub refuse: Option<(&'static str, usize)>,
+    /// Report success for new field text without storing it, as an open editor
+    /// in Anki can cause.
+    pub keep_old_text: bool,
 }
 
 impl FakeAnki {
@@ -54,13 +57,15 @@ impl FakeAnki {
             "noteId": id,
             "modelName": note["modelName"],
             "tags": note["tags"],
+            "mod": note["mod"].as_i64().unwrap_or(0),
             "fields": fields,
             "cards": cards.map(|card| card + 1).collect::<Vec<_>>(),
         })
     }
 
     fn handle(&mut self, action: &str, params: &Value) -> Result<Value, String> {
-        if APPLY_ACTIONS.contains(&action) && !action.ends_with("Info") {
+        let writes = APPLY_ACTIONS.contains(&action) && !action.ends_with("Info");
+        if writes || UPDATE_ACTIONS.contains(&action) {
             if let Some((refused, left)) = &mut self.refuse {
                 if *refused == action {
                     if *left == 0 {
@@ -160,6 +165,41 @@ impl FakeAnki {
                     .filter(|card| inside(&self.cards[*card].2))
                     .map(|card| card + 1)
                     .collect()
+            }
+            "findNotes" => {
+                let query = text("query");
+                let name = query.strip_prefix("\"note:").unwrap();
+                let mut escaped = name.strip_suffix('"').unwrap().chars();
+                let mut name = String::new();
+                while let Some(c) = escaped.next() {
+                    assert!(!"\"*_:".contains(c), "{query}");
+                    name.push(if c == '\\' {
+                        escaped.next().unwrap()
+                    } else {
+                        c
+                    });
+                }
+                (0..self.notes.len())
+                    .filter(|note| self.notes[*note]["modelName"] == name)
+                    .map(|note| note + 1)
+                    .collect()
+            }
+            "updateNoteFields" => {
+                let edit = &params["note"];
+                if !self.keep_old_text {
+                    let note = &mut self.notes[index(&edit["id"])];
+                    for (name, value) in edit["fields"].as_object().unwrap() {
+                        note["fields"][name] = value.clone();
+                    }
+                }
+                Value::Null
+            }
+            "addTags" => {
+                for id in params["notes"].as_array().unwrap() {
+                    let tags = self.notes[index(id)]["tags"].as_array_mut().unwrap();
+                    tags.extend(params["tags"].as_str().unwrap().split(' ').map(Value::from));
+                }
+                Value::Null
             }
             "notesInfo" => {
                 let ids = params["notes"].as_array().unwrap();

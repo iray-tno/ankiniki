@@ -1,0 +1,149 @@
+{
+  "create": {
+    "models": [
+      {
+        "name": "😀 番号",
+        "action": "match"
+      },
+      {
+        "name": "｡半角",
+        "action": "create"
+      }
+    ],
+    "media": [
+      {
+        "name": "%FF.svg",
+        "action": "store"
+      },
+      {
+        "name": "&lt;.svg",
+        "action": "store"
+      },
+      {
+        "name": "100%.svg",
+        "action": "store"
+      },
+      {
+        "name": "_a.svg",
+        "action": "store"
+      },
+      {
+        "name": "_b.svg",
+        "action": "store"
+      },
+      {
+        "name": "_base style.css",
+        "action": "store"
+      },
+      {
+        "name": "_bg.svg",
+        "action": "store"
+      },
+      {
+        "name": "_c.svg",
+        "action": "store"
+      },
+      {
+        "name": "_font.ttf",
+        "action": "store"
+      },
+      {
+        "name": "_helper.js",
+        "action": "store"
+      },
+      {
+        "name": "a b.svg",
+        "action": "store"
+      },
+      {
+        "name": "o'clock.svg",
+        "action": "store"
+      },
+      {
+        "name": "pic one.svg",
+        "action": "store"
+      },
+      {
+        "name": "q&a.svg",
+        "action": "store"
+      },
+      {
+        "name": "全角.svg",
+        "action": "store"
+      },
+      {
+        "name": "図.svg",
+        "action": "store"
+      },
+      {
+        "name": "😀.svg",
+        "action": "skip-identical"
+      },
+      {
+        "name": "｡.svg",
+        "action": "conflict"
+      }
+    ],
+    "decks": [
+      {
+        "name": "Interop",
+        "action": "exists"
+      }
+    ],
+    "notes": [
+      {
+        "noteId": 1,
+        "action": "create",
+        "deckName": "Interop",
+        "moves": []
+      }
+    ],
+    "summary": {
+      "modelsToCreate": 1,
+      "modelConflicts": 0,
+      "mediaToStore": 16,
+      "mediaIdentical": 1,
+      "mediaConflicts": 1,
+      "decksToCreate": 0,
+      "notesToCreate": 1,
+      "cardMoves": 0,
+      "notesBlocked": 0
+    },
+    "canApply": false
+  },
+  "updates": [
+    {
+      "noteId": 2,
+      "targetNoteId": 2,
+      "matchedBy": "id",
+      "fields": [
+        {
+          "name": "2",
+          "before": "",
+          "after": "[sound: a b.svg ] [sound:　全角.svg﻿] <img src=\"q&amp;a.svg\"> <img alt=\"x\" SRC = '100%.svg'>"
+        },
+        {
+          "name": "10",
+          "before": "",
+          "after": "😀"
+        },
+        {
+          "name": "名前",
+          "before": "",
+          "after": "control \u0001\b\f\t\u001f, separators   , slash / \\ and \"quotes\""
+        },
+        {
+          "name": "01",
+          "before": "x",
+          "after": ""
+        }
+      ],
+      "tagsToAdd": [
+        "b"
+      ]
+    }
+  ],
+  "unchanged": [],
+  "blocked": [],
+  "canApply": false
+}

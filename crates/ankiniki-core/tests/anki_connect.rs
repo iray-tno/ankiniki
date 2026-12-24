@@ -7,8 +7,8 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use ankiniki_core::anki_connect::{
-    apply_import, collect_archive, plan_import_with, AnkiClient, CollectOptions, FieldEdit,
-    NoteEdit, TagsEdit, PLAN_ACTIONS,
+    apply_import, apply_update, collect_archive, plan_import_with, plan_update_with, AnkiClient,
+    CollectOptions, FieldEdit, NoteEdit, TagsEdit, PLAN_ACTIONS,
 };
 use ankiniki_core::archive::{
     build_archive_files, read_archive_files, Archive, ArchiveFiles, Card,
@@ -368,4 +368,163 @@ async fn edits_only_the_changed_parts_of_a_note() {
     let stored = client.edit_note(1, &retag).await.unwrap();
     assert_eq!(stored.tags, ["kept", "new"]);
     assert_eq!(stored.fields[1].value, "<b>B</b>");
+}
+
+/// The fixture with a new back for the first note, a new extra for the second,
+/// and a tag for each of them.
+fn edited() -> Archive {
+    let mut archive = fixture();
+    archive.notes[0].fields.0["Back"] = "new back".into();
+    archive.notes[1].fields.0["Back Extra"] = "new extra".into();
+    for note in &mut archive.notes[..2] {
+        note.tags.push("extra".into());
+    }
+    archive
+}
+
+#[tokio::test]
+async fn updates_existing_notes_and_creates_the_missing_one() {
+    let (server, anki) = filled_anki().await;
+    let client = AnkiClient::new(server.url());
+    let archive = edited();
+    let cards = {
+        let mut anki = anki.lock().unwrap();
+        // Without the third note, it is created again.
+        anki.notes.pop();
+        anki.cards.pop();
+        anki.notes[0]["tags"]
+            .as_array_mut()
+            .unwrap()
+            .push(json!("mine"));
+        anki.cards.clone()
+    };
+
+    let plan = plan_update_with(&client, &archive, false).await.unwrap();
+    assert!(plan.can_apply);
+    assert!(anki.lock().unwrap().writes.is_empty());
+    let result = json!(apply_update(&client, &archive, &plan).await.unwrap());
+    assert_eq!(result.get("failure"), None);
+    assert_eq!(result["warnings"], json!([]));
+    assert_eq!(
+        result["notesUpdated"],
+        json!([
+            { "sourceNoteId": archive.notes[0].note_id, "noteId": 1 },
+            { "sourceNoteId": archive.notes[1].note_id, "noteId": 2 },
+        ])
+    );
+    assert_eq!(result["notesAdded"].as_array().unwrap().len(), 1);
+    {
+        let anki = anki.lock().unwrap();
+        assert_eq!(anki.notes[0]["fields"]["Back"], "new back");
+        assert_eq!(anki.notes[1]["fields"]["Back Extra"], "new extra");
+        assert_eq!(
+            anki.notes[0]["tags"],
+            json!(["code", "日本語", "mine", "extra"])
+        );
+        // Existing cards stay in their decks.
+        assert_eq!(anki.cards[..cards.len()], cards);
+        assert_eq!(
+            anki.writes.join(" "),
+            "addNote updateNoteFields addTags updateNoteFields addTags"
+        );
+    }
+    let again = plan_update_with(&client, &archive, false).await.unwrap();
+    assert_eq!(again.unchanged.len(), 3);
+}
+
+#[tokio::test]
+async fn stops_updating_at_a_note_that_cannot_be_written() {
+    let (server, anki) = filled_anki().await;
+    let client = AnkiClient::new(server.url());
+    let archive = edited();
+    let plan = plan_update_with(&client, &archive, false).await.unwrap();
+    let item = format!("note {}", archive.notes[1].note_id);
+
+    let typed = json!("typed meanwhile");
+    anki.lock().unwrap().notes[1]["fields"]["Back Extra"] = typed.clone();
+    let result = json!(apply_update(&client, &archive, &plan).await.unwrap());
+    assert_eq!(result["notesUpdated"].as_array().unwrap().len(), 1);
+    assert_eq!(
+        result["failure"],
+        json!({
+            "step": "update",
+            "item": item,
+            "message": "changed in Anki after planning (Back Extra); nothing was written to it",
+        })
+    );
+    assert_eq!(anki.lock().unwrap().notes[1]["fields"]["Back Extra"], typed);
+
+    anki.lock().unwrap().keep_old_text = true;
+    let plan = plan_update_with(&client, &archive, false).await.unwrap();
+    let result = json!(apply_update(&client, &archive, &plan).await.unwrap());
+    assert_eq!(result["notesUpdated"], json!([]));
+    let message = result["failure"]["message"].as_str().unwrap();
+    assert!(message.contains("did not store the new text of Back Extra"));
+
+    // A failed creation leaves existing notes alone.
+    anki.lock().unwrap().keep_old_text = false;
+    let mut more = archive.clone();
+    more.notes[2].fields.0["Question"] = "another".into();
+    let plan = plan_update_with(&client, &more, false).await.unwrap();
+    anki.lock().unwrap().refuse = Some(("addNote", 0));
+    let result = json!(apply_update(&client, &more, &plan).await.unwrap());
+    assert_eq!(result["failure"]["step"], "note");
+    assert_eq!(result["notesUpdated"], json!([]));
+    assert_eq!(anki.lock().unwrap().notes[1]["fields"]["Back Extra"], typed);
+}
+
+#[tokio::test]
+async fn checks_actions_newer_edits_and_unicode_forms_before_updating() {
+    let (server, anki) = filled_anki().await;
+    let client = AnkiClient::new(server.url());
+    let archive = edited();
+    let plan = plan_update_with(&client, &archive, false).await.unwrap();
+    anki.lock().unwrap().unsupported = Some("addTags");
+    let error = apply_update(&client, &archive, &plan).await.unwrap_err();
+    assert!(error.contains("cannot apply an archive update"), "{error}");
+    anki.lock().unwrap().unsupported = Some("findNotes");
+    let error = plan_update_with(&client, &archive, false)
+        .await
+        .unwrap_err();
+    assert!(error.contains("cannot plan an archive update"), "{error}");
+    anki.lock().unwrap().unsupported = None;
+    assert!(anki.lock().unwrap().writes.is_empty());
+
+    anki.lock().unwrap().notes[0]["mod"] = json!(4_000_000_000_i64);
+    let blocked = plan_update_with(&client, &archive, false).await.unwrap();
+    assert_eq!(
+        json!(blocked.blocked),
+        json!([{ "noteId": archive.notes[0].note_id, "reason": "newer-in-anki" }])
+    );
+    let forced = plan_update_with(&client, &archive, true).await.unwrap();
+    assert_eq!(forced.updates.len(), 2);
+
+    // Anki stores composed characters.
+    let mut same = fixture();
+    for (note, text) in [(0, "Front"), (2, "Source")] {
+        same.notes[note].fields.0[text] = "か\u{3099}".into();
+        anki.lock().unwrap().notes[note]["fields"][text] = json!("が");
+    }
+    let plan = plan_update_with(&client, &same, false).await.unwrap();
+    assert_eq!(plan.unchanged.len(), 3);
+}
+
+#[tokio::test]
+async fn escapes_note_type_names_when_looking_for_notes() {
+    let (server, anki) = filled_anki().await;
+    let client = AnkiClient::new(server.url());
+    let name = "A_b*\"c: d";
+    let mut archive = fixture();
+    let old = std::mem::replace(&mut archive.models[1].name, name.into());
+    archive.notes[1].model_name = name.into();
+    {
+        let mut anki = anki.lock().unwrap();
+        for model in anki.models.iter_mut().filter(|m| m["name"] == old) {
+            model["name"] = json!(name);
+        }
+        anki.notes[1]["modelName"] = json!(name);
+    }
+    // The fake rejects a search with an unescaped special character.
+    let plan = plan_update_with(&client, &archive, false).await.unwrap();
+    assert_eq!(plan.unchanged.len(), 3);
 }

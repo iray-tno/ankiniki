@@ -11,11 +11,11 @@ use base64::{engine::general_purpose::STANDARD, Engine};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 
-use super::AnkiClient;
+use super::{AnkiClient, AnkiError};
 
 /// Giving up on a write that Anki still finishes would misreport it, so writes
 /// get much longer than queries.
-const WRITE_TIMEOUT: Duration = Duration::from_secs(120);
+pub(super) const WRITE_TIMEOUT: Duration = Duration::from_secs(120);
 
 /// Matches `EXCHANGE_APPLY_ACTIONS` in `@ankiniki/shared`.
 pub const APPLY_ACTIONS: [&str; 7] = [
@@ -36,6 +36,8 @@ pub enum Step {
     Media,
     Note,
     Move,
+    /// Only in the result of an update.
+    Update,
 }
 
 #[derive(Debug, PartialEq, Eq, Serialize)]
@@ -46,7 +48,7 @@ pub struct Failure {
 }
 
 impl Failure {
-    fn new(step: Step, item: impl Into<String>, message: impl Display) -> Self {
+    pub(super) fn new(step: Step, item: impl Into<String>, message: impl Display) -> Self {
         Self {
             step,
             item: item.into(),
@@ -94,6 +96,43 @@ struct GeneratedCard {
 fn join<'a>(ords: impl IntoIterator<Item = &'a u64>) -> String {
     let ords: Vec<_> = ords.into_iter().map(u64::to_string).collect();
     ords.join(", ")
+}
+
+/// The cards Anki made for a note, by template or cloze position.
+pub(super) async fn cards_by_ord(
+    client: &AnkiClient,
+    note_id: i64,
+) -> Result<BTreeMap<u64, i64>, AnkiError> {
+    let info: Vec<NoteCards> = client
+        .request("notesInfo", json!({ "notes": [note_id] }), WRITE_TIMEOUT)
+        .await?;
+    let card_ids = info.into_iter().next().map(|n| n.cards).unwrap_or_default();
+    let cards: Vec<GeneratedCard> = client
+        .request("cardsInfo", json!({ "cards": card_ids }), WRITE_TIMEOUT)
+        .await?;
+    Ok(cards.into_iter().map(|c| (c.ord, c.card_id)).collect())
+}
+
+/// Describes cards that are not the ones the archive has for a note.
+pub(super) fn card_difference(
+    generated: &BTreeMap<u64, i64>,
+    archive: &Archive,
+    note_id: u64,
+) -> Option<String> {
+    let mut expected: Vec<_> = archive
+        .cards
+        .iter()
+        .filter(|card| card.note_id == note_id)
+        .map(|card| card.ord)
+        .collect();
+    expected.sort_unstable();
+    (!generated.keys().eq(&expected)).then(|| {
+        format!(
+            "Anki generated card ordinals [{}], archive has [{}]",
+            join(generated.keys()),
+            join(&expected)
+        )
+    })
 }
 
 /// Applies a plan the caller has just made and checked: `can_apply` is true and
@@ -190,13 +229,6 @@ async fn write(
     }
 
     let notes: HashMap<_, _> = archive.notes.iter().map(|n| (n.note_id, n)).collect();
-    let mut archived_ords: HashMap<u64, Vec<u64>> = HashMap::new();
-    for card in &archive.cards {
-        archived_ords
-            .entry(card.note_id)
-            .or_default()
-            .push(card.ord);
-    }
     for entry in &plan.notes {
         let NotePlan::Create {
             note_id: source_note_id,
@@ -228,25 +260,11 @@ async fn write(
             note_id,
         });
 
-        let fail = |e| Failure::new(Step::Move, &item, e);
-        let info: Vec<NoteCards> = client
-            .request("notesInfo", json!({ "notes": [note_id] }), WRITE_TIMEOUT)
+        let by_ord = cards_by_ord(client, note_id)
             .await
-            .map_err(fail)?;
-        let card_ids = info.into_iter().next().map(|n| n.cards).unwrap_or_default();
-        let generated: Vec<GeneratedCard> = client
-            .request("cardsInfo", json!({ "cards": card_ids }), WRITE_TIMEOUT)
-            .await
-            .map_err(fail)?;
-        let by_ord: BTreeMap<_, _> = generated.iter().map(|c| (c.ord, c.card_id)).collect();
-        let mut expected = archived_ords.remove(source_note_id).unwrap_or_default();
-        expected.sort_unstable();
-        if !by_ord.keys().eq(&expected) {
-            result.warnings.push(format!(
-                "{item}: Anki generated card ordinals [{}], archive has [{}]",
-                join(by_ord.keys()),
-                join(&expected)
-            ));
+            .map_err(|e| Failure::new(Step::Move, &item, e))?;
+        if let Some(difference) = card_difference(&by_ord, archive, *source_note_id) {
+            result.warnings.push(format!("{item}: {difference}"));
         }
         for card in moves {
             let Some(card_id) = by_ord.get(&card.ord) else {

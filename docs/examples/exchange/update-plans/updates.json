@@ -1,0 +1,65 @@
+{
+  "importPlan": "already-present",
+  "overwriteNewer": false,
+  "notes": [
+    {
+      "noteId": 1700000000002,
+      "modelName": "Cloze",
+      "tags": ["Cloze", "mine"],
+      "fields": {
+        "Text": {
+          "value": "Rust uses {{c1::ownership}}.",
+          "order": 0
+        },
+        "Back Extra": {
+          "value": "",
+          "order": 1
+        }
+      },
+      "cards": [],
+      "mod": 1797843540
+    },
+    {
+      "noteId": 12,
+      "modelName": "日本語ノート",
+      "tags": ["日本"],
+      "fields": {
+        "Question": {
+          "value": "<p>Explain borrowing.</p>",
+          "order": 0
+        },
+        "Code": {
+          "value": "<pre>old</pre>",
+          "order": 1
+        },
+        "Explanation": {
+          "value": "",
+          "order": 2
+        },
+        "Source": {
+          "value": "",
+          "order": 3
+        }
+      },
+      "cards": [],
+      "mod": 1797843600
+    },
+    {
+      "noteId": 13,
+      "modelName": "Basic (and reversed card)",
+      "tags": ["code", "日本語"],
+      "fields": {
+        "Front": {
+          "value": "Another question",
+          "order": 0
+        },
+        "Back": {
+          "value": "<pre>const message = 'こんにちは';\nconsole.log(message);</pre>  ",
+          "order": 1
+        }
+      },
+      "cards": [],
+      "mod": 1797843660
+    }
+  ]
+}

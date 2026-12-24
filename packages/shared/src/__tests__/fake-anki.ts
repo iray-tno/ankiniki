@@ -38,6 +38,59 @@ export function archive(): ExchangeArchive {
   );
 }
 
+/** The shared fixtures, which the Rust core is tested with as well. */
+export const exchange = new URL('../', fixtureDir);
+
+/** A recorded collection for planning. It answers read actions only. */
+export function importScenario(name: string) {
+  const scenario = JSON.parse(
+    readFileSync(new URL(`import-plans/${name}.json`, exchange), 'utf8')
+  ) as {
+    archive: string;
+    target: {
+      models: AnkiModelDefinition[];
+      media: Record<string, string>;
+      decks: string[];
+      refusedNoteIds: number[];
+    };
+  };
+  const { models, media, decks, refusedNoteIds } = scenario.target;
+  const files = new Map<string, Uint8Array>();
+  const expectedDir = new URL(`${scenario.archive}/expected/`, exchange);
+  const read = (path: string) =>
+    files.set(path, readFileSync(new URL(path, expectedDir)));
+  read('manifest.json');
+  const manifest = JSON.parse(
+    Buffer.from(files.get('manifest.json')!).toString('utf8')
+  ) as ExchangeArchive['manifest'];
+  manifest.files.forEach(file => read(file.path));
+  const source = readExchangeArchiveFiles(files, sha256);
+
+  const refused = source.notes
+    .filter(n => refusedNoteIds.includes(n.noteId))
+    .map(n => JSON.stringify(n.fields));
+  if (refused.length !== refusedNoteIds.length) {
+    throw new Error(`${name} refuses notes that are not in the archive`);
+  }
+  const anki = {
+    supportedActions: vi.fn(async (actions: string[]) => actions),
+    getDeckNames: vi.fn(async () => decks),
+    modelNames: vi.fn(async () => models.map(m => m.name)),
+    findModelsByName: vi.fn(async (names: string[]) =>
+      models.filter(m => names.includes(m.name))
+    ),
+    retrieveMediaFile: vi.fn(async (file: string) =>
+      file in media
+        ? readFileSync(new URL(media[file], exchange)).toString('base64')
+        : (false as const)
+    ),
+    canAddNotes: vi.fn(async (notes: Record<string, unknown>[]) =>
+      notes.map(note => !refused.includes(JSON.stringify(note.fields)))
+    ),
+  };
+  return { archive: source, anki };
+}
+
 interface ModelInput {
   modelName: string;
   inOrderFields: string[];
