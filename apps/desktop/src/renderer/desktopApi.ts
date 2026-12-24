@@ -7,6 +7,7 @@ import type {
   ArchiveExport,
   ArchiveImport,
   ArchivePreview,
+  DeckBackup,
   ImportMode,
   NoteEdit,
   StudyCards,
@@ -35,6 +36,13 @@ async function ankiCommand<T>(
     // Rust commands reject with a plain string message.
     throw err instanceof Error ? err : new Error(String(err));
   }
+}
+
+/** Local time for file names, as in `2026-12-24_130509`. */
+function backupStamp(): string {
+  const now = new Date();
+  const local = new Date(now.getTime() - now.getTimezoneOffset() * 60_000);
+  return local.toISOString().slice(0, 19).replace('T', '_').replaceAll(':', '');
 }
 
 const STORAGE_KEY = 'ankiniki-settings';
@@ -108,6 +116,12 @@ export const desktopApi = {
         deck,
         createdAt: new Date().toISOString(),
       }),
+    /** Asks for a folder and backs up the deck there; null when cancelled. */
+    backUpDeck: (deck: string): Promise<DeckBackup[] | null> =>
+      ankiCommand('back_up_deck', { deck, stamp: backupStamp() }),
+    /** The same for the decks of the notes a previewed archive would change. */
+    backUpPreviewedNotes: (id: number): Promise<DeckBackup[] | null> =>
+      ankiCommand('back_up_previewed_notes', { id, stamp: backupStamp() }),
     /** Asks for an archive and plans its import; null when cancelled. */
     previewArchiveImport: (mode: ImportMode): Promise<ArchivePreview | null> =>
       ankiCommand('preview_archive_import', { mode }),

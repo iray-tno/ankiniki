@@ -50,7 +50,7 @@ Updated 2026-12-23. This file separates existing features from planned milestone
       against a real Anki.
 - [ ] Restore native model/media data only through verified capabilities.
 - [x] Back up decks as native packages with scheduling and review history, also
-      before an update; [what they restore](docs/reference/deck-backup.md) was
+      before an update, in the CLI and the desktop; [what they restore](docs/reference/deck-backup.md) was
       measured with Anki's engine, not yet through a running Anki.
 - [ ] Recover scheduling and review history from Ankiniki itself; never imply
       content JSON provides this.

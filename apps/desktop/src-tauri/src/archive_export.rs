@@ -12,6 +12,7 @@ use tauri_plugin_dialog::DialogExt;
 use zip::write::SimpleFileOptions;
 
 use crate::archive_import::{anki_url, MAX_ARCHIVE_BYTES};
+use crate::backup::file_name;
 use crate::progress::write_atomic;
 use crate::SettingsState;
 
@@ -23,22 +24,6 @@ pub struct ArchiveExport {
     cards: usize,
     models: usize,
     media: usize,
-}
-
-/// A deck name as a file name; `::` and characters Windows refuses become `_`.
-fn file_name(deck: &str) -> String {
-    let safe: String = deck
-        .replace("::", "_")
-        .chars()
-        .map(|c| {
-            if c.is_control() || r#"\/:*?"<>|"#.contains(c) {
-                '_'
-            } else {
-                c
-            }
-        })
-        .collect();
-    format!("{}.zip", safe.trim_matches([' ', '.']))
 }
 
 fn write_zip(files: &ArchiveFiles) -> Result<Vec<u8>, String> {
@@ -104,7 +89,7 @@ pub async fn export_archive(
     created_at: String,
 ) -> Result<Option<ArchiveExport>, String> {
     let url = anki_url(&settings)?;
-    let name = file_name(&deck);
+    let name = format!("{}.zip", file_name(&deck));
     let picked = tauri::async_runtime::spawn_blocking(move || {
         app.dialog()
             .file()
@@ -132,12 +117,6 @@ mod tests {
     use tempfile::tempdir;
 
     const CREATED_AT: &str = "2026-12-23T09:00:00.000Z";
-
-    #[test]
-    fn names_files_after_decks() {
-        assert_eq!(file_name("日本語::N5 / 単語?"), "日本語_N5 _ 単語_.zip");
-        assert_eq!(file_name("a. "), "a.zip");
-    }
 
     #[tokio::test]
     async fn writes_an_archive_the_import_can_read() {

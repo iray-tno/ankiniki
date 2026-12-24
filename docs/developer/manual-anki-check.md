@@ -203,14 +203,17 @@ mise exec -- npx tsx scripts/manual-anki-check.mjs compare temp/manual-check/fro
    - [ ] ノート3件が `blocked` になり、書き込むボタンが消える。**Update them…** に戻すと、元の計画に戻る。
 3. **Update 1 note in Anki** を押し、確認で「いいえ」にあたるほうを選ぶ。
    - [ ] 何も変わらず、計画とボタンが残る。
-4. もう一度押し、「はい」にあたるほうを選ぶ。
+4. もう一度押し、「はい」にあたるほうを選ぶ。フォルダを選ぶ画面は閉じる。
+   - [ ] 何も変わらず、計画とボタンが残る。
+5. もう一度押し、「はい」のあとに `temp/manual-check/backups` を選ぶ。
+   - [ ] デッキ名と `.apkg` のパスが表示され、そのファイルがある。
    - [ ] `Import finished: 0 notes added, 1 updated.` と表示され、`Warnings` がない。
    - [ ] Ankiでノートの裏面とタグが変わり、カードのデッキと予定は変わっていない。
-5. 同じノートの裏面をAnkiのブラウザで書き換え、別のノートを選んでから、**Open archive** で `update.zip` を開き直す。
+6. 同じノートの裏面をAnkiのブラウザで書き換え、別のノートを選んでから、**Open archive** で `update.zip` を開き直す。
    - [ ] `edited in Anki after the archive was created` と表示され、書き込むボタンは出ない。
-6. **Also overwrite notes edited in Anki after the archive was created** を選ぶ。まだ書き込まない。
+7. **Also overwrite notes edited in Anki after the archive was created** を選ぶ。まだ書き込まない。
    - [ ] 書き換えた文章が **Now** に、アーカイブの文章が **New** に出る。
-7. `update.zip` を開き直す。
+8. `update.zip` を開き直す。
    - [ ] 上書きの選択は外れていて、また止まる。
 
 ## 4. デスクトップの基本操作（`ankiniki-b`）
@@ -229,6 +232,7 @@ mise exec -- npx tsx scripts/manual-anki-check.mjs compare temp/manual-check/fro
    - [ ] `{{tts ja_JP:Front}}`（Ankiの言語コード）をテンプレートに入れたノートタイプのカードで、その言語の声が読み上げる。🔊のボタンで止められ、聞き直せる。声が入っていない言語では、その旨が表示される。
    - [ ] サブデッキを作って別のオプションを割り当て、自動再生をそのサブデッキだけ変えて親デッキを学習すると、カードごとに入っているデッキの設定に従う。
    - [ ] **Settings** でテーマを **Dark** にすると、カードもAnkiのダークテーマと同じ配色で出る。`.nightMode` の指定があるノートタイプでは、その色になる。
+   - [ ] **Decks** でこのデッキの **Back up** を押してフォルダを選ぶと、`.apkg` のパスが表示される。使い捨ての空のプロファイルに取り込むと、予定と復習履歴も戻る。
 4. **Show Answer**、**Again** の順に押す。ほかのカードにも答えていく。
    - [ ] **Again** のカードが、押し直しなしでもう一度出る（1分たつか、ほかのカードがなくなったとき）。`New` の印は消えている。
    - 続けて **Good** で答え、`Session complete!` が出るまで進める。
