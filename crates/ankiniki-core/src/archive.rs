@@ -92,20 +92,35 @@ pub struct Generator {
     pub version: String,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "lowercase")]
-pub enum SourceKind {
-    AnkiConnect,
+/// Where the content came from.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(
+    tag = "kind",
+    rename_all = "lowercase",
+    rename_all_fields = "camelCase",
+    deny_unknown_fields
+)]
+pub enum Source {
+    AnkiConnect {
+        anki_connect_version: u64,
+        decks: Vec<String>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        query: Option<String>,
+    },
+    /// Cards of a lesson, which may never have been in Anki.
+    Lesson {
+        package_id: String,
+        revision: u64,
+        decks: Vec<String>,
+    },
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-pub struct Source {
-    pub kind: SourceKind,
-    pub anki_connect_version: u64,
-    pub decks: Vec<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub query: Option<String>,
+impl Source {
+    pub fn decks(&self) -> &[String] {
+        match self {
+            Self::AnkiConnect { decks, .. } | Self::Lesson { decks, .. } => decks,
+        }
+    }
 }
 
 /// Fixed for v1 so readers never have to guess what is included.

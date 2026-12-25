@@ -1,0 +1,47 @@
+[
+  {
+    "noteId": 3864893075481,
+    "modelName": "Ankiniki Speak v1 (en_US)",
+    "tags": [
+      "ankiniki::content"
+    ],
+    "fields": {
+      "ContentId": "ankiniki.example.speaking/ran-into-a-problem/speak",
+      "Prompt": "<div class=\"content-rich\"><p>作業が遅れている理由を聞かれた。</p><p>「思わぬ問題にぶつかりました」</p></div>",
+      "Answer": "<div class=\"content-rich\"><p>I ran into an unexpected problem.</p></div>",
+      "Explanation": "",
+      "Seconds": "5",
+      "Source": "言えなかった英語の例 · MIT"
+    }
+  },
+  {
+    "noteId": 199233285992416,
+    "modelName": "Ankiniki Speak v1 (en_US)",
+    "tags": [
+      "ankiniki::content"
+    ],
+    "fields": {
+      "ContentId": "ankiniki.example.speaking/looks-good-except/speak",
+      "Prompt": "<div class=\"content-rich\"><p>レビューで、1か所を除いて問題ないと伝える。</p></div>",
+      "Answer": "<div class=\"content-rich\"><p>This looks good to me, except for <strong>one thing</strong>.</p></div>",
+      "Explanation": "<div class=\"content-rich\"><ul><li>最初の言い方：This is no problem without one point.</li><li>「〜を除いて」は <code class=\"content-inline-code\">without</code> ではなく <code class=\"content-inline-code\">except for</code>。</li></ul></div>",
+      "Seconds": "5",
+      "Source": "言えなかった英語の例 · MIT"
+    }
+  },
+  {
+    "noteId": 204907259630674,
+    "modelName": "Ankiniki Speak v1 (en_US)",
+    "tags": [
+      "ankiniki::content"
+    ],
+    "fields": {
+      "ContentId": "ankiniki.example.speaking/think-for-a-second/speak",
+      "Prompt": "<div class=\"content-rich\"><p>会議で、すぐに答えられない質問をされた。</p><p>「少し考えさせてください」</p></div>",
+      "Answer": "<div class=\"content-rich\"><p>Let me think about that for a second.</p></div>",
+      "Explanation": "<div class=\"content-rich\"><ul><li>最初の言い方：Please give me time to think.</li><li>頼みごとではなく「自分が考える」と言うほうが自然なので、<code class=\"content-inline-code\">Let me ...</code> で始める。</li></ul></div>",
+      "Seconds": "5",
+      "Source": "言えなかった英語の例 · MIT"
+    }
+  }
+]

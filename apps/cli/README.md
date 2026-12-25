@@ -22,7 +22,7 @@ Use **`note`** for card operations, **`deck`** for deck management and **`conten
 ankiniki note <subcommand>   # card/note operations
 ankiniki deck <subcommand>   # deck management
 ankiniki content validate   # validate lesson content and audio offline
-ankiniki content export     # build a stable lesson APKG with audio offline
+ankiniki content export     # turn a lesson into an .apkg or an exchange archive offline
 ankiniki content diff       # check a lesson revision before releasing it
 ankiniki export              # export to .apkg / CSV / JSON / exchange archive
 ankiniki bundle              # build .apkg offline (no Anki needed)

@@ -1,6 +1,5 @@
-import fs from 'node:fs';
 import path from 'node:path';
-import { createHash, randomUUID } from 'node:crypto';
+import { createHash } from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
 import JSZip from 'jszip';
 import {
@@ -12,10 +11,11 @@ import {
 } from '@ankiniki/shared';
 import { CONTENT_APKG_SCHEMA, contentDeck } from './content-apkg-schema';
 import {
-  loadContentFile,
   readContentAsset,
   type ContentValidationOptions,
 } from './content-files';
+import { assertLessonOutput, writeLessonOutput } from './content-output';
+import { lessonDeck, loadLesson } from './lesson';
 
 export interface ContentExportOptions extends ContentValidationOptions {
   modifiedAt: string;
@@ -96,11 +96,7 @@ export function parseReleaseTime(value: string): number {
   return time / 1000;
 }
 
-function assertOutput(
-  outputPath: string,
-  protectedPaths: string[],
-  force: boolean
-) {
+function assertOutput(outputPath: string, inputs: string[], force: boolean) {
   if (
     path.extname(outputPath) !== '.apkg' ||
     path.basename(outputPath).toLowerCase() === 'collection.apkg'
@@ -109,27 +105,7 @@ function assertOutput(
       'Choose a deck filename ending in .apkg, other than collection.apkg'
     );
   }
-  const stat = fs.lstatSync(outputPath, { throwIfNoEntry: false });
-  if (stat) {
-    if (stat.isSymbolicLink() || !stat.isFile()) {
-      throw new Error('Output must be a regular file, not a link or directory');
-    }
-    const realOutput = fs.realpathSync(outputPath);
-    if (
-      protectedPaths.some(input =>
-        process.platform === 'win32'
-          ? input.toLowerCase() === realOutput.toLowerCase()
-          : input === realOutput
-      )
-    ) {
-      throw new Error('Output cannot replace a lesson input');
-    }
-    if (!force) {
-      throw new Error(
-        'Output already exists; choose another path or use --force'
-      );
-    }
-  }
+  assertLessonOutput(outputPath, inputs, force);
 }
 
 export async function exportContentApkg(
@@ -138,26 +114,17 @@ export async function exportContentApkg(
   options: ContentExportOptions
 ) {
   const modified = parseReleaseTime(options.modifiedAt);
-  const loaded = loadContentFile(filePath, options);
-  const { content } = loaded;
+  const lesson = loadLesson(filePath, options);
+  const { content } = lesson;
   const outputPath = path.resolve(output);
-  const protectedPaths = [loaded.manifestPath, ...loaded.assetPaths.values()];
-  assertOutput(outputPath, protectedPaths, options.force === true);
-  const deckName = options.deck ?? `Ankiniki::${content.packageId}`;
-  if (
-    deckName.split('::').some(part => !part.trim()) ||
-    [...deckName].some(
-      char => char.charCodeAt(0) < 32 || char.charCodeAt(0) === 127
-    )
-  ) {
-    throw new Error(
-      'Deck name must be non-empty and contain no control characters'
-    );
-  }
+  const inputs = [lesson.sourcePath, ...lesson.assetPaths.values()];
+  const force = options.force === true;
+  assertOutput(outputPath, inputs, force);
+  const deckName = lessonDeck(content, options.deck);
   const media = new Map(
     usedContentAssets(content).map(asset => [
       contentMediaName(asset),
-      readContentAsset(loaded.root, asset),
+      readContentAsset(lesson.root, asset),
     ])
   );
   const notes = contentNotes(content).map(note => ({
@@ -268,23 +235,8 @@ export async function exportContentApkg(
     type: 'nodebuffer',
     compression: 'DEFLATE',
   });
-  assertOutput(outputPath, protectedPaths, options.force === true);
-  const staged = path.join(
-    path.dirname(outputPath),
-    `.ankiniki-${randomUUID()}.tmp`
-  );
-  try {
-    fs.writeFileSync(staged, bytes, { flag: 'wx' });
-    if (options.force) {
-      fs.renameSync(staged, outputPath);
-    } else {
-      fs.linkSync(staged, outputPath);
-    }
-  } finally {
-    if (fs.existsSync(staged)) {
-      fs.unlinkSync(staged);
-    }
-  }
+  assertOutput(outputPath, inputs, force);
+  writeLessonOutput(outputPath, bytes, force);
   return {
     packageId: content.packageId,
     revision: content.revision,

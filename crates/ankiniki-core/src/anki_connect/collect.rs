@@ -7,7 +7,7 @@ use serde_json::{json, Value};
 
 use super::{deck_search, AnkiClient, AnkiError, DEFAULT_TIMEOUT, READ_TIMEOUT};
 use crate::archive::{
-    ArchiveInput, Card, Generator, MediaInput, Model, ModelKind, Note, Source, SourceKind, Template,
+    ArchiveInput, Card, Generator, MediaInput, Model, ModelKind, Note, Source, Template,
 };
 use crate::import_plan::ModelDefinition;
 use crate::{archive_media_references, ExchangeError};
@@ -190,8 +190,7 @@ pub async fn collect_archive(
     Ok(ArchiveInput {
         created_at: options.created_at,
         generator: options.generator,
-        source: Source {
-            kind: SourceKind::AnkiConnect,
+        source: Source::AnkiConnect {
             anki_connect_version: anki_connect_version.into(),
             decks: vec![options.deck],
             query: options.query,

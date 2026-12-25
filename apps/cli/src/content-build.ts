@@ -1,6 +1,5 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { randomUUID } from 'node:crypto';
 import {
   CONTENT_FORMAT,
   CONTENT_FORMAT_VERSION_V2,
@@ -15,6 +14,7 @@ import {
   measureContentAsset,
   type ContentValidationOptions,
 } from './content-files';
+import { assertLessonOutput, writeLessonOutput } from './content-output';
 
 export interface ContentBuildOptions extends ContentValidationOptions {
   force?: boolean;
@@ -50,35 +50,10 @@ function inferAudioMediaType(
   return mediaType;
 }
 
-function assertBuildOutput(
-  outputPath: string,
-  protectedPaths: string[],
-  force: boolean
-) {
-  if (path.extname(outputPath).toLowerCase() !== '.json') {
-    throw new Error('Choose a compiled manifest filename ending in .json');
-  }
-  const stat = fs.lstatSync(outputPath, { throwIfNoEntry: false });
-  if (stat) {
-    if (stat.isSymbolicLink() || !stat.isFile()) {
-      throw new Error('Output must be a regular file, not a link or directory');
-    }
-    const realOutput = fs.realpathSync(outputPath);
-    if (protectedPaths.some(input => samePath(input, realOutput))) {
-      throw new Error('Output cannot replace a lesson input');
-    }
-    if (!force) {
-      throw new Error(
-        'Output already exists; choose another path or use --force'
-      );
-    }
-  }
-}
-
-export function buildContentFromMarkdown(
+/** Compiles a Markdown lesson in memory, with its audio files measured. */
+export function compileLesson(
   sourcePath: string,
-  output: string,
-  options: ContentBuildOptions = {}
+  options: ContentValidationOptions = {}
 ) {
   const realSourcePath = fs.realpathSync(path.resolve(sourcePath));
   const sourceRoot = path.dirname(realSourcePath);
@@ -104,16 +79,7 @@ export function buildContentFromMarkdown(
     }
   }
 
-  const outputPath = path.resolve(output);
-  assertBuildOutput(outputPath, [realSourcePath], options.force === true);
-  const outputDir = fs.realpathSync(path.dirname(outputPath));
-  if (parsed.assets.length > 0 && !samePath(outputDir, sourceRoot)) {
-    throw new Error(
-      'Lessons with local audio assets must be built into the same directory as the source Markdown so relative asset paths remain valid'
-    );
-  }
-
-  const assetRealPaths: string[] = [];
+  const assetPaths = new Map<string, string>();
   const assets: ContentPackageV2['assets'] = parsed.assets.map(draft => {
     const mediaType =
       draft.mediaType ??
@@ -125,7 +91,7 @@ export function buildContentFromMarkdown(
       const message = error instanceof Error ? error.message : String(error);
       throw new ContentAuthoringError(message, draft.line, sourcePath);
     }
-    assetRealPaths.push(measured.assetPath);
+    assetPaths.set(draft.assetId, measured.assetPath);
     return {
       assetId: draft.assetId,
       kind: 'audio',
@@ -154,26 +120,38 @@ export function buildContentFromMarkdown(
     assertPublicContent(pkg);
   }
 
-  const protectedPaths = [realSourcePath, ...assetRealPaths];
-  assertBuildOutput(outputPath, protectedPaths, options.force === true);
+  return {
+    content: pkg,
+    sourcePath: realSourcePath,
+    root: sourceRoot,
+    assetPaths,
+  };
+}
 
-  const serialized = `${JSON.stringify(pkg, null, 2)}\n`;
-  const staged = path.join(
-    path.dirname(outputPath),
-    `.ankiniki-${randomUUID()}.tmp`
-  );
-  try {
-    fs.writeFileSync(staged, serialized, { encoding: 'utf8', flag: 'wx' });
-    if (options.force) {
-      fs.renameSync(staged, outputPath);
-    } else {
-      fs.linkSync(staged, outputPath);
-    }
-  } finally {
-    if (fs.existsSync(staged)) {
-      fs.unlinkSync(staged);
-    }
+export function buildContentFromMarkdown(
+  sourcePath: string,
+  output: string,
+  options: ContentBuildOptions = {}
+) {
+  const outputPath = path.resolve(output);
+  if (path.extname(outputPath).toLowerCase() !== '.json') {
+    throw new Error('Choose a compiled manifest filename ending in .json');
   }
+  const lesson = compileLesson(sourcePath, options);
+  const pkg = lesson.content;
+  const inputs = [lesson.sourcePath, ...lesson.assetPaths.values()];
+  assertLessonOutput(outputPath, inputs, options.force === true);
+  const outputDir = fs.realpathSync(path.dirname(outputPath));
+  if (pkg.assets.length > 0 && !samePath(outputDir, lesson.root)) {
+    throw new Error(
+      'Lessons with local audio assets must be built into the same directory as the source Markdown so relative asset paths remain valid'
+    );
+  }
+  writeLessonOutput(
+    outputPath,
+    `${JSON.stringify(pkg, null, 2)}\n`,
+    options.force === true
+  );
 
   return {
     valid: true as const,

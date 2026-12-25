@@ -1,0 +1,54 @@
+{
+  "format": "ankiniki-exchange",
+  "formatVersion": 1,
+  "createdAt": "2026-12-24T12:00:00Z",
+  "generator": {
+    "name": "ankiniki-fixture",
+    "version": "1"
+  },
+  "source": {
+    "kind": "lesson",
+    "packageId": "ankiniki.example.speaking",
+    "revision": 1,
+    "decks": [
+      "English::Speaking"
+    ]
+  },
+  "guarantees": {
+    "noteContent": true,
+    "modelDefinitions": true,
+    "cardDecks": true,
+    "media": true,
+    "noteGuids": false,
+    "scheduling": false,
+    "consistentSnapshot": false
+  },
+  "counts": {
+    "models": 1,
+    "notes": 3,
+    "cards": 3,
+    "media": 0
+  },
+  "files": [
+    {
+      "path": "models.json",
+      "sha256": "37f785bb73021ada8d32399f19463bbae03e3744a1d98fad8756fc8bcf1152b9",
+      "byteLength": 1012
+    },
+    {
+      "path": "notes.json",
+      "sha256": "683878b4ee57a6c2cc84f74287567a7d60c2e2fe5b43550e36311a4bf9405ee9",
+      "byteLength": 2288
+    },
+    {
+      "path": "cards.json",
+      "sha256": "f322629fdddda179b2931905c4df5656db6300a98aa1239c125b1f6456fee371",
+      "byteLength": 361
+    },
+    {
+      "path": "media.json",
+      "sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+      "byteLength": 3
+    }
+  ]
+}

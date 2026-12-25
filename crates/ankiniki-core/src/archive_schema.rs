@@ -4,7 +4,7 @@ use serde_json::{Map, Value};
 
 use crate::archive::{
     ArchiveFile, Card, Counts, Generator, Guarantees, Manifest, Media, Model, ModelKind, Note,
-    Source, SourceKind, Template, ARCHIVE_FORMAT, ARCHIVE_FORMAT_VERSION, ARCHIVE_GUARANTEES,
+    Source, Template, ARCHIVE_FORMAT, ARCHIVE_FORMAT_VERSION, ARCHIVE_GUARANTEES,
 };
 use crate::consistency::duplicates;
 use crate::js;
@@ -171,23 +171,36 @@ fn read_generator(reader: &mut Reader, value: &Value, path: &str) -> Option<Gene
 }
 
 fn read_source(reader: &mut Reader, value: &Value, path: &str) -> Option<Source> {
-    let keys = ["kind", "ankiConnectVersion", "decks", "query"];
-    let map = reader.object(value, path, &keys)?;
+    let lesson = value.get("kind").and_then(Value::as_str) == Some("lesson");
+    let keys: &[&str] = match lesson {
+        true => &["kind", "packageId", "revision", "decks"],
+        false => &["kind", "ankiConnectVersion", "decks", "query"],
+    };
+    let map = reader.object(value, path, keys)?;
     let kind = reader.string(map, path, "kind");
-    if kind.as_deref().is_some_and(|kind| kind != "ankiconnect") {
-        reader.issue(&join(path, "kind"), "Expected \"ankiconnect\"");
+    if !lesson && kind.as_deref().is_some_and(|kind| kind != "ankiconnect") {
+        let expected = "Expected \"ankiconnect\" or \"lesson\"";
+        reader.issue(&join(path, "kind"), expected);
     }
-    let version = reader.integer(map, path, "ankiConnectVersion", 1);
     let decks = reader.array(map, path, "decks", |r, v, p| r.as_non_empty(v, p));
     if decks.as_ref().is_some_and(Vec::is_empty) {
         reader.issue(&join(path, "decks"), "Must not be empty");
     }
+    if lesson {
+        let package_id = reader.non_empty(map, path, "packageId");
+        let revision = reader.integer(map, path, "revision", 1);
+        return Some(Source::Lesson {
+            package_id: package_id?,
+            revision: revision?,
+            decks: decks?,
+        });
+    }
+    let version = reader.integer(map, path, "ankiConnectVersion", 1);
     let query = match map.contains_key("query") {
         true => reader.non_empty(map, path, "query").map(Some),
         false => Some(None),
     };
-    Some(Source {
-        kind: SourceKind::AnkiConnect,
+    Some(Source::AnkiConnect {
         anki_connect_version: version?,
         decks: decks?,
         query: query?,

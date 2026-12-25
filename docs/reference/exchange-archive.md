@@ -26,13 +26,22 @@ media.json
 media/<sha256>
 ```
 
-- `manifest.json`：`format: "ankiniki-exchange"`、`formatVersion: 1`、`createdAt`（UTC）、`generator`、`source`（`kind: "ankiconnect"`、AnkiConnectの版、対象デッキ、追加の検索条件）、`guarantees`、件数、manifest以外の全ファイルのパス・SHA-256・バイト数。
+- `manifest.json`：`format: "ankiniki-exchange"`、`formatVersion: 1`、`createdAt`（UTC）、`generator`、`source`（どこから来たか。下の表）、`guarantees`、件数、manifest以外の全ファイルのパス・SHA-256・バイト数。
 - `models.json`：`name`、`kind`、`fields`（順序つき）、`templates`（`name`、`front`、`back`）、`css`。
 - `notes.json`：`noteId`、`modelName`、`tags`、`fields`（フィールド名 → 保存値）。
 - `cards.json`：`cardId`、`noteId`、`ord`（standardはテンプレート番号、clozeはcloze番号−1）、`deckName`。
 - `media.json`：`name`（Ankiのメディアフォルダでの名前）、`sha256`、`byteLength`、`path`（`media/<sha256>`）。
 
 JSONはUTF-8、2スペースのインデント、末尾改行。モデルは名前順、ノート・カードはID順、メディアは名前順に並べ、同じ入力から同じバイト列を作る。メディアの実体は内容ハッシュで置き、元のファイル名をzip内のパスに使わない。
+
+### `source`
+
+| `kind`        | 内容                                                                        |
+| ------------- | --------------------------------------------------------------------------- |
+| `ankiconnect` | Ankiから書き出した。AnkiConnectの版、対象デッキ、追加の検索条件を持つ       |
+| `lesson`      | [教材](content-package.md)から作った。`packageId`、`revision`、デッキを持つ |
+
+`lesson`は2026-12-26に足した。それより古い版は、知らない出どころとして拒否する。
 
 ## 書き出し
 
@@ -186,6 +195,15 @@ TypeScript版ではSHA-256を呼び出し側が渡す（`@ankiniki/shared`はブ
 
 `anki-connect` featureを有効にすると、AnkiConnectのクライアントと、それを使う計画（`anki_connect::plan_import_with`、`plan_update_with`）・適用（`apply_import`、`apply_update`）、書き出す内容の読み取り（`anki_connect::collect_archive`）が加わる。featureなしではHTTPに依存しない。デスクトップはこのfeatureを使う。
 
+## 教材から作るアーカイブ
+
+`ankiniki content export <lesson.md> <file>.zip --deck "English::Speaking"`は、教材を交換アーカイブにする。Ankiは要らない。できたファイルは、デスクトップの **On this computer** に足してAnkiなしで学習することも、`note import --update` や **Import** の画面でAnkiに入れることもできる。
+
+- ノートとカードのIDは、教材・項目・練習のIDだけから決める。文章を直したり項目を足したりして作り直しても、同じノートとして扱われ、進み具合が残る。
+- 作成日時は、`--modified-at`がなければ作った時刻になる。新しいアーカイブだけが、前の文章を置き換える。
+- 先頭フィールドの`ContentId`は教材の中でのIDなので、AnkiにはノートIDでなくこれで見つかる。
+- ノートはID順に並ぶ。教材での順番どおりに出題されるとは限らない。
+
 ## fixture
 
 [`docs/examples/exchange/basic-archive`](../examples/exchange/basic-archive/input.json)：表裏2枚のカードが別デッキに入るBasic、cloze 2つのCloze、日本語名のモデル（CSSから`_code.css`を参照）、前後空白・HTML・空値・タグなし、画像・音声参照を含む。音声は教材fixtureの自作`cue.wav`を共有する。
@@ -195,6 +213,8 @@ TypeScript版ではSHA-256を呼び出し側が渡す（`@ankiniki/shared`はブ
 [`docs/examples/exchange/import-plans`](../examples/exchange/import-plans/conflicts.json)：import計画のシナリオ。上のアーカイブと、Ankiにあるもの（モデル定義、メディア、デッキ、重複として断るノート）を書く。`expected/`には、TypeScript版が`canAddNotes`に渡したノートと計画を記録してある。書き直すときは、下のコマンドのファイル名を`anki-exchange-plan.test.ts`に変える。
 
 [`docs/examples/exchange/update-plans`](../examples/exchange/update-plans/updates.json)：更新計画のシナリオ。import計画のシナリオ1つに、Ankiにあるノート（`notesInfo`の答え）と`overwriteNewer`を加える。`expected/`はTypeScript版の計画で、`anki-exchange-update.test.ts`で書き直す。
+
+[`docs/examples/exchange/lesson-archive`](../examples/exchange/lesson-archive/expected/manifest.json)：[声に出して言う教材の例](../examples/content/speaking/lesson.md)から作ったアーカイブ。`content-archive.test.ts`で書き直す。Rustのテストは、これを読んで学習する。
 
 アーカイブのfixtureは、どちらも`expected/`にTypeScript版が書いた正解のファイル一式を置き、TypeScriptとRustの両方のテストが、組み立てた結果とバイト単位で比べる。形式を意図して変えたときは、`packages/shared`で次を実行して書き直し、差分を確認する。
 

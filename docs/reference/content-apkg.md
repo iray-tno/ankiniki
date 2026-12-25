@@ -15,6 +15,8 @@ mise exec -- node apps/cli/dist/index.js content export docs/examples/content/ba
 
 サンプルは4ノート・4カード・1音声を生成する。成功時のJSONはstdout、失敗時のJSONはstderrで終了コード1。音声の欠落、サイズ・ハッシュ不一致、未対応形式などは出力前に拒否する。
 
+入力は`content.json`のほか、もとの`lesson.md`でもよい。出力名を`.zip`にすると、`.apkg`の代わりに[交換アーカイブ](exchange-archive.md#教材から作るアーカイブ)を作る。
+
 | オプション            | 意味                                                |
 | --------------------- | --------------------------------------------------- |
 | `--modified-at <utc>` | 必須。教材を配布する版の変更時刻。UTCの秒単位で指定 |
