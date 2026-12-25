@@ -89,6 +89,35 @@ describe('Markdown content build and v2 APKG export', () => {
     );
   });
 
+  it('compiles a lesson of sentences to say into cards with a voice', async () => {
+    const speaking = fileURLToPath(
+      new URL('../../../../docs/examples/content/speaking/', import.meta.url)
+    );
+    buildContentFromMarkdown(path.join(speaking, 'lesson.md'), compiledJson, {
+      public: true,
+    });
+    expect(JSON.parse(fs.readFileSync(compiledJson, 'utf8'))).toEqual(
+      JSON.parse(fs.readFileSync(path.join(speaking, 'content.json'), 'utf8'))
+    );
+    // Next to another kind of practice, so that there are two note types.
+    const content = JSON.parse(fs.readFileSync(compiledJson, 'utf8'));
+    content.items[2].activities.push({ activityId: 'read', kind: 'recall' });
+    fs.writeFileSync(compiledJson, JSON.stringify(content));
+    const apkgPath = path.join(root, 'speaking.apkg');
+    await exportContentApkg(compiledJson, apkgPath, release);
+    const { notes, col } = await readApkgNotes(apkgPath);
+    const models = JSON.parse(String(col.models));
+    const model = (n: number) => models[String(notes[n].mid)];
+    expect(notes).toHaveLength(4);
+    expect(model(0).name).toBe('Ankiniki Speak v1 (en_US)');
+    expect(model(0).tmpls[0].afmt).toContain('{{tts en_US:Answer}}');
+    expect(model(2)).toEqual(model(0));
+    expect(model(3).name).toBe('Ankiniki Content v1');
+    const fields = String(notes[2].flds).split('\x1f');
+    expect(fields).toHaveLength(model(0).flds.length);
+    expect(fields[2]).toContain('I ran into an unexpected problem.');
+  });
+
   it('produces reproducible output and renders Markdown and plain items safely in APKG', async () => {
     const secondJson = path.join(root, 'copy.json');
     buildContentFromMarkdown(sourceMd, compiledJson, { public: true });

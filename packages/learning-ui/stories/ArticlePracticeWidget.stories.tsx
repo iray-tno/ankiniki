@@ -6,7 +6,11 @@ import {
   createUnavailablePracticeStorage,
 } from '@ankiniki/learning';
 import { ArticlePracticeWidget } from '@ankiniki/learning-ui';
-import { basicWebBundle, markdownWebBundle } from './fixtures';
+import {
+  basicWebBundle,
+  markdownWebBundle,
+  speakingWebBundle,
+} from './fixtures';
 
 const meta = {
   title: 'Learning/ArticlePracticeWidget',
@@ -152,6 +156,26 @@ export const StorageUnavailableStillWorks: Story = {
     await expect(
       canvas.queryByText(/ローカル保存に今回の自己評価を記録しました/)
     ).not.toBeInTheDocument();
+  },
+};
+
+export const SpeakingAsksForTheAnswerAloud: Story = {
+  args: { bundle: speakingWebBundle },
+  render: args => (
+    <ArticlePracticeWidget
+      {...args}
+      storage={createMemoryPracticeStorage({ profileId: 'speaker' })}
+    />
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(
+      canvas.getByText(/声に出して答えてから、答えを見てください（目安：5秒）/)
+    ).toBeVisible();
+    const answer = 'Let me think about that for a second.';
+    await expect(canvas.queryByText(answer)).not.toBeInTheDocument();
+    await userEvent.click(canvas.getByRole('button', { name: '答えを見る' }));
+    await expect(canvas.getByText(answer)).toBeVisible();
   },
 };
 

@@ -104,6 +104,7 @@ const ACTIVITY_FIELDS = [
   'kind',
   'promptAudioId',
   'answerAudioId',
+  'lang',
   'responseSeconds',
 ] as const;
 const ASSET_FIELDS = [

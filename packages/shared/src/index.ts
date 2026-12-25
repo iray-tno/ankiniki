@@ -18,6 +18,7 @@ export * from './anki-restore';
 export * from './anki-update-undo';
 export * from './content-markdown';
 export * from './content-package';
+export * from './content-notes';
 export * from './content-authoring';
 export * from './content-diff';
 export * from './content-web-bundle';
