@@ -1,3 +1,4 @@
+import path from 'node:path';
 import { Command } from 'commander';
 import {
   buildContentFromMarkdown,
@@ -7,7 +8,11 @@ import {
   validateContentFile,
   type ContentValidationOptions,
 } from '../content-files';
-import { exportContentApkg, type ContentExportOptions } from '../content-apkg';
+import { exportContentApkg } from '../content-apkg';
+import {
+  exportContentArchive,
+  type ContentArchiveExportOptions,
+} from '../content-archive';
 import {
   diffContentFiles,
   formatContentDiff,
@@ -134,12 +139,14 @@ export function createContentCommand(): Command {
     );
   command
     .command('export')
-    .description('Generate a standalone Anki deck package from a lesson')
-    .argument('<file>', 'Path to a content.json manifest')
-    .argument('<output>', 'Output deck filename ending in .apkg')
-    .requiredOption(
+    .description(
+      'Turn a lesson into an Anki deck package (.apkg) or an exchange archive (.zip)'
+    )
+    .argument('<file>', 'Path to a content.json manifest or its lesson.md')
+    .argument('<output>', 'Output filename ending in .apkg or .zip')
+    .option(
       '--modified-at <utc>',
-      'Stable release modification time, YYYY-MM-DDTHH:mm:ssZ'
+      'When this version of the lesson was made, YYYY-MM-DDTHH:mm:ssZ (required for .apkg; .zip defaults to now)'
     )
     .option('--deck <name>', 'Deck name (default: Ankiniki::<packageId>)')
     .option(
@@ -152,10 +159,20 @@ export function createContentCommand(): Command {
       async (
         filePath: string,
         output: string,
-        options: ContentExportOptions
+        options: ContentArchiveExportOptions
       ) => {
         try {
-          const summary = await exportContentApkg(filePath, output, options);
+          const { modifiedAt } = options;
+          const archive = path.extname(output).toLowerCase() === '.zip';
+          if (!archive && !modifiedAt) {
+            throw new Error('An .apkg needs --modified-at');
+          }
+          const summary = archive
+            ? await exportContentArchive(filePath, output, options)
+            : await exportContentApkg(filePath, output, {
+                ...options,
+                modifiedAt: modifiedAt!,
+              });
           console.log(
             options.json
               ? JSON.stringify(summary, null, 2)

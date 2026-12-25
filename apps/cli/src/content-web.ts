@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { createHash, randomUUID } from 'node:crypto';
+import { createHash } from 'node:crypto';
 import {
   WEB_BUNDLE_FORMAT,
   WEB_BUNDLE_FORMAT_VERSION,
@@ -9,6 +9,7 @@ import {
 } from '@ankiniki/shared';
 import { exportContentApkg, parseReleaseTime } from './content-apkg';
 import { loadContentFile, readContentAsset } from './content-files';
+import { writeLessonOutput } from './content-output';
 
 export interface ContentWebExportOptions {
   modifiedAt: string;
@@ -81,22 +82,7 @@ function writeAtomic(
   force: boolean
 ) {
   fs.mkdirSync(path.dirname(targetPath), { recursive: true });
-  const staged = path.join(
-    path.dirname(targetPath),
-    `.ankiniki-${randomUUID()}.tmp`
-  );
-  try {
-    fs.writeFileSync(staged, data, { flag: 'wx' });
-    if (force) {
-      fs.renameSync(staged, targetPath);
-    } else {
-      fs.linkSync(staged, targetPath);
-    }
-  } finally {
-    if (fs.existsSync(staged)) {
-      fs.unlinkSync(staged);
-    }
-  }
+  writeLessonOutput(targetPath, data, force);
 }
 
 /**

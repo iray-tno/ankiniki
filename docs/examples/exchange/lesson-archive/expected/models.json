@@ -1,0 +1,22 @@
+[
+  {
+    "name": "Ankiniki Speak v1 (en_US)",
+    "kind": "standard",
+    "fields": [
+      "ContentId",
+      "Prompt",
+      "Answer",
+      "Explanation",
+      "Seconds",
+      "Source"
+    ],
+    "templates": [
+      {
+        "name": "Speak",
+        "front": "<div class=\"prompt\">{{Prompt}}</div>\n<p class=\"cue\">🗣{{#Seconds}} {{Seconds}}s{{/Seconds}}</p>",
+        "back": "<div class=\"prompt\">{{Prompt}}</div>\n<hr id=\"answer\">\n<div class=\"answer\">{{Answer}}</div>\n{{tts en_US:Answer}}\n{{#Explanation}}<div class=\"explanation\">{{Explanation}}</div>{{/Explanation}}\n{{#Source}}<p class=\"source\">{{Source}}</p>{{/Source}}"
+      }
+    ],
+    "css": ".card { font-family: sans-serif; font-size: 20px; line-height: 1.5; text-align: center; }\n.content-text { margin: 0; font: inherit; white-space: pre-wrap; }\n.cue, .source { font-size: .8em; opacity: .7; }\n.answer { font-size: 1.3em; font-weight: 600; }\n.explanation { margin-top: 1em; font-size: .9em; text-align: left; }"
+  }
+]

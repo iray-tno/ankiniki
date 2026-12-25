@@ -137,7 +137,7 @@ mod tests {
             }
         );
         let archive = read_archive(&path).unwrap();
-        assert_eq!(archive.manifest.source.decks, ["Programming"]);
+        assert_eq!(archive.manifest.source.decks(), ["Programming"]);
         assert_eq!(archive.manifest.created_at, CREATED_AT);
         assert_eq!(archive.notes.len(), 3);
 

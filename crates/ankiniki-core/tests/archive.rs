@@ -2,7 +2,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use ankiniki_core::archive::{
-    build_archive_files, read_archive_files, ArchiveFiles, ArchiveInput, Card, MediaInput,
+    build_archive_files, read_archive_files, ArchiveFiles, ArchiveInput, Card, MediaInput, Source,
 };
 use ankiniki_core::{field_media_references, model_media_references, ExchangeError};
 use serde::de::DeserializeOwned;
@@ -46,7 +46,8 @@ fn expected_files(name: &str) -> ArchiveFiles {
     let dir = fixture_dir(name).join("expected");
     let mut files = ArchiveFiles::new();
     for prefix in ["", "media/"] {
-        for entry in fs::read_dir(dir.join(prefix)).unwrap() {
+        // Archives without media have no folder for it.
+        for entry in fs::read_dir(dir.join(prefix)).into_iter().flatten() {
             let entry = entry.unwrap();
             if entry.file_type().unwrap().is_file() {
                 files.insert(
@@ -291,4 +292,37 @@ fn rejects_wrong_counts_and_requires_a_readable_manifest() {
     files.shift_remove("manifest.json");
     let error = read_archive_files(&files).unwrap_err();
     assert_eq!(error.message, "Archive is missing manifest.json");
+}
+
+#[test]
+fn a_lesson_keeps_where_it_came_from() {
+    let expected = expected_files("lesson-archive");
+    let archive = read_archive_files(&expected).unwrap();
+    assert_eq!(
+        archive.manifest.source,
+        Source::Lesson {
+            package_id: "ankiniki.example.speaking".into(),
+            revision: 1,
+            decks: vec!["English::Speaking".into()],
+        }
+    );
+    let input = ArchiveInput {
+        created_at: archive.manifest.created_at,
+        generator: archive.manifest.generator,
+        source: archive.manifest.source,
+        models: archive.models,
+        notes: archive.notes,
+        cards: archive.cards,
+        media: vec![],
+    };
+    assert_eq!(build_archive_files(&input).unwrap(), expected);
+
+    let mut mixed = expected;
+    edit_json(&mut mixed, "manifest.json", |manifest| {
+        manifest["source"]["ankiConnectVersion"] = json!(6);
+    });
+    assert_issues(
+        read_archive_files(&mixed).unwrap_err(),
+        &["ankiConnectVersion"],
+    );
 }

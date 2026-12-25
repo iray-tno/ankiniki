@@ -4,6 +4,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use ankiniki_core::archive::{read_archive_files, Archive, ArchiveFiles};
+use ankiniki_core::card_sounds::Sound;
 use ankiniki_core::collection::{Clock, Collection, Due, Imported, Rating, State, StudyCard};
 use serde_json::Value;
 use tempfile::{tempdir, TempDir};
@@ -26,8 +27,14 @@ fn later(clock: Clock, minutes: i64) -> Clock {
 }
 
 fn fixture() -> Archive {
+    archive("basic-archive")
+}
+
+fn archive(name: &str) -> Archive {
     let dir = Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../../docs/examples/exchange/basic-archive/expected");
+        .join("../../docs/examples/exchange")
+        .join(name)
+        .join("expected");
     let manifest = fs::read(dir.join("manifest.json")).unwrap();
     let listed: Value = serde_json::from_slice(&manifest).unwrap();
     let mut files = ArchiveFiles::from([("manifest.json".into(), manifest)]);
@@ -131,6 +138,53 @@ fn studies_a_deck_over_several_days() {
         ..clock
     };
     assert_eq!(next(&collection, "Programming::Basics", early), None);
+}
+
+#[test]
+fn studies_a_lesson_that_was_never_in_anki() {
+    let dir = tempdir().unwrap();
+    let mut collection = Collection::open(&dir.path().join("collection.db")).unwrap();
+    let lesson = archive("lesson-archive");
+    assert_eq!(collection.import(&lesson).unwrap().added, 3);
+    let card = next(&collection, "English::Speaking", noon(0)).unwrap();
+    let html = card.html.as_ref().unwrap();
+    assert!(html.question.contains("思わぬ問題にぶつかりました"));
+    assert!(!html.question.contains("I ran into"));
+    assert!(html.sounds.question.is_empty());
+    let [Some(Sound::Speech(speech))] = &html.sounds.answer[..] else {
+        panic!("not spoken: {:?}", html.sounds.answer);
+    };
+    assert_eq!(speech.lang, "en_US");
+    assert!(speech.html.contains("I ran into an unexpected problem."));
+    answer(&mut collection, &card, Rating::Easy, noon(0));
+
+    // The next day the lesson has one more sentence, and a better answer.
+    let mut grown = lesson;
+    grown.manifest.created_at = "2026-12-25T12:00:00Z".into();
+    let mut note = grown.notes[2].clone();
+    note.note_id = 1;
+    grown.notes.push(note);
+    let mut added = grown.cards[2].clone();
+    (added.card_id, added.note_id) = (1, 1);
+    grown.cards.push(added);
+    grown.notes[0].fields.0["Answer"] = "I hit an unexpected problem.".into();
+    let imported = collection.import(&grown).unwrap();
+    assert_eq!(
+        (imported.added, imported.updated, imported.unchanged),
+        (1, 1, 2)
+    );
+    let left = collection
+        .next_card("English::Speaking", noon(1))
+        .unwrap()
+        .1;
+    assert_eq!((left.new, left.review), (3, 0));
+    let again = next(&collection, "English::Speaking", noon(60)).unwrap();
+    assert_eq!((again.card_id, again.state), (card.card_id, State::Review));
+    assert!(again
+        .html
+        .unwrap()
+        .answer
+        .contains("I hit an unexpected problem."));
 }
 
 #[test]

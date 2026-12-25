@@ -208,7 +208,7 @@ impl Previewed {
                 .unwrap_or_default(),
             created_at: manifest.created_at.clone(),
             generator: format!("{} {}", manifest.generator.name, manifest.generator.version),
-            source_decks: manifest.source.decks.clone(),
+            source_decks: manifest.source.decks().to_vec(),
             mode: self.mode,
             plan: self.plan.clone(),
         }

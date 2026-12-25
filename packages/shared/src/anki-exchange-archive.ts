@@ -132,14 +132,25 @@ export const ExchangeManifestSchema = z
     formatVersion: z.literal(EXCHANGE_ARCHIVE_FORMAT_VERSION),
     createdAt: utcTimestamp,
     generator: z.object({ name: nonEmpty, version: nonEmpty }).strict(),
-    source: z
-      .object({
-        kind: z.literal('ankiconnect'),
-        ankiConnectVersion: z.number().int().positive(),
-        decks: z.array(nonEmpty).min(1),
-        query: nonEmpty.optional(),
-      })
-      .strict(),
+    source: z.discriminatedUnion('kind', [
+      z
+        .object({
+          kind: z.literal('ankiconnect'),
+          ankiConnectVersion: z.number().int().positive(),
+          decks: z.array(nonEmpty).min(1),
+          query: nonEmpty.optional(),
+        })
+        .strict(),
+      /** Cards of a lesson, which may never have been in Anki. */
+      z
+        .object({
+          kind: z.literal('lesson'),
+          packageId: nonEmpty,
+          revision: z.number().int().safe().positive(),
+          decks: z.array(nonEmpty).min(1),
+        })
+        .strict(),
+    ]),
     /** Fixed for v1 so readers never have to guess what is included. */
     guarantees: z
       .object({
