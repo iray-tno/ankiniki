@@ -1,4 +1,10 @@
-import type { ExchangeArchiveInput, Sha256 } from './anki-exchange-archive';
+import type { AnkiConnectClient } from './anki-client';
+import type {
+  ExchangeArchive,
+  ExchangeArchiveInput,
+  Sha256,
+} from './anki-exchange-archive';
+import { toExchangeModel } from './anki-exchange-collect';
 import {
   contentMediaName,
   contentNotes,
@@ -60,4 +66,57 @@ export function contentArchiveInput(
       bytes: readAsset(asset),
     })),
   };
+}
+
+/**
+ * Lets note types stay as the user has styled them in Anki: a lesson only needs
+ * their fields. Without this, another font would block the whole lesson.
+ */
+export async function keepNoteTypeLooks(
+  archive: ExchangeArchive,
+  target: Pick<AnkiConnectClient, 'modelNames' | 'findModelsByName'>
+): Promise<ExchangeArchive> {
+  const inAnki = new Set(await target.modelNames());
+  const names = archive.models.map(model => model.name);
+  const existing = new Map(
+    (await target.findModelsByName(names.filter(name => inAnki.has(name))))
+      .map(toExchangeModel)
+      .map(model => [model.name, model])
+  );
+  const sameFields = (a: string[], b: string[]) =>
+    a.length === b.length && a.every((name, i) => name === b[i]);
+  return {
+    ...archive,
+    models: archive.models.map(model => {
+      const styled = existing.get(model.name);
+      return styled &&
+        styled.kind === model.kind &&
+        sameFields(styled.fields, model.fields)
+        ? styled
+        : model;
+    }),
+  };
+}
+
+/**
+ * Practices of the lesson that Anki still has and the lesson does not: removed
+ * ones, and the old side of renamed ones. Sending a lesson never deletes them.
+ */
+export async function practicesOnlyInAnki(
+  content: AnyContentPackage,
+  target: Pick<AnkiConnectClient, 'findNotes' | 'notesInfo'>
+): Promise<string[]> {
+  const prefix = `${content.packageId}/`;
+  // An underscore stands for any character in a search.
+  const ids = await target.findNotes(
+    `"ContentId:${prefix.replace(/_/g, '\\_')}*"`
+  );
+  if (ids.length === 0) {
+    return [];
+  }
+  const current = new Set(contentNotes(content).map(note => note.key));
+  return (await target.notesInfo(ids))
+    .map(note => note.fields?.ContentId?.value ?? '')
+    .filter(key => key.startsWith(prefix) && !current.has(key))
+    .sort();
 }

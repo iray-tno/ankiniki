@@ -234,12 +234,19 @@ const emptyAnki = createServer(async (req, res) => {
       target.notes.push({ noteId, modelName, fields, tags });
       return reply(noteId);
     }
-    case 'findNotes':
+    case 'findNotes': {
+      const query = params.query.replace(/\\(.)/g, '$1');
+      const [, prefix] = /^"ContentId:(.*)\*"$/.exec(query) ?? [];
       return reply(
         target.notes
-          .filter(n => params.query === `"note:${n.modelName}"`)
+          .filter(n =>
+            prefix === undefined
+              ? query === `"note:${n.modelName}"`
+              : n.fields.ContentId?.startsWith(prefix)
+          )
           .map(n => n.noteId)
       );
+    }
     case 'updateNote':
     case 'updateNoteFields':
       Object.assign(
@@ -428,8 +435,52 @@ try {
     error => error.code === 1 && /need --update/.test(error.stderr)
   );
 
+  // A lesson goes to the same Anki in one step, and again after it changed.
+  const lesson = join(scratch, 'speaking.md');
+  const source = readFileSync(
+    join(root, 'docs/examples/content/speaking/lesson.md'),
+    'utf8'
+  );
+  writeFileSync(lesson, source);
+  const push = (...args) =>
+    cli(
+      ['content', 'push', lesson, '--deck', 'English::Speaking', ...args],
+      targetConfig
+    );
+  const before = target.notes.length;
+  await push('--preview');
+  assert.equal(target.notes.length, before);
+  await push();
+  const spoken = target.notes.slice(before);
+  assert.equal(spoken.length, 3);
+  assert.deepEqual(
+    target.cards.slice(-3).map(card => card.deckName),
+    Array(3).fill('English::Speaking')
+  );
+  assert.match((await push()).stdout, /Nothing to write/);
+  const [removed, ...items] = source.split('## item: ').slice(1);
+  writeFileSync(
+    lesson,
+    [
+      source.split('## item: ')[0],
+      ...items.map(item => item.replace('unexpected', 'unforeseen')),
+      removed.replace(/^\S+/, 'renamed'),
+    ].join('## item: ')
+  );
+  const texts = () => target.notes.map(note => note.fields.Answer);
+  await assert.rejects(
+    push(),
+    error => error.code === 1 && /add --yes/.test(error.stderr)
+  );
+  assert.ok(!texts().some(text => text?.includes('unforeseen')));
+  const pushed = await push('--yes');
+  assert.match(pushed.stdout, /1 to update, 1 unchanged, 0 blocked/);
+  assert.match(pushed.stdout, /still in Anki[^]*think-for-a-second\/speak/);
+  assert.ok(texts().some(text => text?.includes('unforeseen')));
+  assert.equal(target.notes.length, before + 4);
+
   console.log(
-    'CLI exchange archive export, import preview and import passed against isolated Anki stubs: notes, card decks, models and media round-trip, export only read, a repeated import was refused as duplicates, an update changed only the differing field, and undoing it put the old text back.'
+    'CLI exchange archive export, import preview and import passed against isolated Anki stubs: notes, card decks, models and media round-trip, export only read, a repeated import was refused as duplicates, an update changed only the differing field, undoing it put the old text back, and a lesson was sent, changed and sent again.'
   );
 } finally {
   await new Promise(done => fakeAnki.close(done));

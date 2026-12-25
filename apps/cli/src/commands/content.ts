@@ -13,6 +13,8 @@ import {
   exportContentArchive,
   type ContentArchiveExportOptions,
 } from '../content-archive';
+import { AnkiClient } from '../anki-client';
+import { pushLesson, type ContentPushOptions } from '../content-push';
 import {
   diffContentFiles,
   formatContentDiff,
@@ -183,6 +185,29 @@ export function createContentCommand(): Command {
         }
       }
     );
+  command
+    .command('push')
+    .description(
+      'Send a lesson to a running Anki: add what is new, update what changed'
+    )
+    .argument('<file>', 'Path to a lesson.md or its content.json manifest')
+    .option(
+      '--deck <name>',
+      'Deck for new cards (default: Ankiniki::<packageId>)'
+    )
+    .option('--preview', 'Show what would change without writing')
+    .option('--yes', 'Do not ask before changing existing notes')
+    .option(
+      '--backup <folder>',
+      'First save the decks of the changed notes, with scheduling, as .apkg files'
+    )
+    .action(async (filePath: string, options: ContentPushOptions) => {
+      try {
+        await pushLesson(filePath, options, new AnkiClient());
+      } catch (error) {
+        fail(error);
+      }
+    });
   command
     .command('export-web')
     .description(
