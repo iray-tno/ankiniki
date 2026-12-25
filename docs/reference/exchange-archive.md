@@ -199,6 +199,7 @@ TypeScript版ではSHA-256を呼び出し側が渡す（`@ankiniki/shared`はブ
 
 `ankiniki content export <lesson.md> <file>.zip --deck "English::Speaking"`は、教材を交換アーカイブにする。Ankiは要らない。できたファイルは、デスクトップの **On this computer** に足してAnkiなしで学習することも、`note import --update` や **Import** の画面でAnkiに入れることもできる。
 
+- Ankiが動いていれば、`ankiniki content push <lesson.md> --deck "English::Speaking"`で直接送れる。新しい項目を足し、文章が変わったノートは前後を見せて確認してから書き換える（`--preview`、`--yes`、`--backup <フォルダ>`）。書き換えは[取り消せる](#更新の取り消し)。教材から消した項目はAnkiに残し、名前を挙げる。Ankiでカードの見た目を変えていても、フィールドが同じならそのまま使う。
 - ノートとカードのIDは、教材・項目・練習のIDだけから決める。文章を直したり項目を足したりして作り直しても、同じノートとして扱われ、進み具合が残る。
 - 作成日時は、`--modified-at`がなければ作った時刻になる。新しいアーカイブだけが、前の文章を置き換える。
 - 先頭フィールドの`ContentId`は教材の中でのIDなので、AnkiにはノートIDでなくこれで見つかる。

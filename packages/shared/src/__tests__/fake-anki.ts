@@ -232,11 +232,16 @@ export function fakeAnki() {
         return noteId;
       }
     ),
-    findNotes: vi.fn(async (query: string) =>
-      [...notes]
-        .filter(([, n]) => query === `"note:${n.modelName}"`)
-        .map(([id]) => id)
-    ),
+    findNotes: vi.fn(async (query: string) => {
+      const [, prefix] = /^"ContentId:(.*)\*"$/.exec(query) ?? [];
+      return [...notes]
+        .filter(([, n]) =>
+          prefix === undefined
+            ? query.replace(/\\(.)/g, '$1') === `"note:${n.modelName}"`
+            : n.fields.ContentId?.startsWith(prefix.replace(/\\(.)/g, '$1'))
+        )
+        .map(([id]) => id);
+    }),
     notesInfo: vi.fn(async (ids: number[]) =>
       ids.map(id => {
         const note = notes.get(id);

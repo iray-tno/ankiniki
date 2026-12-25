@@ -43,7 +43,8 @@ export interface CollectExchangeArchiveOptions {
   generator: ExchangeArchiveInput['generator'];
 }
 
-function toExchangeModel(model: AnkiModelDefinition): ExchangeModel {
+/** A note type as Anki has it now. */
+export function toExchangeModel(model: AnkiModelDefinition): ExchangeModel {
   return {
     name: model.name,
     kind: model.type === 1 ? 'cloze' : 'standard',

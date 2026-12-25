@@ -124,6 +124,18 @@ scheduler. The shared-core migration can use their fixtures and screen contracts
 - [x] Search existing notes and edit their fields and tags in the desktop; not
       yet checked against a real Anki.
 
+## Now: saying what you could not say
+
+The owner uses this for two weeks before anything else is started (#242).
+
+- [x] Lessons of sentences to say, read aloud by a voice of the device.
+- [x] Send a lesson to Anki in one step, or study it on this computer. Not yet
+      checked with a running Anki or in the native window.
+- [ ] Instructions for an AI: let the learner try first, then suggest at most
+      three sentences to keep.
+- [ ] A short daily session: answer aloud in time, then listen and rate.
+- [ ] A weekly check without AI of whether the sentences are used.
+
 ## Milestone 3: independent learning
 
 - [x] Render cards in the shared core without Anki, compared with Anki's engine.

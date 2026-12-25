@@ -419,10 +419,14 @@ export async function runArchiveImport(
   }
 }
 
-async function runArchiveUpdate(
+/**
+ * Updates existing notes from an archive and creates the rest, after showing
+ * the changes and asking for those that replace something.
+ */
+export async function runArchiveUpdate(
   archive: ExchangeArchive,
   source: string,
-  options: ImportOptions,
+  options: Pick<ImportOptions, 'overwriteNewer' | 'yes' | 'backup'>,
   previewOnly: boolean,
   target: ExchangeUpdatePlanTarget & ExchangeUpdateTarget & BackupTarget,
   confirm: (message: string) => Promise<boolean>
@@ -440,11 +444,20 @@ async function runArchiveUpdate(
     process.exitCode = 1;
     return;
   }
+  const updates = plan.updates.length;
+  const { modelsToCreate, mediaToStore, decksToCreate, notesToCreate } =
+    plan.create.summary;
+  if (
+    updates + modelsToCreate + mediaToStore + decksToCreate + notesToCreate ===
+    0
+  ) {
+    console.log('\n✅ Nothing to write: Anki already has all of this.');
+    return;
+  }
   if (previewOnly) {
     console.log('\n✅ No conflicts. Run without --preview to update.');
     return;
   }
-  const updates = plan.updates.length;
   if (updates > 0 && !options.yes) {
     const question = `Change ${updates} existing note${updates === 1 ? '' : 's'}? ${options.backup ? 'Their decks are backed up first' : 'note undo can put the replaced text back'}`;
     if (!(await confirm(question))) {
