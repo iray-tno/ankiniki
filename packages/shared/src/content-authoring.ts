@@ -1,5 +1,6 @@
 import { ContentMarkdownError, parseContentMarkdown } from './content-markdown';
 import {
+  CONTENT_SPEECH_LANGUAGE,
   isPortableContentPath,
   type ContentActivity,
   type ContentItemV2,
@@ -57,6 +58,9 @@ const AUDIO_MEDIA_TYPES = new Set<ContentAudioMediaType>([
   'audio/mp4',
   'audio/ogg',
 ]);
+
+/** Long enough to start a sentence, too short to translate it word by word. */
+const DEFAULT_SPEAK_SECONDS = 5;
 
 interface LocatedScalar {
   value: string;
@@ -395,6 +399,59 @@ function parseHttpUrl(
   }
 }
 
+function parseSpeechLanguage(
+  field: LocatedScalar | undefined,
+  name: string,
+  fallbackLine: number,
+  filePath?: string
+): string {
+  if (!field || !CONTENT_SPEECH_LANGUAGE.test(field.value)) {
+    throw new ContentAuthoringError(
+      `Field "${name}" must be a language with its region, such as en-US`,
+      field?.line ?? fallbackLine,
+      filePath
+    );
+  }
+  return field.value;
+}
+
+/**
+ * The practice of items that declare none: `speak: en-US` in the frontmatter
+ * makes a lesson of sentences to say, without repeating it for each of them.
+ */
+function parseDefaultActivities(
+  frontmatter: LocatedBlock,
+  filePath?: string
+): ContentActivity[] | undefined {
+  const speak = frontmatter.scalars.get('speak');
+  const seconds = frontmatter.scalars.get('responseSeconds');
+  if (!speak) {
+    if (seconds) {
+      throw new ContentAuthoringError(
+        'Field "responseSeconds" needs "speak" in the frontmatter',
+        seconds.line,
+        filePath
+      );
+    }
+    return undefined;
+  }
+  return [
+    {
+      activityId: 'speak',
+      kind: 'speak',
+      lang: parseSpeechLanguage(speak, 'speak', speak.line, filePath),
+      responseSeconds: seconds
+        ? parseNonNegativeNumber(
+            seconds,
+            'responseSeconds',
+            seconds.line,
+            filePath
+          )
+        : DEFAULT_SPEAK_SECONDS,
+    },
+  ];
+}
+
 function parseAssetDrafts(
   entries: Array<{ line: number; fields: LocatedObject }>,
   filePath?: string
@@ -617,6 +674,40 @@ function parseActivities(
       };
     }
 
+    if (kind === 'speak') {
+      const allowed = new Set([
+        'activityId',
+        'kind',
+        'lang',
+        'responseSeconds',
+      ]);
+      for (const [key, field] of Object.entries(entry.fields)) {
+        if (!allowed.has(key)) {
+          throw new ContentAuthoringError(
+            `Unknown field "${key}" for speak activity`,
+            field.line,
+            filePath
+          );
+        }
+      }
+      return {
+        activityId,
+        kind: 'speak',
+        lang: parseSpeechLanguage(
+          entry.fields.lang,
+          'lang',
+          entry.line,
+          filePath
+        ),
+        responseSeconds: parseNonNegativeNumber(
+          entry.fields.responseSeconds,
+          'responseSeconds',
+          entry.line,
+          filePath
+        ),
+      };
+    }
+
     throw new ContentAuthoringError(
       `Unsupported activity kind "${kind ?? ''}"`,
       kindField?.line ?? entry.line,
@@ -689,6 +780,7 @@ function parseItemBlock(
   bodyLines: string[],
   bodyStartLine: number,
   assetIds: Set<string>,
+  defaultActivities: ContentActivity[] | undefined,
   filePath?: string
 ): ContentItemV2 {
   let index = 0;
@@ -697,18 +789,22 @@ function parseItemBlock(
   }
 
   const metaLineNumber = bodyStartLine + index;
-  if (index >= bodyLines.length || !/^```meta[ \t]*$/.test(bodyLines[index])) {
+  const hasMeta =
+    index < bodyLines.length && /^```meta[ \t]*$/.test(bodyLines[index]);
+  if (!hasMeta && !defaultActivities) {
     throw new ContentAuthoringError(
       `Item "${itemId}" must start with a \`\`\`meta block declaring activities`,
       metaLineNumber,
       filePath
     );
   }
-  index++;
+  if (hasMeta) {
+    index++;
+  }
   const metaStartLine = bodyStartLine + index;
   const metaLines: string[] = [];
-  let metaClosed = false;
-  while (index < bodyLines.length) {
+  let metaClosed = !hasMeta;
+  while (!metaClosed && index < bodyLines.length) {
     if (/^```[ \t]*$/.test(bodyLines[index])) {
       metaClosed = true;
       index++;
@@ -751,12 +847,11 @@ function parseItemBlock(
     ? parseHttpUrl(sourceUrlField, 'sourceUrl', filePath)
     : undefined;
 
-  const activities = parseActivities(
-    meta.lists.get('activities') ?? [],
-    assetIds,
-    metaLineNumber,
-    filePath
-  );
+  const declared = meta.lists.get('activities');
+  const activities =
+    !declared && defaultActivities
+      ? defaultActivities
+      : parseActivities(declared ?? [], assetIds, metaLineNumber, filePath);
 
   const sections = new Map<
     'Prompt' | 'Answer' | 'Explanation',
@@ -927,7 +1022,15 @@ export function parseLessonMarkdown(
   const frontmatter = parseMetadataBlock(
     lines.slice(1, frontmatterEnd),
     2,
-    new Set(['packageId', 'revision', 'title', 'visibility', 'license']),
+    new Set([
+      'packageId',
+      'revision',
+      'title',
+      'visibility',
+      'license',
+      'speak',
+      'responseSeconds',
+    ]),
     new Set(['assets']),
     filePath
   );
@@ -967,6 +1070,7 @@ export function parseLessonMarkdown(
     );
   }
 
+  const defaultActivities = parseDefaultActivities(frontmatter, filePath);
   const assets = parseAssetDrafts(
     frontmatter.lists.get('assets') ?? [],
     filePath
@@ -1071,6 +1175,7 @@ export function parseLessonMarkdown(
       slice.lines,
       slice.startLine,
       assetIds,
+      defaultActivities,
       filePath
     );
   });

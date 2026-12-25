@@ -5,6 +5,9 @@ export const CONTENT_FORMAT = 'ankiniki-content';
 export const CONTENT_FORMAT_VERSION = 1;
 export const CONTENT_FORMAT_VERSION_V2 = 2;
 
+/** A language with its region, as in `en-US`. */
+export const CONTENT_SPEECH_LANGUAGE = /^[a-z]{2,3}-[A-Z]{2}$/;
+
 const identity = z.string().regex(/^[a-zA-Z0-9][a-zA-Z0-9._-]*$/);
 const text = z.string().refine(value => value.trim().length > 0, {
   message: 'Text must contain a non-whitespace character',
@@ -97,17 +100,47 @@ export const ContentAssetSchema = z
   .strict()
   .superRefine(checkDeclaration);
 
+const recallActivity = z
+  .object({ activityId: identity, kind: z.literal('recall') })
+  .strict();
+const audioResponseActivity = z
+  .object({
+    activityId: identity,
+    kind: z.literal('audio-response'),
+    promptAudioId: identity,
+    answerAudioId: identity.optional(),
+    responseSeconds: z.number().finite().nonnegative(),
+  })
+  .strict();
+/**
+ * The learner says the answer aloud before seeing it, within `responseSeconds`
+ * (0 for no limit). A voice of the device then reads it, so there is no audio
+ * file.
+ */
+const speakActivity = z
+  .object({
+    activityId: identity,
+    kind: z.literal('speak'),
+    // Voices are chosen by language and region.
+    lang: z
+      .string()
+      .regex(
+        CONTENT_SPEECH_LANGUAGE,
+        'Expected a language with its region, such as en-US'
+      ),
+    responseSeconds: z.number().finite().nonnegative(),
+  })
+  .strict();
+
+/** v1 does not change: its consumers know only these. */
+export const ContentActivityV1Schema = z.discriminatedUnion('kind', [
+  recallActivity,
+  audioResponseActivity,
+]);
 export const ContentActivitySchema = z.discriminatedUnion('kind', [
-  z.object({ activityId: identity, kind: z.literal('recall') }).strict(),
-  z
-    .object({
-      activityId: identity,
-      kind: z.literal('audio-response'),
-      promptAudioId: identity,
-      answerAudioId: identity.optional(),
-      responseSeconds: z.number().finite().nonnegative(),
-    })
-    .strict(),
+  recallActivity,
+  audioResponseActivity,
+  speakActivity,
 ]);
 
 export const ContentItemV1Schema = z
@@ -121,7 +154,7 @@ export const ContentItemV1Schema = z
       .url()
       .regex(/^https?:\/\//i)
       .optional(),
-    activities: z.array(ContentActivitySchema).min(1),
+    activities: z.array(ContentActivityV1Schema).min(1),
   })
   .strict();
 

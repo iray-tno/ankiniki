@@ -7,6 +7,7 @@ import {
 } from '@ankiniki/shared';
 import source from '../../../docs/examples/content/basic-practice/content.json';
 import markdownSource from '../../../docs/examples/content/markdown-practice/content.json';
+import speakingSource from '../../../docs/examples/content/speaking/content.json';
 import cueAudioUrl from '../../../docs/examples/content/basic-practice/audio/cue.wav';
 
 export { cueAudioUrl };
@@ -129,4 +130,22 @@ export const basicWebBundle = WebContentBundleSchema.parse({
     sha256: 'b'.repeat(64),
   },
   content: lesson,
+});
+
+const speakingLesson = ContentPackageV2Schema.parse(speakingSource);
+export const speakingWebBundle = WebContentBundleSchema.parse({
+  format: WEB_BUNDLE_FORMAT,
+  formatVersion: WEB_BUNDLE_FORMAT_VERSION,
+  packageId: speakingLesson.packageId,
+  revision: speakingLesson.revision,
+  title: speakingLesson.title,
+  visibility: 'public',
+  license: speakingLesson.license,
+  modifiedAt: '2026-12-24T12:00:00Z',
+  apkg: {
+    path: `${speakingLesson.packageId}.apkg`,
+    byteLength: 19456,
+    sha256: 'c'.repeat(64),
+  },
+  content: speakingLesson,
 });

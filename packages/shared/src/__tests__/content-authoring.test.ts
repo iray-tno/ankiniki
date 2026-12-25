@@ -211,3 +211,70 @@ Rendered safely inside a fenced code block.
     );
   });
 });
+
+describe('lessons of sentences to say', () => {
+  const lesson = (frontmatter: string, body: string) => `---
+packageId: demo.speaking
+revision: 1
+title: Speaking
+visibility: private
+${frontmatter}---
+
+## item: first
+
+${body}
+### Prompt
+
+言いたいこと
+
+### Answer
+
+Say it.
+`;
+
+  it('gives items without their own practice the one of the lesson', () => {
+    const activities = (frontmatter: string, body = '') =>
+      parseLessonMarkdown(lesson(frontmatter, body)).items[0].activities;
+    const speak = {
+      activityId: 'speak',
+      kind: 'speak',
+      lang: 'en-US',
+      responseSeconds: 5,
+    };
+    expect(activities('speak: en-US\n')).toEqual([speak]);
+    expect(activities('speak: en-GB\nresponseSeconds: 2.5\n')).toEqual([
+      { ...speak, lang: 'en-GB', responseSeconds: 2.5 },
+    ]);
+    // A meta block may still set other things, or another practice.
+    const meta = (lines: string) => `\`\`\`meta\n${lines}\n\`\`\`\n`;
+    expect(activities('speak: en-US\n', meta('bodyFormat: plain'))).toEqual([
+      speak,
+    ]);
+    const recall = 'activities:\n  - activityId: recall\n    kind: recall';
+    expect(activities('speak: en-US\n', meta(recall))).toEqual([
+      { activityId: 'recall', kind: 'recall' },
+    ]);
+    const explicit =
+      'activities:\n  - activityId: say\n    kind: speak\n    lang: fr-FR\n    responseSeconds: 0';
+    expect(activities('', meta(explicit))).toEqual([
+      { activityId: 'say', kind: 'speak', lang: 'fr-FR', responseSeconds: 0 },
+    ]);
+  });
+
+  it('points at the line of a mistake', () => {
+    const line = (frontmatter: string, body = '') => {
+      try {
+        parseLessonMarkdown(lesson(frontmatter, body));
+      } catch (error) {
+        return (error as ContentAuthoringError).line;
+      }
+      throw new Error('accepted');
+    };
+    // Without a region no voice can be chosen.
+    expect(line('speak: en\n')).toBe(6);
+    expect(line('speak: en-US\nresponseSeconds: soon\n')).toBe(7);
+    expect(line('responseSeconds: 5\n')).toBe(6);
+    // Without a default, every item has to say how it is practised.
+    expect(line('')).toBe(11);
+  });
+});

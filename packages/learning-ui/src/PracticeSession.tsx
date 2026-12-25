@@ -1,5 +1,5 @@
 import { useMemo, useState, type ReactNode } from 'react';
-import { View } from '@hozo/core';
+import { Text, View } from '@hozo/core';
 import type { AnyContentPackage, ContentActivity } from '@ankiniki/shared';
 import {
   DEFAULT_LOCAL_PROFILE_ID,
@@ -53,6 +53,22 @@ export interface PracticeSessionProps {
   defaultAudioFirst?: boolean;
   /** Interrupt active audio drills if the document moves to background. */
   interruptOnBackground?: boolean;
+}
+
+/** Asks for the answer aloud: this practice is not a card to read. */
+function SpeakCue({ seconds, dark }: { seconds: number; dark: boolean }) {
+  return (
+    <Text
+      className={
+        dark
+          ? 'rounded-xl bg-inset-night p-4 text-sm text-muted-night'
+          : 'rounded-xl bg-inset p-4 text-sm text-muted'
+      }
+    >
+      声に出して答えてから、答えを見てください
+      {seconds > 0 ? `（目安：${seconds}秒）` : ''}。
+    </Text>
+  );
 }
 
 export function PracticeSession(props: PracticeSessionProps) {
@@ -198,6 +214,14 @@ function PracticeSessionContent({
     />
   ) : undefined;
 
+  const cue =
+    currentStep.activity.kind === 'speak' ? (
+      <SpeakCue
+        seconds={currentStep.activity.responseSeconds}
+        dark={appearance === 'dark'}
+      />
+    ) : undefined;
+
   return (
     <View className='flex w-full min-w-0 max-w-2xl flex-col gap-4'>
       <SessionControls
@@ -217,7 +241,7 @@ function PracticeSessionContent({
         hidePrompt={
           usesBuiltInAudioPractice && audioFirst && !promptTextVisible
         }
-        audio={audioNode}
+        audio={audioNode ?? cue}
         onOpenSource={onOpenSource}
       />
     </View>

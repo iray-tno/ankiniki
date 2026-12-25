@@ -1,0 +1,77 @@
+{
+  "format": "ankiniki-content",
+  "formatVersion": 2,
+  "packageId": "ankiniki.example.speaking",
+  "revision": 1,
+  "title": "言えなかった英語の例",
+  "visibility": "public",
+  "license": "MIT",
+  "items": [
+    {
+      "itemId": "think-for-a-second",
+      "prompt": {
+        "format": "markdown",
+        "text": "会議で、すぐに答えられない質問をされた。\n\n「少し考えさせてください」"
+      },
+      "answer": {
+        "format": "markdown",
+        "text": "Let me think about that for a second."
+      },
+      "explanation": {
+        "format": "markdown",
+        "text": "- 最初の言い方：Please give me time to think.\n- 頼みごとではなく「自分が考える」と言うほうが自然なので、`Let me ...` で始める。"
+      },
+      "activities": [
+        {
+          "activityId": "speak",
+          "kind": "speak",
+          "lang": "en-US",
+          "responseSeconds": 5
+        }
+      ]
+    },
+    {
+      "itemId": "looks-good-except",
+      "prompt": {
+        "format": "markdown",
+        "text": "レビューで、1か所を除いて問題ないと伝える。"
+      },
+      "answer": {
+        "format": "markdown",
+        "text": "This looks good to me, except for **one thing**."
+      },
+      "explanation": {
+        "format": "markdown",
+        "text": "- 最初の言い方：This is no problem without one point.\n- 「〜を除いて」は `without` ではなく `except for`。"
+      },
+      "activities": [
+        {
+          "activityId": "speak",
+          "kind": "speak",
+          "lang": "en-US",
+          "responseSeconds": 5
+        }
+      ]
+    },
+    {
+      "itemId": "ran-into-a-problem",
+      "prompt": {
+        "format": "markdown",
+        "text": "作業が遅れている理由を聞かれた。\n\n「思わぬ問題にぶつかりました」"
+      },
+      "answer": {
+        "format": "markdown",
+        "text": "I ran into an unexpected problem."
+      },
+      "activities": [
+        {
+          "activityId": "speak",
+          "kind": "speak",
+          "lang": "en-US",
+          "responseSeconds": 5
+        }
+      ]
+    }
+  ],
+  "assets": []
+}

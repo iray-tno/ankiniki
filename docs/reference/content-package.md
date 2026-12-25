@@ -53,6 +53,7 @@ IDは英数字で始まる英数字・`.`・`_`・`-`の組み合わせ。`itemI
 
 - `recall`：`activityId`と`kind`を持つ通常の問い・答え。
 - `audio-response`：上記に加えて、`promptAudioId`、0以上の有限値の`responseSeconds`、任意の`answerAudioId`。音声IDはmanifestのassetを参照する。
+- `speak`（v2のみ）：`Prompt`の場面を見て、`Answer`を声に出して言う。`lang`（`en-US`のように地域まで）と、0以上の有限値の`responseSeconds`（言い始めるまでの目安。0は目安なし）を持つ。答えは端末の音声が読み上げるので、音声ファイルは要らない。別の言い方や理由は`Explanation`に書く。`Answer`に書いたものは、すべて読み上げられる。
 
 v1は音源の部分区間、録音、採点、予定計算、任意の実行コードを含まない。CLIは再生や応答待ちを実行せず、定義と参照を検証する。
 
@@ -63,6 +64,40 @@ v1は音源の部分区間、録音、採点、予定計算、任意の実行コ
 `mediaType`は`audio/wav`、`audio/mpeg`、`audio/mp4`、`audio/ogg`から選ぶ。`byteLength`は正の安全な整数、`sha256`は小文字16進数64桁。CLIは全宣言assetの実ファイル・サイズ・SHA-256を確認する。未参照assetも検証対象。形式のデコードや各端末での再生可否までは保証しない。
 
 `path`はmanifestの実ファイルがあるディレクトリからの相対パスで、区切りは`/`。絶対パス、URL、`..`、空の区間、Windows予約名、制御文字、URL解釈を変える文字などは使えない。パスの重複は大文字・小文字を区別せず検出する。音声ファイルを辿った実パスが教材ディレクトリ外にある場合も拒否する。
+
+## 声に出して言う練習だけの教材
+
+フロントマターに`speak: en-US`を書くと、`meta`ブロックのない項目はすべて`speak`の練習になる。`responseSeconds`は省略すると5秒。練習のIDは`speak`になる。
+
+```markdown
+---
+packageId: my.english
+revision: 1
+title: 言えなかった英語
+visibility: private
+speak: en-US
+---
+
+## item: think-for-a-second
+
+### Prompt
+
+会議で、すぐに答えられない質問をされた。
+
+「少し考えさせてください」
+
+### Answer
+
+Let me think about that for a second.
+
+### Explanation
+
+- 最初の言い方：Please give me time to think.
+```
+
+[サンプル](../examples/content/speaking/lesson.md)。`meta`ブロックを書いた項目では、`bodyFormat`や`sourceUrl`だけを足すことも、`activities`で別の練習方法にすることもできる。`content build`の出力では、項目ごとに練習方法が書き出される。
+
+`speak`を知らない古い版は、この教材を拒否する。通常の問い・答えとして表示することはない。
 
 ## 公開区分と個人データ
 

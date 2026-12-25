@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import {
   AnyContentPackageSchema,
+  CONTENT_FORMAT,
   ContentPackageSchema,
   ContentPackageV1Schema,
   ContentPackageV2Schema,
@@ -222,6 +223,41 @@ describe('lesson content v2 contract', () => {
     expect(normalizeContentText(parsed.items[0].prompt)).toEqual(
       parsed.items[0].prompt
     );
+  });
+
+  it('knows sentences to say in v2 only', () => {
+    const speak = {
+      activityId: 'speak',
+      kind: 'speak',
+      lang: 'en-US',
+      responseSeconds: 5,
+    };
+    const say = { format: 'plain', text: 'Say it.' };
+    const lesson = (activity: object, formatVersion = 2) => ({
+      format: CONTENT_FORMAT,
+      formatVersion,
+      packageId: 'demo.speaking',
+      revision: 1,
+      title: 'Speaking',
+      visibility: 'private',
+      assets: [],
+      items: [
+        {
+          itemId: 'first',
+          prompt: formatVersion === 2 ? say : say.text,
+          answer: formatVersion === 2 ? say : say.text,
+          activities: [activity],
+        },
+      ],
+    });
+    const accepts = (value: unknown) =>
+      AnyContentPackageSchema.safeParse(value).success;
+    expect(accepts(lesson(speak))).toBe(true);
+    // Readers of v1 would not know what to do with it.
+    expect(accepts(lesson(speak, 1))).toBe(false);
+    for (const wrong of [{ lang: 'en' }, { lang: undefined }, { voice: 'x' }]) {
+      expect(accepts(lesson({ ...speak, ...wrong }))).toBe(false);
+    }
   });
 
   it('rejects invalid Markdown syntax inside v2 markdown fields and unknown versions', () => {
