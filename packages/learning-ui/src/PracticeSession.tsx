@@ -1,5 +1,5 @@
 import { useMemo, useState, type ReactNode } from 'react';
-import { Text, View } from '@hozo/core';
+import { View } from '@hozo/core';
 import type { AnyContentPackage, ContentActivity } from '@ankiniki/shared';
 import {
   DEFAULT_LOCAL_PROFILE_ID,
@@ -23,11 +23,13 @@ import {
   type PracticeStep,
   type PracticeStorageAdapter,
   type SelfRating,
+  type SpeechSynthesisAdapter,
 } from '@ankiniki/learning';
 import { AudioPractice } from './AudioPractice';
 import { PracticeCard } from './PracticeCard';
 import { SessionControls } from './SessionControls';
 import { SessionSummary } from './SessionSummary';
+import { SpeakPractice } from './SpeakPractice';
 
 export interface PracticeSessionProps {
   content: AnyContentPackage;
@@ -51,24 +53,14 @@ export interface PracticeSessionProps {
   audioTimer?: AudioTimerScheduler;
   /** Initial audio-first preference for `audio-response` steps. */
   defaultAudioFirst?: boolean;
-  /** Interrupt active audio drills if the document moves to background. */
+  /** Optional custom local TTS adapter for `speak` steps. */
+  speechAdapter?: SpeechSynthesisAdapter | null;
+  /** Optional custom timer scheduler for `speak` countdowns. */
+  speakTimer?: AudioTimerScheduler;
+  /** Automatically start `speak` countdowns for daily timed sessions. */
+  autoStartSpeak?: boolean;
+  /** Interrupt active audio/speak drills if the document moves to background. */
   interruptOnBackground?: boolean;
-}
-
-/** Asks for the answer aloud: this practice is not a card to read. */
-function SpeakCue({ seconds, dark }: { seconds: number; dark: boolean }) {
-  return (
-    <Text
-      className={
-        dark
-          ? 'rounded-xl bg-inset-night p-4 text-sm text-muted-night'
-          : 'rounded-xl bg-inset p-4 text-sm text-muted'
-      }
-    >
-      声に出して答えてから、答えを見てください
-      {seconds > 0 ? `（目安：${seconds}秒）` : ''}。
-    </Text>
-  );
 }
 
 export function PracticeSession(props: PracticeSessionProps) {
@@ -98,6 +90,9 @@ function PracticeSessionContent({
   audioAdapter,
   audioTimer,
   defaultAudioFirst = false,
+  speechAdapter,
+  speakTimer,
+  autoStartSpeak = false,
   interruptOnBackground = true,
 }: PracticeSessionProps) {
   const [state, setState] = useState<PracticeSessionState>(() =>
@@ -214,11 +209,20 @@ function PracticeSessionContent({
     />
   ) : undefined;
 
-  const cue =
-    currentStep.activity.kind === 'speak' ? (
-      <SpeakCue
-        seconds={currentStep.activity.responseSeconds}
-        dark={appearance === 'dark'}
+  const speakNode =
+    !renderAudio && currentStep.activity.kind === 'speak' ? (
+      <SpeakPractice
+        content={content}
+        item={currentStep.item}
+        activity={currentStep.activity}
+        speechAdapter={speechAdapter}
+        timer={speakTimer}
+        autoStartCountdown={autoStartSpeak}
+        answerRevealed={state.phase === 'revealed'}
+        onAnswerReady={() => setState(current => revealPracticeAnswer(current))}
+        onHideAnswer={() => setState(current => hidePracticeAnswer(current))}
+        interruptOnBackground={interruptOnBackground}
+        appearance={appearance}
       />
     ) : undefined;
 
@@ -241,7 +245,7 @@ function PracticeSessionContent({
         hidePrompt={
           usesBuiltInAudioPractice && audioFirst && !promptTextVisible
         }
-        audio={audioNode ?? cue}
+        audio={audioNode ?? speakNode}
         onOpenSource={onOpenSource}
       />
     </View>

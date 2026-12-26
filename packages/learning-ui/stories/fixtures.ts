@@ -132,7 +132,7 @@ export const basicWebBundle = WebContentBundleSchema.parse({
   content: lesson,
 });
 
-const speakingLesson = ContentPackageV2Schema.parse(speakingSource);
+export const speakingLesson = ContentPackageV2Schema.parse(speakingSource);
 export const speakingWebBundle = WebContentBundleSchema.parse({
   format: WEB_BUNDLE_FORMAT,
   formatVersion: WEB_BUNDLE_FORMAT_VERSION,
