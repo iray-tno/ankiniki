@@ -9,6 +9,7 @@ import {
   type PracticeSessionRecord,
   type PracticeStep,
   type PracticeStorageAdapter,
+  type SpeechSynthesisAdapter,
 } from '@ankiniki/learning';
 import { PracticeSession } from './PracticeSession';
 
@@ -26,7 +27,13 @@ export interface ArticlePracticeWidgetProps {
   audioTimer?: AudioTimerScheduler;
   /** Initial audio-first preference for `audio-response` steps. */
   defaultAudioFirst?: boolean;
-  /** Interrupt active audio drills if the document moves to background. */
+  /** Optional custom local TTS adapter for `speak` steps. */
+  speechAdapter?: SpeechSynthesisAdapter | null;
+  /** Optional custom timer scheduler for `speak` countdowns. */
+  speakTimer?: AudioTimerScheduler;
+  /** Automatically start `speak` countdowns for daily timed sessions. */
+  autoStartSpeak?: boolean;
+  /** Interrupt active audio/speak drills if the document moves to background. */
   interruptOnBackground?: boolean;
   activityKinds?: ReadonlyArray<ContentActivity['kind']>;
   activityKeys?: ReadonlyArray<string>;
@@ -60,6 +67,9 @@ export function ArticlePracticeWidget({
   audioAdapter,
   audioTimer,
   defaultAudioFirst,
+  speechAdapter,
+  speakTimer,
+  autoStartSpeak,
   interruptOnBackground,
   activityKinds,
   activityKeys,
@@ -102,6 +112,9 @@ export function ArticlePracticeWidget({
         audioAdapter={audioAdapter}
         audioTimer={audioTimer}
         defaultAudioFirst={defaultAudioFirst}
+        speechAdapter={speechAdapter}
+        speakTimer={speakTimer}
+        autoStartSpeak={autoStartSpeak}
         interruptOnBackground={interruptOnBackground}
       />
       <View

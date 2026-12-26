@@ -1,6 +1,8 @@
 export { CardBody, type CardBodyProps } from './CardBody';
 export { PracticeCard, type PracticeCardProps } from './PracticeCard';
 export { AudioPractice, type AudioPracticeProps } from './AudioPractice';
+export { SpeakPractice, type SpeakPracticeProps } from './SpeakPractice';
+export { createBrowserSpeechAdapter } from './BrowserSpeechAdapter';
 export {
   useHozoAudioAdapter,
   type HozoAudioAdapterResult,
