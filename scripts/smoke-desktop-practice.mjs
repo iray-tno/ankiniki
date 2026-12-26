@@ -7,6 +7,9 @@ import { chromium } from 'playwright';
 const read = path => readFile(new URL(`../${path}`, import.meta.url));
 const fixture = 'docs/examples/content/markdown-practice';
 const content = JSON.parse(await read(`${fixture}/content.json`));
+const speakingContent = JSON.parse(
+  await read('docs/examples/content/speaking/content.json')
+);
 const audio = [(await read(`${fixture}/audio/cue.wav`)).toString('base64')];
 const plans = {};
 for (const name of ['empty-collection', 'conflicts']) {
@@ -52,6 +55,7 @@ try {
     });
   });
   let saved = null;
+  let activeLesson = { content, audio, folder: 'sample' };
   let fail = false;
   let invalid = false;
   let recent = [];
@@ -169,8 +173,14 @@ try {
         assert.match(args.createdAt, /^\d{4}-.*Z$/);
         return exports.shift()();
       case 'open_lesson':
-        recent = [{ id: 'lesson-1', title: content.title, folder: 'sample' }];
-        return { content, audio };
+        recent = [
+          {
+            id: 'lesson-1',
+            title: activeLesson.content.title,
+            folder: activeLesson.folder,
+          },
+        ];
+        return { content: activeLesson.content, audio: activeLesson.audio };
       case 'list_recent_lessons':
         return recent;
       case 'open_recent_lesson':
@@ -178,7 +188,7 @@ try {
         if (missing) {
           throw 'folder';
         }
-        return { content, audio };
+        return { content: activeLesson.content, audio: activeLesson.audio };
       case 'preview_archive_import':
         if (!archive) {
           throw 'Invalid exchange archive\n- notes.json: changed';
@@ -1063,9 +1073,63 @@ try {
   await visible('No decks yet.');
   assert.equal(local.length, 0);
 
+  // Short daily speaking session: countdown -> answer + local TTS -> self-rate.
+  activeLesson = { content: speakingContent, audio: [], folder: 'speaking' };
+  saved = null;
+  fail = false;
+  await spoken();
+  await click(/🎧 Practice/);
+  await click('教材フォルダを選択');
+  await visible('今日の短い発話練習（3 問）');
+  await click('今日の短い発話練習（3 問）');
+  await visible('制限時間内に声に出して答えてください');
+  await click('言えた・答えを見る');
+  await visible('Let me think about that for a second.');
+  await page.waitForFunction(() =>
+    window.spoken.some(entry => Array.isArray(entry))
+  );
+  const firstSpoken = (await spoken()).filter(entry => Array.isArray(entry));
+  assert.deepEqual(firstSpoken, [
+    ['Let me think about that for a second.', 'Microsoft Zira', 1],
+  ]);
+  await page.evaluate(() => window.finishSpeech());
+  await visible(
+    '時間内に応答できました。答えと音声を確認して自己評価してください'
+  );
+  await click('思い出せた');
+  await visible('この端末に保存しました');
+
+  // Item 2 auto-starts its countdown and strips Markdown emphasis before TTS.
+  await visible('問題 2 / 3');
+  await visible('制限時間内に声に出して答えてください');
+  await click('言えた・答えを見る');
+  await page.waitForFunction(() =>
+    window.spoken.some(entry => Array.isArray(entry))
+  );
+  const secondSpoken = (await spoken()).filter(entry => Array.isArray(entry));
+  assert.deepEqual(secondSpoken, [
+    ['This looks good to me, except for one thing.', 'Microsoft Zira', 1],
+  ]);
+  await page.evaluate(() => window.finishSpeech());
+  await click('あいまい');
+
+  // Item 3 finishes the daily session and records review items for next time.
+  await visible('問題 3 / 3');
+  await click('言えた・答えを見る');
+  await page.waitForFunction(() =>
+    window.spoken.some(entry => Array.isArray(entry))
+  );
+  await spoken();
+  await page.evaluate(() => window.finishSpeech());
+  await click('思い出せた');
+  await visible('振り返った問題：3問（自己評価の内訳）');
+  await click('教材に戻る');
+  await visible('見直し（1 問）');
+  assert.equal(saved.progress.runs[0].attempts.length, 3);
+
   assert.deepEqual(errors, []);
   console.log(
-    'Desktop practice, audio, resume, review, recent lessons, unavailable history, study, note editing, archive import, archive export and local study passed.'
+    'Desktop practice, audio, daily speaking, resume, review, recent lessons, unavailable history, study, note editing, archive import, archive export and local study passed.'
   );
 } finally {
   await browser.close();

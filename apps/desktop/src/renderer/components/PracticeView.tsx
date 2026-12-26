@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { PracticeSession } from '@ankiniki/learning-ui';
 import {
+  DEFAULT_DAILY_SESSION_LIMIT,
   buildPracticeSteps,
+  selectDailyPracticeKeys,
   type AudioAssetResolver,
   type PracticeSessionState,
 } from '@ankiniki/learning';
@@ -18,16 +20,20 @@ import '../styles/practice.css';
 
 type Lesson = NonNullable<Awaited<ReturnType<typeof openLesson>>>;
 type History = Awaited<ReturnType<typeof loadHistory>>;
-type Mode = 'all' | 'audio' | 'review' | 'resume';
+type Mode = 'all' | 'audio' | 'speak' | 'daily-speak' | 'review' | 'resume';
 
 function LessonPractice({
   lesson,
   history,
   mode,
+  selectedKeys,
+  autoStartSpeak,
 }: {
   lesson: Lesson;
   history: History | null;
   mode: Mode;
+  selectedKeys?: ReadonlyArray<string>;
+  autoStartSpeak: boolean;
 }) {
   const appearance = useAppearance();
   const [resolve, setResolve] = useState<AudioAssetResolver>();
@@ -74,19 +80,28 @@ function LessonPractice({
           content={lesson.content}
           appearance={appearance}
           storage={null}
-          activityKinds={mode === 'audio' ? ['audio-response'] : undefined}
-          activityKeys={
-            mode === 'review'
-              ? history?.review
-              : mode === 'resume'
-                ? history?.resume?.activityKeys
+          activityKinds={
+            mode === 'audio'
+              ? ['audio-response']
+              : mode === 'speak'
+                ? ['speak']
                 : undefined
+          }
+          activityKeys={
+            mode === 'daily-speak'
+              ? selectedKeys
+              : mode === 'review'
+                ? history?.review
+                : mode === 'resume'
+                  ? history?.resume?.activityKeys
+                  : undefined
           }
           initialAttempts={
             mode === 'resume' ? history?.resume?.initialAttempts : undefined
           }
           onRated={checkpoint}
           resolveAudioAsset={resolve}
+          autoStartSpeak={autoStartSpeak}
           onOpenSource={url => void desktopApi.dialog.message(url)}
         />
       )}
@@ -100,6 +115,7 @@ export function PracticeView() {
     history: History | null;
   }>();
   const [mode, setMode] = useState<Mode>();
+  const [selectedKeys, setSelectedKeys] = useState<string[]>();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [recent, setRecent] = useState<RecentLesson[]>([]);
@@ -133,6 +149,7 @@ export function PracticeView() {
       const history = await loadHistory(lesson.content).catch(() => null);
       setOpened({ lesson, history });
       setMode(undefined);
+      setSelectedKeys(undefined);
     } catch (err) {
       setError(err instanceof Error ? err.message : '教材を開けませんでした。');
     } finally {
@@ -147,6 +164,7 @@ export function PracticeView() {
     const history = await loadHistory(opened.lesson.content).catch(() => null);
     setOpened({ ...opened, history });
     setMode(undefined);
+    setSelectedKeys(undefined);
     setBusy(false);
   };
   const history = opened?.history;
@@ -154,6 +172,23 @@ export function PracticeView() {
   const audioCount = steps.filter(
     step => step.activity.kind === 'audio-response'
   ).length;
+  const speakCount = steps.filter(
+    step => step.activity.kind === 'speak'
+  ).length;
+  const dailySpeak =
+    opened && speakCount > 0
+      ? selectDailyPracticeKeys(
+          opened.lesson.content,
+          history?.progress.runs ?? [],
+          { limit: DEFAULT_DAILY_SESSION_LIMIT, activityKinds: ['speak'] }
+        )
+      : null;
+  const speakKeys = new Set(
+    steps.filter(step => step.activity.kind === 'speak').map(step => step.key)
+  );
+  const resumeAllSpeak =
+    !!history?.resume &&
+    history.resume.activityKeys.every(key => speakKeys.has(key));
   const last = history?.last?.attempts.at(-1);
   return (
     <section lang='ja' className='practice-view'>
@@ -224,14 +259,27 @@ export function PracticeView() {
         </div>
       ) : mode ? (
         <fieldset className='lesson-session' disabled={busy}>
-          <LessonPractice {...opened} mode={mode} />
+          <LessonPractice
+            {...opened}
+            mode={mode}
+            selectedKeys={selectedKeys}
+            autoStartSpeak={
+              mode === 'daily-speak' ||
+              mode === 'speak' ||
+              (mode === 'resume' && resumeAllSpeak)
+            }
+          />
         </fieldset>
       ) : (
         <div className='lesson-panel'>
           <h2>{opened.lesson.content.title}</h2>
           <p>
-            全 {steps.length} 問 · 音声 {audioCount} 問 · 改訂{' '}
-            {opened.lesson.content.revision}
+            全 {steps.length} 問
+            {speakCount > 0 ? ` · 発話 ${speakCount} 問` : ''}
+            {audioCount > 0 || speakCount === 0
+              ? ` · 音声 ${audioCount} 問`
+              : ''}
+            {' · '}改訂 {opened.lesson.content.revision}
           </p>
           {last && (
             <p className='practice-note'>
@@ -243,36 +291,83 @@ export function PracticeView() {
             {history?.resume && (
               <button
                 className='lesson-action primary'
-                onClick={() => setMode('resume')}
+                onClick={() => {
+                  setSelectedKeys(undefined);
+                  setMode('resume');
+                }}
               >
                 続きから（{history.resume.initialAttempts.length + 1} 問目）
               </button>
             )}
+            {dailySpeak && dailySpeak.keys.length > 0 && (
+              <button
+                className={
+                  history?.resume ? 'lesson-action' : 'lesson-action primary'
+                }
+                onClick={() => {
+                  setSelectedKeys(dailySpeak.keys);
+                  setMode('daily-speak');
+                }}
+              >
+                今日の短い発話練習（{dailySpeak.keys.length} 問）
+              </button>
+            )}
             <button
               className={
-                history?.resume ? 'lesson-action' : 'lesson-action primary'
+                history?.resume || (dailySpeak && dailySpeak.keys.length > 0)
+                  ? 'lesson-action'
+                  : 'lesson-action primary'
               }
-              onClick={() => setMode('all')}
+              onClick={() => {
+                setSelectedKeys(undefined);
+                setMode('all');
+              }}
             >
               全問を練習
             </button>
             {audioCount > 0 && audioCount < steps.length && (
               <button
                 className='lesson-action'
-                onClick={() => setMode('audio')}
+                onClick={() => {
+                  setSelectedKeys(undefined);
+                  setMode('audio');
+                }}
               >
                 音声だけ練習
+              </button>
+            )}
+            {speakCount > 0 && speakCount < steps.length && (
+              <button
+                className='lesson-action'
+                onClick={() => {
+                  setSelectedKeys(undefined);
+                  setMode('speak');
+                }}
+              >
+                発話だけ練習
               </button>
             )}
             {!!history?.review.length && (
               <button
                 className='lesson-action'
-                onClick={() => setMode('review')}
+                onClick={() => {
+                  setSelectedKeys(undefined);
+                  setMode('review');
+                }}
               >
                 見直し（{history.review.length} 問）
               </button>
             )}
           </fieldset>
+          {dailySpeak && dailySpeak.keys.length > 0 && (
+            <p className='practice-note'>
+              今日の短い発話練習では、見直し（{dailySpeak.counts.needsReview}
+              ）・未練習（{dailySpeak.counts.unseen}）・復習（
+              {dailySpeak.counts.recalled}）から最大{' '}
+              {DEFAULT_DAILY_SESSION_LIMIT}{' '}
+              問を選び、カウントダウンと端末音声で進めます。
+            </p>
+          )}
           <p className='practice-note'>
             「あいまい」「もう一度」を選んだ問題を見直せます。自己評価のたびに再開位置が更新されます。
           </p>

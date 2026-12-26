@@ -133,7 +133,11 @@ The owner uses this for two weeks before anything else is started (#242).
       checked with a running Anki or in the native window.
 - [ ] Instructions for an AI: let the learner try first, then suggest at most
       three sentences to keep.
-- [ ] A short daily session: answer aloud in time, then listen and rate.
+- [x] A short daily session: answer aloud in time, then listen and rate
+      (`SpeakPractice`, local-only Web Speech adapter, and desktop
+      [Practice](docs/reference/desktop-practice.md)). Checked with mocked Tauri
+      commands and mocked local speech synthesis in Chromium; not yet checked in
+      the native window.
 - [ ] A weekly check without AI of whether the sentences are used.
 
 ## Milestone 3: independent learning
