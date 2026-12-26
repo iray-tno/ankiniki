@@ -3,7 +3,8 @@
 Hozo components for validated [content v1 / v2](../../docs/reference/content-package.md)
 and [public Web bundles](../../docs/reference/web-widget.md), plus a standalone
 Storybook. The package exports `CardBody`, `PracticeCard`, `AudioPractice`,
-`useHozoAudioAdapter`, `SessionControls`, `SessionSummary`, `PracticeSession`,
+`SpeakPractice`, `createBrowserSpeechAdapter`, `useHozoAudioAdapter`,
+`SessionControls`, `SessionSummary`, `PracticeSession`,
 `ArticlePracticeWidget` and their props as TypeScript source for the host's
 Hozo integration to compile. Declaration files are built into `dist/`.
 
@@ -83,7 +84,7 @@ integration. Hozo emits its own preflight and compiled stylesheets.
 
 ## Verification and limits
 
-The 30 browser stories check:
+The 37 browser stories check:
 
 - `PracticeCard` (18 stories): v1 literal text/whitespace, question/answer/explanation,
   Enter/Space and focus, item/revision/activity reset, independent cards, host
@@ -91,10 +92,10 @@ The 30 browser stories check:
   audio presentation states, and v2 Markdown rendering (code blocks, emphasis,
   lists, host link callbacks, escaped HTML/Anki bracket code examples, 280px dark
   code scroll, explicit v2 plain items).
-- `ArticlePracticeWidget` (4 stories): full progression, self-rating summary,
+- `ArticlePracticeWidget` (5 stories): full progression, self-rating summary,
   retry missed items, two independent widgets on one page, graceful fallback when
-  browser storage is unavailable, matching-revision `.apkg` links, and 280px dark
-  layout.
+  browser storage is unavailable, matching-revision `.apkg` links, speaking
+  aloud prompt cue, and 280px dark layout.
 - `AudioPractice` (8 stories):
   - **Real browser playback (2 stories)** using `@hozo/media/audio` 0.7.0 and the
     checked-in `cue.wav` fixture: actual `<audio>` playback at `1.5x`, observed
@@ -108,10 +109,16 @@ The 30 browser stories check:
     OS interruption and stale-event rejection, stop-during-wait and audio-first
     prompt hiding, missing-asset / unsupported-format pre-flight errors, and
     280px dark layout.
+- `SpeakPractice` (6 stories, mocked speech adapter and deterministic timers):
+  daily timed countdown into automatic Markdown-stripped TTS and item
+  progression, early in-time answer with keyboard activation and retry-aloud,
+  stop-during-countdown and interruption with stale-event isolation,
+  autoplay-blocked / missing-local-voice fallbacks without blocking rating,
+  unlimited (`0s`) wait and speed adjustment, and 280px dark layout.
 
 Browser axe checks supplement these checks; they do not establish screen-reader
-behavior, physical-speaker output, Tauri local file loading, or React Native
-`expo-audio` / OS audio-session behavior.
+behavior, physical-speaker output, real OS TTS voice availability, Tauri native
+window behavior, or React Native `expo-audio` / OS audio-session behavior.
 
 Local development HMR was verified by changing a text-size class from 18px to
 20px and restoring it, without reload or losing the revealed answer. Hozo emits
