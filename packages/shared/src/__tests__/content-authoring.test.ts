@@ -1,8 +1,14 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
   ContentAuthoringError,
   parseLessonMarkdown,
 } from '../content-authoring';
+import {
+  CONTENT_FORMAT,
+  CONTENT_FORMAT_VERSION_V2,
+  ContentPackageV2Schema,
+} from '../content-package';
 
 const validLesson = `---
 packageId: ankiniki.example.markdown-practice
@@ -276,5 +282,54 @@ Say it.
     expect(line('responseSeconds: 5\n')).toBe(6);
     // Without a default, every item has to say how it is practised.
     expect(line('')).toBe(11);
+  });
+
+  it('validates the documented AI speaking instructions lesson.md example', () => {
+    const doc = readFileSync(
+      new URL(
+        '../../../../docs/reference/speaking-ai-instructions.md',
+        import.meta.url
+      ),
+      'utf8'
+    );
+    const match = doc.match(
+      /<!-- speaking-ai-example:start -->[\s\S]*?```markdown\r?\n([\s\S]*?)\r?\n```[\s\S]*?<!-- speaking-ai-example:end -->/
+    );
+    expect(match).not.toBeNull();
+
+    const parsed = parseLessonMarkdown(match![1], {
+      filePath: 'docs/reference/speaking-ai-instructions.md',
+    });
+    expect(parsed.items.length).toBeGreaterThan(0);
+    expect(parsed.items.length).toBeLessThanOrEqual(3);
+    expect(parsed.assets).toEqual([]);
+
+    const validated = ContentPackageV2Schema.parse({
+      format: CONTENT_FORMAT,
+      formatVersion: CONTENT_FORMAT_VERSION_V2,
+      packageId: parsed.packageId,
+      revision: parsed.revision,
+      title: parsed.title,
+      visibility: parsed.visibility,
+      ...(parsed.license ? { license: parsed.license } : {}),
+      items: parsed.items,
+      assets: [],
+    });
+
+    expect(validated.items.map(item => item.itemId)).toEqual([
+      'say-last-part-again',
+      'double-check-after-meeting',
+    ]);
+    for (const item of validated.items) {
+      expect(item.activities).toEqual([
+        {
+          activityId: 'speak',
+          kind: 'speak',
+          lang: 'en-US',
+          responseSeconds: 5,
+        },
+      ]);
+      expect(item.explanation?.text).toContain('最初の言い方：');
+    }
   });
 });

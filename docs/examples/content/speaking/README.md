@@ -3,7 +3,10 @@
 Original public examples of sentences to say aloud: a situation, what to say, and
 why the first attempt was not right. The frontmatter (`speak: en-US`) sets the
 practice for every item, so items need no `meta` block. There are no audio files;
-a voice of the device reads the answer.
+a voice of the device reads the answer. See
+[AI speaking instructions](../../../reference/speaking-ai-instructions.md) for
+copy-pasteable prompts that let the learner try first and suggest at most three
+items in this format.
 
 Build, validate, and export from the repository root:
 
