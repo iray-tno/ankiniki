@@ -131,8 +131,9 @@ The owner uses this for two weeks before anything else is started (#242).
 - [x] Lessons of sentences to say, read aloud by a voice of the device.
 - [x] Send a lesson to Anki in one step, or study it on this computer. Not yet
       checked with a running Anki or in the native window.
-- [ ] Instructions for an AI: let the learner try first, then suggest at most
-      three sentences to keep.
+- [x] Instructions for an AI: let the learner try first, then suggest at most
+      three sentences to keep
+      ([speaking-ai-instructions.md](docs/reference/speaking-ai-instructions.md)).
 - [x] A short daily session: answer aloud in time, then listen and rate
       (`SpeakPractice`, local-only Web Speech adapter, and desktop
       [Practice](docs/reference/desktop-practice.md)). Checked with mocked Tauri

@@ -95,7 +95,7 @@ Let me think about that for a second.
 - 最初の言い方：Please give me time to think.
 ```
 
-[サンプル](../examples/content/speaking/lesson.md)。`meta`ブロックを書いた項目では、`bodyFormat`や`sourceUrl`だけを足すことも、`activities`で別の練習方法にすることもできる。`content build`の出力では、項目ごとに練習方法が書き出される。
+[サンプル](../examples/content/speaking/lesson.md)。AI にまず自分で試させたうえで残す文を最大 3 つこの形式で提案させるプロンプトは[AI 向け指示書](speaking-ai-instructions.md)に置いている。`meta`ブロックを書いた項目では、`bodyFormat`や`sourceUrl`だけを足すことも、`activities`で別の練習方法にすることもできる。`content build`の出力では、項目ごとに練習方法が書き出される。
 
 `speak`を知らない古い版は、この教材を拒否する。通常の問い・答えとして表示することはない。
 

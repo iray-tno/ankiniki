@@ -14,6 +14,8 @@
 - [設計と段階的な移行](../design/local-first-architecture.md)
 - [Ankiデータ交換の互換性](../design/anki-exchange.md)
 - [教材・音声練習・公開記事内の学習](../design/content-and-learning.md)
+- [言えなかった文を残すための AI 向け指示書](../reference/speaking-ai-instructions.md)
+- [デスクトップでの教材練習](../reference/desktop-practice.md)
 - [CLIガイド](user-guides/cli/README.md)
 - [デッキ構成](ユーザーガイド/デッキ構成/README.md)
 - [最新のCLIコマンド](../../apps/cli/README.md)

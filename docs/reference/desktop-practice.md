@@ -2,7 +2,7 @@
 
 1. [開発環境](../developer/environment.md)を準備し、`mise exec -- npm run dev -w apps/desktop` で起動します。
 2. サイドバーの **Practice** を選びます。Anki への接続に失敗した場合は **Practice offline** からも進めます。
-3. **教材フォルダを選択** で、[サンプル教材](../examples/content/markdown-practice/)のように `content.json` が直下にあるフォルダを開きます。Markdown の場合は先に [content build](content-package.md) で変換します。外部の非公開フォルダも選べます。
+3. **教材フォルダを選択** で、[サンプル教材](../examples/content/markdown-practice/)のように `content.json` が直下にあるフォルダを開きます。Markdown の場合は先に [content build](content-package.md) で変換します。AI とのやり取りから残す文を最大 3 つ `lesson.md` 形式で提案させる手順は[AI 向け指示書](speaking-ai-instructions.md)にあります。外部の非公開フォルダも選べます。
 4. **全問を練習** を選びます。通常問題と音声問題が混在する場合は **音声だけ練習** も選べます。`speak`（発話）問題を含む教材（例：[言えなかった英語の例](../examples/content/speaking/)）では **今日の短い発話練習（最大 5 問）** を選べます。
    - 音声問題（`audio-response`）は手動で再生し、再生終了と応答待ち時間のあとに答えが表示されます。サンプルの音声は短い合図音です。
    - 発話問題（`speak`）では制限時間のカウントダウン中に声に出して答え、時間内に **言えた・答えを見る** を押すか時間切れになると答えが開き、端末内のローカル音声（`localService: true` のみ使用、オンライン TTS へは送信しない）で読み上げます。音声読み上げが未対応または該当言語の音声がない場合も、答えの確認と自己評価はそのまま続けられます。

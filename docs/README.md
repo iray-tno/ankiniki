@@ -29,6 +29,7 @@ entry points are maintained alongside the current implementation.
 - [VS Code user guide](user-guides/vscode-extension/README.md)
 - [WSL and AnkiConnect](user-guides/wsl-ankiconnect/README.md)
 - [Lesson content format and offline validation](reference/content-package.md)
+- [AI instructions for keeping sentences you could not say](reference/speaking-ai-instructions.md)
 - [Lesson APKG export and update rules](reference/content-apkg.md)
 - [Public Web bundle and article practice widget](reference/web-widget.md)
 - [Anki exchange archive format](reference/exchange-archive.md)
