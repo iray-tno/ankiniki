@@ -51,6 +51,8 @@ pub struct TargetState {
     /// with that name, or `None` when there is no such file.
     pub media_sha256: IndexMap<String, Option<String>>,
     pub decks: Vec<String>,
+    /// The deck with ID 1, which every collection has under some name.
+    pub default_deck: String,
 }
 
 /// A note to pass to AnkiConnect `canAddNotes`, serialized in its format.
@@ -264,7 +266,11 @@ fn cards_by_note(archive: &Archive) -> HashMap<u64, Vec<&Card>> {
     cards
 }
 
-fn checkable<'a>(archive: &'a Archive, models: &[ModelPlan]) -> Vec<NoteToCheck<'a>> {
+fn checkable<'a>(
+    archive: &'a Archive,
+    models: &[ModelPlan],
+    target: &'a TargetState,
+) -> Vec<NoteToCheck<'a>> {
     let matching: HashSet<&str> = models
         .iter()
         .filter_map(|model| match model {
@@ -273,13 +279,19 @@ fn checkable<'a>(archive: &'a Archive, models: &[ModelPlan]) -> Vec<NoteToCheck<
         })
         .collect();
     let cards = cards_by_note(archive);
+    // AnkiConnect also answers "no" for a deck that does not exist yet. It looks
+    // for duplicates in the whole collection, so another deck gives the answer.
+    let existing = |deck: &'a String| match target.decks.contains(deck) {
+        true => deck,
+        false => &target.default_deck,
+    };
     archive
         .notes
         .iter()
         .filter(|note| matching.contains(note.model_name.as_str()))
         .map(|note| NoteToCheck {
             note_id: note.note_id,
-            deck_name: &cards[&note.note_id][0].deck_name,
+            deck_name: existing(&cards[&note.note_id][0].deck_name),
             model_name: &note.model_name,
             fields: &note.fields,
             tags: &note.tags,
@@ -289,8 +301,8 @@ fn checkable<'a>(archive: &'a Archive, models: &[ModelPlan]) -> Vec<NoteToCheck<
 
 /// Notes whose model already exists unchanged. Only for these can Anki tell
 /// whether they are duplicates. May be empty.
-pub fn notes_to_check<'a>(archive: &'a Archive, target: &TargetState) -> Vec<NoteToCheck<'a>> {
-    checkable(archive, &plan_models(archive, target))
+pub fn notes_to_check<'a>(archive: &'a Archive, target: &'a TargetState) -> Vec<NoteToCheck<'a>> {
+    checkable(archive, &plan_models(archive, target), target)
 }
 
 /// Plans the import. `addable` answers [`notes_to_check`], in the same order.
@@ -305,7 +317,7 @@ pub fn plan_import(
     addable: &[bool],
 ) -> Result<ImportPlan, ExchangeError> {
     let models = plan_models(archive, target);
-    let checked = checkable(archive, &models);
+    let checked = checkable(archive, &models, target);
 
     let mut issues: Vec<String> = archive
         .media

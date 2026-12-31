@@ -81,6 +81,7 @@ function target(
   return {
     supportedActions: vi.fn(async (actions: string[]) => actions),
     getDeckNames: vi.fn(async () => state.decks ?? ['Default']),
+    defaultDeckName: vi.fn(async () => 'Default'),
     modelNames: vi.fn(async () => models.map(m => m.name)),
     findModelsByName: vi.fn(async (names: string[]) =>
       models.filter(m => names.includes(m.name))
@@ -147,6 +148,25 @@ describe('planning an archive import', () => {
       fields: fixture.notes[0].fields,
       tags: fixture.notes[0].tags,
     });
+  });
+
+  it('checks notes for a new deck in the default deck', async () => {
+    const decks = ['Aaa filtered', 'Standard', 'Programming::Basics'];
+    const t = target(
+      {
+        models: fixture.models.map(definition),
+        decks,
+        // As AnkiConnect, which refuses missing and filtered decks.
+        addable: note => decks.slice(1).includes(note.deckName as string),
+      },
+      { defaultDeckName: vi.fn(async () => 'Standard') }
+    );
+    const plan = await planExchangeArchiveImport(archive(), t, sha256);
+    expect(plan.canApply).toBe(true);
+    expect(plan.summary.decksToCreate).toBeGreaterThan(0);
+    expect(plan.notes.map(n => n.action === 'create' && n.deckName)).toContain(
+      'Programming::Memory'
+    );
   });
 
   it('reports model differences and blocks their notes', async () => {

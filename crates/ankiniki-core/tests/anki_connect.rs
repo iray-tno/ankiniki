@@ -86,6 +86,12 @@ async fn plans_from_anki_with_read_actions_only() {
         .await,
         answer(
             &mut server,
+            json!({ "action": "deckNamesAndIds" }),
+            json!({ "Another": 2, "Default": 1 }),
+        )
+        .await,
+        answer(
+            &mut server,
             json!({ "action": "modelNames" }),
             json!(["Basic (and reversed card)", "Cloze", "日本語ノート", "Other"]),
         )

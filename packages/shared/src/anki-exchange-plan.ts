@@ -10,6 +10,7 @@ import {
 /** AnkiConnect actions an import plan reads. Planning never writes. */
 export const EXCHANGE_PLAN_ACTIONS = [
   'deckNames',
+  'deckNamesAndIds',
   'modelNames',
   'findModelsByName',
   'retrieveMediaFile',
@@ -20,6 +21,7 @@ export type ExchangeImportTarget = Pick<
   AnkiConnectClient,
   | 'supportedActions'
   | 'getDeckNames'
+  | 'defaultDeckName'
   | 'modelNames'
   | 'findModelsByName'
   | 'retrieveMediaFile'
@@ -187,11 +189,21 @@ export async function planExchangeArchiveImport(
       card,
     ]);
   }
+  // AnkiConnect also answers "no" for a deck that does not exist yet. It looks
+  // for duplicates in the whole collection, so another deck gives the answer.
+  const firstDeck = (noteId: number) => cardsByNote.get(noteId)![0].deckName;
+  const substitute = checkable.some(
+    n => !existingDecks.has(firstDeck(n.noteId))
+  )
+    ? await target.defaultDeckName()
+    : '';
   const addable =
     checkable.length > 0
       ? await target.canAddNotes(
           checkable.map(note => ({
-            deckName: cardsByNote.get(note.noteId)![0].deckName,
+            deckName: existingDecks.has(firstDeck(note.noteId))
+              ? firstDeck(note.noteId)
+              : substitute,
             modelName: note.modelName,
             fields: note.fields,
             tags: note.tags,

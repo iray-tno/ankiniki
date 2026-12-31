@@ -166,6 +166,18 @@ impl AnkiClient {
         self.request("deckNames", json!({}), DEFAULT_TIMEOUT).await
     }
 
+    /// The deck every collection has. It cannot be deleted or filtered, but it
+    /// can be renamed, so it is found by its ID.
+    pub async fn default_deck_name(&self) -> Result<String, AnkiError> {
+        let decks: HashMap<String, i64> = self
+            .request("deckNamesAndIds", json!({}), DEFAULT_TIMEOUT)
+            .await?;
+        let found = decks.into_iter().find(|(_, id)| *id == 1);
+        found
+            .map(|(name, _)| name)
+            .ok_or_else(|| AnkiError::InvalidResponse("the default deck is not listed".into()))
+    }
+
     pub async fn model_names(&self) -> Result<Vec<String>, AnkiError> {
         self.request("modelNames", json!({}), DEFAULT_TIMEOUT).await
     }

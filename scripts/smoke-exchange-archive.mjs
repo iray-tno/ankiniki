@@ -58,6 +58,9 @@ const fakeAnki = createServer(async (req, res) => {
     case 'deckNames':
       result = ['Programming', 'Review::Reversed'];
       break;
+    case 'deckNamesAndIds':
+      result = { Default: 1 };
+      break;
     case 'modelNames':
       result = fixture.models.map(m => m.name);
       break;
@@ -179,7 +182,18 @@ const emptyAnki = createServer(async (req, res) => {
     case 'retrieveMediaFile':
       return reply(target.media[params.filename] ?? false);
     case 'canAddNotes':
-      return reply(params.notes.map(n => !isDuplicate(n.modelName, n.fields)));
+      // AnkiConnect also refuses a deck that does not exist.
+      return reply(
+        params.notes.map(
+          n =>
+            target.decks.includes(n.deckName) &&
+            !isDuplicate(n.modelName, n.fields)
+        )
+      );
+    case 'deckNamesAndIds':
+      return reply(
+        Object.fromEntries(target.decks.map((name, i) => [name, i + 1]))
+      );
     case 'createModel':
       if (target.models.some(m => m.name === params.modelName)) {
         return reply(null, 'Model name already exists');
@@ -516,6 +530,21 @@ try {
     ].join('## item: ')
   );
   const texts = () => target.notes.map(note => note.fields.Answer);
+  // Another lesson, whose note type exists but whose deck does not (#257).
+  const other = join(scratch, 'other.md');
+  writeFileSync(
+    other,
+    source
+      .replace(/^packageId: .*$/m, 'packageId: other.lesson')
+      .replaceAll('### Answer\n\n', '### Answer\n\nWell, ')
+  );
+  const pushOther = await cli(
+    ['content', 'push', other, '--deck', 'New::Deck'],
+    targetConfig
+  );
+  assert.match(pushOther.stdout, /Decks: 1 to create of 1/);
+  assert.equal(target.cards.at(-1).deckName, 'New::Deck');
+  const notesBefore = target.notes.length;
   await assert.rejects(
     push(),
     error => error.code === 1 && /add --yes/.test(error.stderr)
@@ -525,7 +554,7 @@ try {
   assert.match(pushed.stdout, /1 to update, 1 unchanged, 0 blocked/);
   assert.match(pushed.stdout, /still in Anki[^]*think-for-a-second\/speak/);
   assert.ok(texts().some(text => text?.includes('unforeseen')));
-  assert.equal(target.notes.length, before + 4);
+  assert.equal(target.notes.length, notesBefore + 1);
 
   console.log(
     'CLI exchange archive export, import preview and import passed against isolated Anki stubs: notes, card decks, models and media round-trip, export only read, a repeated import was refused as duplicates, an update changed only the differing field, undoing it put the old text back, an edited JSON export did the same, and a lesson was sent, changed and sent again.'
