@@ -129,8 +129,20 @@ try {
     ['revision-not-incremented', 'visibility-narrowed']
   );
   runCli(['diff', released, path.join(workspace, 'missing.json'), '--json'], 1);
+  // The decoder has to work from the bundled CLI, not only from source.
+  const tones = path.join(
+    repo,
+    'apps/cli/src/__tests__/audio/tones-22k-mono.mp3'
+  );
+  const clips = path.join(workspace, 'clips');
+  const split = ['split-audio', tones, clips, '--clips', '1+2,3', '--json'];
+  assert.equal(runCli([...split, '--preview'], 0).parts.length, 3);
+  assert.ok(!fs.existsSync(clips));
+  assert.equal(runCli(split, 0).clips.length, 2);
+  assert.equal(fs.readdirSync(clips).length, 2);
+  runCli(split, 1);
   console.log(
-    'CLI lesson build, validation, diff, APKG/Web export, reproducibility, overwrite refusal and private publication refusal passed.'
+    'CLI lesson build, validation, diff, APKG/Web export, reproducibility, overwrite refusal, private publication refusal and audio splitting passed.'
   );
 } finally {
   const relative = path.relative(scratch, workspace);

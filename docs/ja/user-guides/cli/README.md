@@ -405,6 +405,31 @@ ankiniki export "JavaScript" --format archive             # → JavaScript.zip
 
 ---
 
+## `content split-audio` — 録音を短い音声に切り分ける
+
+```bash
+ankiniki content split-audio track.mp3 clips --preview         # 見つかった部分を一覧表示
+ankiniki content split-audio track.mp3 clips                   # 部分ごとに1ファイル
+ankiniki content split-audio track.mp3 clips --clips 1+2,3,4+5 # 選んでつなげる
+```
+
+無音で区切られた部分を見つけ、`clips/track-01.mp3`、`track-02.mp3`…に保存する。[教材](../../../reference/content-package.md)の`audio-response`の問いと答えに使える。対応形式はMP3だけ。音声は圧縮し直さずに写すので、切れ目は指定した位置から1フレーム（24〜72ミリ秒）以内でずれる。Ankiもffmpegも要らない。
+
+| オプション           | 既定  | 説明                                     |
+| -------------------- | ----- | ---------------------------------------- |
+| `--preview`          |       | 何も書かずに、部分とファイルを一覧表示   |
+| `--threshold <dB>`   | `-42` | これより小さい音を無音とみなす。0が最大  |
+| `--min-silence <秒>` | `0.4` | これより短い無音では区切らない           |
+| `--pad-before <秒>`  | `0.3` | 各部分の前に残す長さ                     |
+| `--pad-after <秒>`   | `0.4` | 各部分の後に残す長さ                     |
+| `--clips <一覧>`     |       | 保存する部分の番号。`+`でつなげる        |
+| `--force`            |       | 既存のファイルを置き換える               |
+| `--json`             |       | JSONで出力。失敗は標準エラーにJSONで出力 |
+
+言葉が欠けたり部分が見つからなかったりするときは、しきい値を下げる（`-50`）。雑音で部分がつながるときは上げる（`-35`）。公開できない録音は、公開リポジトリに入れない。
+
+---
+
 ## `content push` — 教材をAnkiに送る
 
 ```bash

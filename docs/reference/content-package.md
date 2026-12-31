@@ -59,6 +59,8 @@ v1は音源の部分区間、録音、採点、予定計算、任意の実行コ
 
 ## 音声asset
 
+長いMP3は、[`content split-audio`](../ja/user-guides/cli/README.md)で無音ごとに切り分けられる。
+
 各assetは`assetId`、`kind: "audio"`、`path`、`mediaType`、`byteLength`、`sha256`、`visibility`、任意の`license`を持つ。public assetのlicenseは必須で、教材の宣言から自動で引き継がない。
 
 `mediaType`は`audio/wav`、`audio/mpeg`、`audio/mp4`、`audio/ogg`から選ぶ。`byteLength`は正の安全な整数、`sha256`は小文字16進数64桁。CLIは全宣言assetの実ファイル・サイズ・SHA-256を確認する。未参照assetも検証対象。形式のデコードや各端末での再生可否までは保証しない。

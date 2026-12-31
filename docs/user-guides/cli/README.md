@@ -475,6 +475,37 @@ missing or your AnkiConnect lacks a required action. Import it with
 
 ---
 
+## `content split-audio` — Cut a recording into clips
+
+```bash
+ankiniki content split-audio track.mp3 clips --preview         # list the parts
+ankiniki content split-audio track.mp3 clips                   # one clip for each part
+ankiniki content split-audio track.mp3 clips --clips 1+2,3,4+5 # choose and join parts
+```
+
+Finds the spoken parts between silences and saves them as
+`clips/track-01.mp3`, `track-02.mp3` and so on, for the `audio-response`
+activities of a [lesson](../../reference/content-package.md). MP3 only. The sound
+is copied, not encoded again, so clips start and end within a frame (24 to 72
+ms) of the place asked for. Anki and ffmpeg are not needed.
+
+| Option                    | Default | Description                                       |
+| ------------------------- | ------- | ------------------------------------------------- |
+| `--preview`               |         | List parts and clips without writing              |
+| `--threshold <dB>`        | `-42`   | Quieter than this is silence; 0 is the loudest    |
+| `--min-silence <seconds>` | `0.4`   | Shorter silences do not end a part                |
+| `--pad-before <seconds>`  | `0.3`   | Kept before each part                             |
+| `--pad-after <seconds>`   | `0.4`   | Kept after each part                              |
+| `--clips <list>`          |         | Parts to save, by number; `+` joins them          |
+| `--force`                 |         | Replace existing clips                            |
+| `--json`                  |         | Write a JSON summary; failures are JSON on stderr |
+
+If words are cut off or parts are missing, lower the threshold (`-50`). If noise
+keeps parts together, raise it (`-35`). Keep recordings you may not share out of
+public repositories.
+
+---
+
 ## `content push` — Send a lesson to Anki
 
 ```bash

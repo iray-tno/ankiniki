@@ -21,6 +21,7 @@
     "fs-extra": "^11.1.1",
     "inquirer": "^9.2.8",
     "jszip": "3.10.1",
+    "mpg123-decoder": "1.0.3",
     "ora": "^5.4.1"
   },
   "devDependencies": {
