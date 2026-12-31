@@ -152,6 +152,22 @@ mise exec -- node apps/cli/dist/index.js note undo
 
 - [ ] `edited in Anki after the update (Back)` と表示され、書き換えた文章が残っている。
 
+### 2-7b. JSONからの更新
+
+```powershell
+mise exec -- node apps/cli/dist/index.js export <デッキ名> temp/manual-check/notes.json --format json
+```
+
+`notes.json` で、1件の裏面を変え、タグを1つ消して1つ足す。その項目を複製し、`noteId` の行を消して、先頭フィールドと `deckName`（まだないデッキ名）を変える。
+
+```powershell
+mise exec -- node apps/cli/dist/index.js note import temp/manual-check/notes.json --update
+```
+
+- [ ] 更新1件、追加1件と、裏面の前後、外すタグと足すタグ、`(new deck)` が表示され、確認を求められる。
+- [ ] `y` と答えると `Updated 1 note(s), added 1 note(s)` と表示される。Ankiで裏面とタグが変わり、カードのデッキと予定は変わっていない。
+- [ ] `note undo` で裏面とタグが元に戻る。足したノートは残る。
+
 ### 2-8. バックアップを戻す
 
 2-6で書いた `.apkg` を使う。先に、更新したノートのカードを1回復習し、`ankiniki export <デッキ名> temp/manual-check/restore.apkg --include-sched` で書き出してから、Ankiのブラウザでそのノートを削除する。

@@ -46,6 +46,8 @@ Updated 2026-12-23. This file separates existing features from planned milestone
       first failed write without rollback. Not yet checked against a real Anki.
 - [x] Add previewable update plans with [identity rules](docs/reference/exchange-archive.md#既存ノートの更新)
       (`note import <file>.zip --update`). Not yet checked against a real Anki.
+- [x] Update existing notes from an edited JSON export, matched by `noteId`
+      (`note import <file>.json --update`), CLI only. Not yet checked against a real Anki.
 - [x] Undo an update of existing notes (`note undo`, and past updates on the
       desktop's Import screen), except notes edited since. Not yet checked against a real Anki.
 - [x] Update existing notes from the desktop's Import screen. Not yet checked

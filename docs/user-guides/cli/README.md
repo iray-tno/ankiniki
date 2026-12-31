@@ -287,6 +287,36 @@ if that fails. Anki must be running on the same computer. See
 [what a backup restores](../../reference/deck-backup.md) and the
 [matching rules](../../reference/exchange-archive.md#既存ノートの更新).
 
+### Update existing notes from JSON
+
+```bash
+ankiniki export "English" english.json --format json
+# edit english.json
+ankiniki note import english.json --update --preview   # show every change
+ankiniki note import english.json --update             # show, ask, then write
+```
+
+With `--update`, an entry with a `noteId` changes that note, and one without is
+added to its `deckName`. Without `--update`, every entry becomes a new note.
+
+- Fields that differ are replaced; fields the entry does not have stay.
+- The note's tags become those of the entry, so **a tag missing from `tags` is
+  removed**. This includes tags Anki added after the export, such as `leech`. The
+  plan lists every removed tag. An entry without `tags` leaves them alone.
+- Scheduling, review history, and the decks of existing cards stay as they are. A
+  changed `deckName` does not move a card.
+- Notes in those decks that the file does not have are listed, never deleted.
+
+Nothing is written if an entry is unclear: a `noteId` that is not in Anki or
+occurs twice, another model, an unknown field, or a new note Anki would reject.
+`--yes`, `--backup <folder>` and `note undo` work as for
+[archives](#update-existing-notes).
+
+**The file does not say when it was exported**, so edits made in Anki since then
+look like any other difference and are replaced. Export right before editing, and
+check the old text in the plan. Export again after adding notes, so that they have
+their `noteId`.
+
 ### CSV
 
 ```bash

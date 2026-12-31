@@ -62,6 +62,7 @@ ankiniki note import cards.csv
 ankiniki note import cards.md --preview
 ankiniki note import programming.zip    # models, media, notes and card decks
 ankiniki note import programming.zip --update   # also update existing notes
+ankiniki note import javascript.json --update   # from an edited JSON export
 
 # Bulk-manage tags
 ankiniki note tag "deck:JavaScript" --add "active" --remove "archived"
