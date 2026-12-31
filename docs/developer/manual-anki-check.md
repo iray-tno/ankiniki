@@ -168,6 +168,19 @@ mise exec -- node apps/cli/dist/index.js note import temp/manual-check/notes.jso
 - [ ] `y` と答えると `Updated 1 note(s), added 1 note(s)` と表示される。Ankiで裏面とタグが変わり、カードのデッキと予定は変わっていない。
 - [ ] `note undo` で裏面とタグが元に戻る。足したノートは残る。
 
+### 2-7c. 使っていないメディア
+
+Ankiのメディアフォルダに、`ankiniki-old.mp3` という名前で適当な音声ファイルを置く。
+
+```powershell
+mise exec -- node apps/cli/dist/index.js media check
+mise exec -- node apps/cli/dist/index.js media clean
+```
+
+- [ ] `check` に `ankiniki-old.mp3` とサイズが表示される。ノートが使っている音声は出ない。
+- [ ] `clean` で `y` と答えると、そのファイルだけがメディアフォルダから消える。
+- [ ] Ankiのメディアのチェックから、消したファイルを戻せる。
+
 ### 2-8. バックアップを戻す
 
 2-6で書いた `.apkg` を使う。先に、更新したノートのカードを1回復習し、`ankiniki export <デッキ名> temp/manual-check/restore.apkg --include-sched` で書き出してから、Ankiのブラウザでそのノートを削除する。

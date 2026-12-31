@@ -1,0 +1,13 @@
+{
+  "unused": [
+    "ankiniki-unused.mp3",
+    "encoded name.png",
+    "field-css.png",
+    "in-css.png",
+    "in-template.png",
+    "plain-text.mp3",
+    "unused space.png",
+    "unused.mp3"
+  ],
+  "missing": ["encoded%20name.png", "missing%20too.png", "missing.mp3"]
+}
