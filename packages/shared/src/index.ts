@@ -16,6 +16,7 @@ export * from './anki-exchange-update';
 export * from './anki-backup';
 export * from './anki-restore';
 export * from './anki-update-undo';
+export * from './anki-note-update';
 export * from './content-markdown';
 export * from './content-package';
 export * from './content-notes';

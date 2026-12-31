@@ -1,5 +1,5 @@
 /**
- * Undo command - Put back the text an archive update replaced
+ * Undo command - Put back the text an update of existing notes replaced
  */
 
 import { Command } from 'commander';

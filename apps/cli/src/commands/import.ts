@@ -15,12 +15,16 @@ import {
   ExchangeArchiveError,
   applyExchangeArchiveImport,
   applyExchangeArchiveUpdate,
+  applyNoteEntries,
   createUpdateRecord,
   decksOfNotes,
+  parseNoteEntries,
   planExchangeArchiveImport,
   planExchangeArchiveUpdate,
+  planNoteEntries,
   readExchangeArchiveFiles,
   type BackupTarget,
+  type EntryBlockReason,
   type ExchangeApplyTarget,
   type ExchangeArchive,
   type ExchangeImportPlan,
@@ -30,6 +34,11 @@ import {
   type ExchangeUpdatePlanTarget,
   type ExchangeUpdateResult,
   type ExchangeUpdateTarget,
+  type NoteEntryPlan,
+  type NoteUpdate,
+  type NoteUpdatePlanTarget,
+  type NoteUpdateTarget,
+  type RecordableUpdate,
   type UpdateBlockReason,
   JsonImportOptionsSchema,
   MarkdownImportOptionsSchema,
@@ -105,11 +114,11 @@ export const importCommand = new Command('import')
   )
   .option(
     '--update',
-    'Archives only: update notes that already exist, and create the rest'
+    'Archives and JSON exports: update notes that already exist, and create the rest'
   )
   .option(
     '--overwrite-newer',
-    'With --update: also overwrite notes edited in Anki after the archive was created'
+    'With --update, archives only: also overwrite notes edited in Anki after the archive was created'
   )
   .option('-y, --yes', 'With --update: skip the confirmation prompt')
   .option(
@@ -139,9 +148,15 @@ export const importCommand = new Command('import')
         process.exitCode = 1;
         return;
       }
-      if (options.update && format !== 'archive') {
-        console.error('❌ --update applies to exchange archives (.zip) only.');
+      if (options.update && format !== 'archive' && format !== 'json') {
+        console.error(
+          '❌ --update applies to exchange archives (.zip) and JSON exports only.'
+        );
         process.exitCode = 1;
+        return;
+      }
+      if (options.update && format === 'json') {
+        await runJsonUpdate(absolutePath, options, new AnkiClient());
         return;
       }
       if (format === 'archive') {
@@ -419,6 +434,69 @@ export async function runArchiveImport(
   }
 }
 
+type UpdateOptions = Pick<ImportOptions, 'yes' | 'backup'>;
+
+/**
+ * Everything that comes before existing notes are changed: asking, backing up
+ * their decks if wanted, and recording the old text for an undo. Returns
+ * undefined, having said why, when nothing may be written.
+ */
+async function prepareUpdates(
+  updates: RecordableUpdate[],
+  source: string,
+  options: UpdateOptions,
+  target: BackupTarget,
+  confirm: (message: string) => Promise<boolean>
+): Promise<{ recordId?: string } | undefined> {
+  const count = updates.length;
+  if (count === 0) {
+    return {};
+  }
+  if (!options.yes) {
+    const question = `Change ${count} existing note${count === 1 ? '' : 's'}? ${options.backup ? 'Their decks are backed up first' : 'note undo can put the replaced text back'}`;
+    if (!(await confirm(question))) {
+      console.log('\nCancelled. Nothing was written.');
+      return undefined;
+    }
+  }
+  if (options.backup) {
+    console.log('\n💾 Backing up...');
+    try {
+      const decks = await decksOfNotes(
+        updates.map(update => update.targetNoteId),
+        target
+      );
+      for (const backup of await backUpDecks(decks, options.backup, target)) {
+        console.log(`  ${backup.deck} → ${backup.path}`);
+        if (backup.missingCards > 0) {
+          console.log(`  ⚠️  ${missingCardsWarning(backup)}`);
+        }
+      }
+    } catch (error) {
+      console.error(
+        `❌ The backup failed, so no note was changed: ${describeError(error)}`
+      );
+      process.exitCode = 1;
+      return undefined;
+    }
+  }
+  try {
+    return { recordId: saveUpdateRecord(createUpdateRecord(updates, source)) };
+  } catch (error) {
+    console.error(
+      `❌ The old text could not be saved for an undo, so no note was changed: ${describeError(error)}`
+    );
+    process.exitCode = 1;
+    return undefined;
+  }
+}
+
+const sayHowToUndo = (recordId: string | undefined) => {
+  if (recordId) {
+    console.log(`   To put the old text back: ankiniki note undo ${recordId}`);
+  }
+};
+
 /**
  * Updates existing notes from an archive and creates the rest, after showing
  * the changes and asking for those that replace something.
@@ -458,55 +536,22 @@ export async function runArchiveUpdate(
     console.log('\n✅ No conflicts. Run without --preview to update.');
     return;
   }
-  if (updates > 0 && !options.yes) {
-    const question = `Change ${updates} existing note${updates === 1 ? '' : 's'}? ${options.backup ? 'Their decks are backed up first' : 'note undo can put the replaced text back'}`;
-    if (!(await confirm(question))) {
-      console.log('\nCancelled. Nothing was written.');
-      return;
-    }
-  }
-  if (updates > 0 && options.backup) {
-    console.log('\n💾 Backing up...');
-    try {
-      const decks = await decksOfNotes(
-        plan.updates.map(update => update.targetNoteId),
-        target
-      );
-      for (const backup of await backUpDecks(decks, options.backup, target)) {
-        console.log(`  ${backup.deck} → ${backup.path}`);
-        if (backup.missingCards > 0) {
-          console.log(`  ⚠️  ${missingCardsWarning(backup)}`);
-        }
-      }
-    } catch (error) {
-      console.error(
-        `❌ The backup failed, so no note was changed: ${describeError(error)}`
-      );
-      process.exitCode = 1;
-      return;
-    }
-  }
-
-  let recordId: string | undefined;
-  if (updates > 0) {
-    try {
-      recordId = saveUpdateRecord(createUpdateRecord(plan.updates, source));
-    } catch (error) {
-      console.error(
-        `❌ The old text could not be saved for an undo, so no note was changed: ${describeError(error)}`
-      );
-      process.exitCode = 1;
-      return;
-    }
+  const ready = await prepareUpdates(
+    plan.updates,
+    source,
+    options,
+    target,
+    confirm
+  );
+  if (!ready) {
+    return;
   }
 
   console.log('\n✍️  Writing to Anki...');
   const result = await applyExchangeArchiveUpdate(archive, plan, target);
   console.log(`  Updated ${result.notesUpdated.length} note(s)`);
   displayArchiveResult(result);
-  if (recordId) {
-    console.log(`   To put the old text back: ankiniki note undo ${recordId}`);
-  }
+  sayHowToUndo(ready.recordId);
   if (result.failure) {
     process.exitCode = 1;
   }
@@ -522,6 +567,15 @@ const BLOCK_REASONS: Record<UpdateBlockReason, string> = {
     'AnkiConnect does not say when it was edited (--overwrite-newer replaces it)',
 };
 
+function displayFieldChanges(fields: NoteUpdate['fields']): void {
+  for (const { name, before, after } of fields) {
+    const [old, replacement] = excerpts(before, after);
+    console.log(
+      `       ${name}:\n         - ${old}\n         + ${replacement}`
+    );
+  }
+}
+
 function displayUpdatePlan(plan: ExchangeUpdatePlan): void {
   displayArchivePlan(plan.create);
   console.log(
@@ -531,18 +585,145 @@ function displayUpdatePlan(plan: ExchangeUpdatePlan): void {
     console.log(
       `    ✏️  note ${update.noteId} → ${update.targetNoteId} in Anki (same ${update.matchedBy === 'id' ? 'note ID' : 'first field'})`
     );
-    for (const { name, before, after } of update.fields) {
-      const [old, replacement] = excerpts(before, after);
-      console.log(
-        `       ${name}:\n         - ${old}\n         + ${replacement}`
-      );
-    }
+    displayFieldChanges(update.fields);
     if (update.tagsToAdd.length > 0) {
       console.log(`       tags: + ${update.tagsToAdd.join(', ')}`);
     }
   }
   for (const { noteId, reason } of plan.blocked) {
     console.log(`    ❌ note ${noteId}: ${BLOCK_REASONS[reason]}`);
+  }
+}
+
+// ── Edited JSON export ──────────────────────────────────────────────────────
+
+const ENTRY_BLOCK_REASONS: Record<EntryBlockReason, string> = {
+  'repeated-id': 'the file has this note more than once',
+  missing:
+    'no longer in Anki. Remove the entry, or its noteId to add it as a new note',
+  'other-model': 'this note has another model in Anki',
+  'unknown-field': 'the note does not have these fields',
+  'empty-first-field': 'the first field cannot be empty',
+  'no-model': 'the model does not exist in Anki',
+  'field-mismatch': 'a new note needs exactly the fields of its model',
+  'repeated-entry': 'the first field is the same as in an earlier new entry',
+  'duplicate-or-empty':
+    'Anki reports a duplicate or empty first field. If it was added before, export again to get its noteId',
+};
+
+/** IDs listed before the rest is only counted. */
+const LISTED_IDS = 10;
+
+/**
+ * Brings Anki in line with an edited JSON export: changes the notes whose ID
+ * the file has, and adds the entries without one.
+ */
+export async function runJsonUpdate(
+  filePath: string,
+  options: ImportOptions,
+  target: NoteUpdatePlanTarget & NoteUpdateTarget & BackupTarget,
+  confirm: (message: string) => Promise<boolean> = askInTerminal
+): Promise<void> {
+  if (options.overwriteNewer) {
+    throw new Error(
+      '--overwrite-newer applies to exchange archives only: a JSON export does not say when it was made.'
+    );
+  }
+  if (options.deck || options.deckName || options.tags || options.mapping) {
+    throw new Error(
+      '--deck, --deck-name, --tags and --mapping do not apply to --update.'
+    );
+  }
+  let data: unknown;
+  try {
+    data = JSON.parse(fs.readFileSync(filePath, 'utf-8'));
+  } catch {
+    throw new Error('Invalid JSON format in import file');
+  }
+  const previewOnly = Boolean(options.preview || options.dryRun);
+  const plan = await planNoteEntries(parseNoteEntries(data), target);
+  displayEntryPlan(plan);
+  if (!plan.canApply) {
+    console.log(
+      previewOnly
+        ? '\n⚠️  Resolve the entries above before the update can be applied.'
+        : '\n⚠️  Nothing was written. Resolve the entries above and try again.'
+    );
+    process.exitCode = 1;
+    return;
+  }
+  if (plan.updates.length + plan.creates.length === 0) {
+    console.log('\n✅ Nothing to write: Anki already has all of this.');
+    return;
+  }
+  if (previewOnly) {
+    console.log('\n✅ Run without --preview to update.');
+    return;
+  }
+  const ready = await prepareUpdates(
+    plan.updates,
+    path.basename(filePath),
+    options,
+    target,
+    confirm
+  );
+  if (!ready) {
+    return;
+  }
+
+  console.log('\n✍️  Writing to Anki...');
+  const { updated, created, failure } = await applyNoteEntries(plan, target);
+  console.log(
+    `  Updated ${updated.length} note(s), added ${created.length} note(s)`
+  );
+  if (failure) {
+    console.error(`\n❌ Update stopped at ${failure.item}: ${failure.message}`);
+    console.error(
+      '   Everything counted above was written and is not rolled back.'
+    );
+    process.exitCode = 1;
+  } else {
+    console.log('\n✅ Update complete.');
+  }
+  if (created.length > 0) {
+    console.log(
+      '   Export again before the next update, so that the new notes have their noteId.'
+    );
+  }
+  sayHowToUndo(ready.recordId);
+}
+
+function displayEntryPlan(plan: NoteEntryPlan): void {
+  console.log(
+    `\n📋 Update plan: ${plan.updates.length} to update, ${plan.creates.length} to add, ${plan.unchanged.length} unchanged, ${plan.blocked.length} blocked`
+  );
+  for (const update of plan.updates) {
+    console.log(`    ✏️  note ${update.targetNoteId}`);
+    displayFieldChanges(update.fields);
+    if (update.tagsToRemove.length > 0) {
+      console.log(`       tags: - ${update.tagsToRemove.join(', ')}`);
+    }
+    if (update.tagsToAdd.length > 0) {
+      console.log(`       tags: + ${update.tagsToAdd.join(', ')}`);
+    }
+  }
+  for (const { entry, record } of plan.creates) {
+    const isNew = plan.decksToCreate.includes(record.deckName);
+    console.log(
+      `    ➕ entry ${entry} → ${record.deckName}${isNew ? ' (new deck)' : ''}: ${excerpts('', Object.values(record.fields)[0])[1]}`
+    );
+  }
+  for (const { entry, noteId, reason, detail } of plan.blocked) {
+    console.log(
+      `    ❌ entry ${entry}${noteId === undefined ? '' : ` (note ${noteId})`}: ${ENTRY_BLOCK_REASONS[reason]}${detail ? ` (${detail})` : ''}`
+    );
+  }
+  const others = plan.notInFile;
+  if (others.length > 0) {
+    const rest = others.length - LISTED_IDS;
+    console.log(
+      `  ℹ️  ${others.length} note(s) in these decks are not in the file and stay as they are: ${others.slice(0, LISTED_IDS).join(', ')}${rest > 0 ? ` and ${rest} more` : ''}`
+    );
   }
 }
 

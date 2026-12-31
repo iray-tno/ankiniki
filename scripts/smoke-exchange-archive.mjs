@@ -164,6 +164,8 @@ const emptyAnki = createServer(async (req, res) => {
     res.end(JSON.stringify({ result, error }));
   };
   switch (action) {
+    case 'version':
+      return reply(6);
     case 'apiReflect':
       return reply({ scopes: ['actions'], actions: params.actions });
     case 'deckNames':
@@ -236,6 +238,13 @@ const emptyAnki = createServer(async (req, res) => {
     }
     case 'findNotes': {
       const query = params.query.replace(/\\(.)/g, '$1');
+      const [, deck] = /^deck:"(.*)"$/.exec(query) ?? [];
+      if (deck !== undefined) {
+        const found = target.cards.filter(c =>
+          `${c.deckName}::`.startsWith(`${deck}::`)
+        );
+        return reply([...new Set(found.map(c => c.note))]);
+      }
       const [, prefix] = /^"ContentId:(.*)\*"$/.exec(query) ?? [];
       return reply(
         target.notes
@@ -247,13 +256,19 @@ const emptyAnki = createServer(async (req, res) => {
           .map(n => n.noteId)
       );
     }
-    case 'updateNote':
-    case 'updateNoteFields':
-      Object.assign(
-        target.notes.find(n => n.noteId === params.note.id).fields,
-        params.note.fields
+    case 'modelFieldNames':
+      return reply(
+        target.models
+          .find(m => m.name === params.modelName)
+          .flds.map(field => field.name)
       );
+    case 'updateNote':
+    case 'updateNoteFields': {
+      const note = target.notes.find(n => n.noteId === params.note.id);
+      Object.assign(note.fields, params.note.fields);
+      if (params.note.tags) note.tags = params.note.tags;
       return reply(null);
+    }
     case 'notesInfo':
       return reply(
         params.notes.map(id => ({
@@ -435,6 +450,39 @@ try {
     error => error.code === 1 && /need --update/.test(error.stderr)
   );
 
+  // An edited JSON export changes its notes and adds the entries without an ID.
+  const exported = join(scratch, 'notes.json');
+  await cli(
+    ['export', 'Programming::Basics', exported, '--format', 'json'],
+    targetConfig
+  );
+  const importJson = (...args) =>
+    cli(['note', 'import', exported, '--update', ...args], targetConfig);
+  assert.match((await importJson()).stdout, /Nothing to write/);
+  const beforeJson = structuredClone(target.notes);
+  const records = JSON.parse(readFileSync(exported, 'utf8'));
+  const edited = records.find(n => n.noteId === target.notes[0].noteId);
+  edited.fields.Back = 'from JSON';
+  edited.tags = ['json'];
+  const { noteId: _, ...added } = structuredClone(edited);
+  added.fields.Front = 'added from JSON';
+  writeFileSync(exported, JSON.stringify([...records, added]));
+  await importJson('--preview');
+  assert.deepEqual(target.notes, beforeJson);
+  assert.match(
+    (await importJson('--yes')).stdout,
+    /Updated 1 note\(s\), added 1 note\(s\)/
+  );
+  assert.equal(target.notes[0].fields.Back, 'from JSON');
+  assert.deepEqual(target.notes[0].tags, ['json']);
+  assert.equal(target.notes.at(-1).fields.Front, 'added from JSON');
+  await cli(['note', 'undo', '--yes'], targetConfig);
+  assert.deepEqual(target.notes[0].fields, beforeJson[0].fields);
+  assert.deepEqual(
+    [...target.notes[0].tags].sort(),
+    [...beforeJson[0].tags].sort()
+  );
+
   // A lesson goes to the same Anki in one step, and again after it changed.
   const lesson = join(scratch, 'speaking.md');
   const source = readFileSync(
@@ -480,7 +528,7 @@ try {
   assert.equal(target.notes.length, before + 4);
 
   console.log(
-    'CLI exchange archive export, import preview and import passed against isolated Anki stubs: notes, card decks, models and media round-trip, export only read, a repeated import was refused as duplicates, an update changed only the differing field, undoing it put the old text back, and a lesson was sent, changed and sent again.'
+    'CLI exchange archive export, import preview and import passed against isolated Anki stubs: notes, card decks, models and media round-trip, export only read, a repeated import was refused as duplicates, an update changed only the differing field, undoing it put the old text back, an edited JSON export did the same, and a lesson was sent, changed and sent again.'
   );
 } finally {
   await new Promise(done => fakeAnki.close(done));
