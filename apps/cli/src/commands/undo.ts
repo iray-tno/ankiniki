@@ -113,7 +113,7 @@ function displayPlan(plan: UndoPlan): void {
   console.log(
     `  ${plan.undos.length} to change back, ${plan.unchanged.length} already as before, ${plan.skipped.length} left alone`
   );
-  for (const { noteId, fields, tagsToRemove } of plan.undos) {
+  for (const { noteId, fields, tagsToRemove, tagsToAdd } of plan.undos) {
     console.log(`    ✏️  note ${noteId}`);
     for (const { name, before, after } of fields) {
       const [now, restored] = excerpts(before, after);
@@ -121,6 +121,9 @@ function displayPlan(plan: UndoPlan): void {
     }
     if (tagsToRemove.length > 0) {
       console.log(`       tags: - ${tagsToRemove.join(', ')}`);
+    }
+    if (tagsToAdd.length > 0) {
+      console.log(`       tags: + ${tagsToAdd.join(', ')}`);
     }
   }
   for (const note of plan.skipped) {

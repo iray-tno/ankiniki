@@ -9,9 +9,13 @@ import type { NoteUpdate } from './anki-exchange-update';
  */
 export const UpdateRecordSchema = z.object({
   format: z.literal('ankiniki-update-record'),
-  version: z.literal(1),
+  /**
+   * 2 when the update removed tags. An app that only knows 1 would forget them
+   * and still call the update undone.
+   */
+  version: z.union([z.literal(1), z.literal(2)]),
   createdAt: z.iso.datetime(),
-  /** Name of the archive the update came from. */
+  /** Name of the file the update came from. */
   source: z.string(),
   /** Set once nothing of this update is left to undo. */
   undoneAt: z.iso.datetime().optional(),
@@ -23,6 +27,7 @@ export const UpdateRecordSchema = z.object({
           z.object({ name: z.string(), before: z.string(), after: z.string() })
         ),
         tagsAdded: z.array(z.string()),
+        tagsRemoved: z.array(z.string()).optional(),
       })
     )
     .min(1),
@@ -31,11 +36,18 @@ export const UpdateRecordSchema = z.object({
 export type UpdateRecord = z.infer<typeof UpdateRecordSchema>;
 type RecordedNote = UpdateRecord['notes'][number];
 
+/** What is recorded of an update, whichever kind of file it came from. */
+export type RecordableUpdate = Pick<
+  NoteUpdate,
+  'targetNoteId' | 'fields' | 'tagsToAdd'
+> & { tagsToRemove?: string[] };
+
 export interface NoteUndo {
   noteId: number;
   /** `before` is the text now in Anki, `after` the text put back. */
   fields: Array<{ name: string; before: string; after: string }>;
   tagsToRemove: string[];
+  tagsToAdd: string[];
   /** The tags of the note afterwards. */
   tags: string[];
 }
@@ -69,20 +81,23 @@ const same = (a: string | undefined, b: string) =>
   a !== undefined && a.normalize('NFC') === b.normalize('NFC');
 
 export function createUpdateRecord(
-  updates: NoteUpdate[],
+  updates: RecordableUpdate[],
   source: string,
   now = new Date()
 ): UpdateRecord {
   return {
     format: 'ankiniki-update-record',
-    version: 1,
+    version: updates.some(update => update.tagsToRemove?.length) ? 2 : 1,
     createdAt: now.toISOString(),
     source,
-    notes: updates.map(({ targetNoteId, fields, tagsToAdd }) => ({
-      noteId: targetNoteId,
-      fields,
-      tagsAdded: tagsToAdd,
-    })),
+    notes: updates.map(
+      ({ targetNoteId, fields, tagsToAdd, tagsToRemove = [] }) => ({
+        noteId: targetNoteId,
+        fields,
+        tagsAdded: tagsToAdd,
+        ...(tagsToRemove.length > 0 ? { tagsRemoved: tagsToRemove } : {}),
+      })
+    ),
   };
 }
 
@@ -113,13 +128,21 @@ function planNote(
   }
   // Anki ignores case when comparing tags.
   const added = new Set(recorded.tagsAdded.map(tag => tag.toLowerCase()));
+  const present = new Set(note.tags.map(tag => tag.toLowerCase()));
+  const tagsToAdd = (recorded.tagsRemoved ?? []).filter(
+    tag => !present.has(tag.toLowerCase())
+  );
   return {
     noteId,
     fields: recorded.fields
       .filter(field => !same(now(field.name), field.before))
       .map(({ name, before }) => ({ name, before: now(name)!, after: before })),
     tagsToRemove: note.tags.filter(tag => added.has(tag.toLowerCase())),
-    tags: note.tags.filter(tag => !added.has(tag.toLowerCase())),
+    tagsToAdd,
+    tags: [
+      ...note.tags.filter(tag => !added.has(tag.toLowerCase())),
+      ...tagsToAdd,
+    ],
   };
 }
 
@@ -146,7 +169,12 @@ export async function planUpdateUndo(
     const planned = planNote(recorded, notes.get(recorded.noteId));
     if ('reason' in planned) {
       plan.skipped.push(planned);
-    } else if (planned.fields.length + planned.tagsToRemove.length === 0) {
+    } else if (
+      planned.fields.length +
+        planned.tagsToRemove.length +
+        planned.tagsToAdd.length ===
+      0
+    ) {
       plan.unchanged.push(planned.noteId);
     } else {
       plan.undos.push(planned);
@@ -171,7 +199,7 @@ export async function applyUpdateUndo(
     );
   }
   for (const undo of plan.undos) {
-    const { noteId, fields, tagsToRemove, tags } = undo;
+    const { noteId, fields, tagsToRemove, tagsToAdd, tags } = undo;
     try {
       const recorded = record.notes.find(note => note.noteId === noteId)!;
       const current = await planUpdateUndo(
@@ -187,7 +215,7 @@ export async function applyUpdateUndo(
       await target.updateNote({
         id: noteId,
         fields: Object.fromEntries(fields.map(f => [f.name, f.after])),
-        ...(tagsToRemove.length > 0 ? { tags } : {}),
+        ...(tagsToRemove.length + tagsToAdd.length > 0 ? { tags } : {}),
       });
       // AnkiConnect reports success even when an open editor keeps the old text.
       const [written] = await target.notesInfo([noteId]);

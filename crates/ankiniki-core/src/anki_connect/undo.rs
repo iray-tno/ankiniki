@@ -50,7 +50,7 @@ async fn undo_note(
         .collect();
     let mut note = json!({ "id": undo.note_id, "fields": fields });
     // Removing tags by name would, in some versions, also take their subtags.
-    if !undo.tags_to_remove.is_empty() {
+    if !undo.tags_to_remove.is_empty() || !undo.tags_to_add.is_empty() {
         note["tags"] = json!(undo.tags);
     }
     client

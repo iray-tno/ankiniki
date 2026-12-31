@@ -37,6 +37,11 @@ function UndoDetails({ plan }: { plan: UndoPlan }) {
               <strong>Tags to remove:</strong> {undo.tagsToRemove.join(', ')}
             </p>
           )}
+          {undo.tagsToAdd.length > 0 && (
+            <p>
+              <strong>Tags to put back:</strong> {undo.tagsToAdd.join(', ')}
+            </p>
+          )}
         </article>
       ))}
       {plan.undos.length > shown && (

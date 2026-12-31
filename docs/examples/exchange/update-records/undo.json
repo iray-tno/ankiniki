@@ -1,7 +1,7 @@
 {
   "record": {
     "format": "ankiniki-update-record",
-    "version": 1,
+    "version": 2,
     "createdAt": "2026-12-25T01:02:03.456Z",
     "source": "archive.zip",
     "notes": [
@@ -28,7 +28,14 @@
         "noteId": 5,
         "fields": [{ "name": "Back", "before": "が old", "after": "が new" }],
         "tagsAdded": []
-      }
+      },
+      {
+        "noteId": 6,
+        "fields": [],
+        "tagsAdded": ["new"],
+        "tagsRemoved": ["Gone", "Kept"]
+      },
+      { "noteId": 7, "fields": [], "tagsAdded": [], "tagsRemoved": ["back"] }
     ]
   },
   "anki": [
@@ -67,6 +74,20 @@
       "fields": { "Back": { "value": "が new", "order": 0 } },
       "tags": [],
       "cards": [15]
+    },
+    {
+      "noteId": 6,
+      "modelName": "Basic",
+      "fields": { "Front": { "value": "x", "order": 0 } },
+      "tags": ["kept", "new"],
+      "cards": [16]
+    },
+    {
+      "noteId": 7,
+      "modelName": "Basic",
+      "fields": { "Front": { "value": "x", "order": 0 } },
+      "tags": ["Back"],
+      "cards": [17]
     }
   ],
   "plan": {
@@ -75,16 +96,25 @@
         "noteId": 1,
         "fields": [{ "name": "Back", "before": "new back", "after": "old back" }],
         "tagsToRemove": ["code"],
+        "tagsToAdd": [],
         "tags": ["code::js", "mine"]
       },
       {
         "noteId": 5,
         "fields": [{ "name": "Back", "before": "が new", "after": "が old" }],
         "tagsToRemove": [],
+        "tagsToAdd": [],
         "tags": []
+      },
+      {
+        "noteId": 6,
+        "fields": [],
+        "tagsToRemove": ["new"],
+        "tagsToAdd": ["Gone"],
+        "tags": ["kept", "Gone"]
       }
     ],
-    "unchanged": [4],
+    "unchanged": [4, 7],
     "skipped": [
       { "noteId": 2, "reason": "edited", "fields": ["Back"] },
       { "noteId": 3, "reason": "missing" }
