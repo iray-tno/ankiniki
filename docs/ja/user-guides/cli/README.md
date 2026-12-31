@@ -412,7 +412,7 @@ ankiniki content push lesson.md --deck "English::Speaking" --preview
 ankiniki content push lesson.md --deck "English::Speaking"
 ```
 
-[教材](../../../reference/content-package.md)の新しい項目を足し、変わった項目は前後を見せてから文章を置き換える（`--yes`で確認を省略）。学習の予定は変わらない。教材から消した項目は、名前を挙げるだけで消さない。Ankiが動いている必要がある。Ankiなしで学習するには、`content export lesson.md lesson.zip`で作ったファイルを、デスクトップの **On this computer** に足す。
+[教材](../../../reference/content-package.md)の新しい項目を教材の順に足し、変わった項目は前後を見せてから文章を置き換える（`--yes`で確認を省略）。学習の予定は変わらない。教材から消した項目は、名前を挙げるだけで消さない。Ankiが動いている必要がある。Ankiなしで学習するには、`content export lesson.md lesson.zip`で作ったファイルを、デスクトップの **On this computer** に足す。
 
 ---
 

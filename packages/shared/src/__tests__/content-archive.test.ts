@@ -16,6 +16,7 @@ import {
 } from '../anki-exchange-update';
 import {
   contentArchiveInput,
+  inLessonOrder,
   keepNoteTypeLooks,
   practicesOnlyInAnki,
 } from '../content-archive';
@@ -109,9 +110,12 @@ describe('sending a lesson to Anki', () => {
     const { anki, state } = fakeAnki();
     const send = async (content: AnyContentPackage) => {
       const source = await keepNoteTypeLooks(
-        readExchangeArchiveFiles(
-          buildExchangeArchiveFiles(archive(content), sha256),
-          sha256
+        inLessonOrder(
+          readExchangeArchiveFiles(
+            buildExchangeArchiveFiles(archive(content), sha256),
+            sha256
+          ),
+          content
         ),
         anki
       );
@@ -142,6 +146,22 @@ describe('sending a lesson to Anki', () => {
     expect(result!.notesUpdated).toHaveLength(1);
     expect(result!.notesAdded).toHaveLength(1);
     expect(state.notes.size).toBe(4);
+  });
+
+  it('adds new notes in the order of the lesson, after the others', async () => {
+    const { state, send } = await sent();
+    const items = () =>
+      [...state.notes.values()].map(n => n.fields.ContentId.split('/')[1]);
+    const first = lesson('speaking').items.map(item => item.itemId);
+    expect(items()).toEqual(first);
+
+    const next = lesson('speaking') as Lesson;
+    const added = ['q1', 'q2', 'q3', 'q4', 'q5'];
+    next.items.unshift(
+      ...added.map(itemId => ({ ...structuredClone(next.items[0]), itemId }))
+    );
+    await send(next);
+    expect(items()).toEqual([...first, ...added]);
   });
 
   it('leaves the look of the cards to the user', async () => {
