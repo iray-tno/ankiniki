@@ -1,5 +1,10 @@
 import path from 'node:path';
 import { Command, InvalidArgumentError } from 'commander';
+import {
+  draftAudioLesson,
+  formatDraft,
+  type AudioDraftOptions,
+} from '../audio-draft';
 import { formatSplit, parseClips, splitAudio } from '../audio-split';
 import {
   buildContentFromMarkdown,
@@ -21,6 +26,7 @@ import {
   formatContentDiff,
   type ContentDiffCommandOptions,
 } from '../content-diff';
+import { defaultSpeechDir, localTranscriber } from '../speech';
 import { exportContentWeb, type ContentWebExportOptions } from '../content-web';
 
 export {
@@ -52,6 +58,22 @@ function seconds(text: string): number {
     throw new InvalidArgumentError('Use seconds from 0 to 60.');
   }
   return value;
+}
+
+function threadCount(text: string): number {
+  const value = Number(text);
+  if (!/^\d+$/.test(text) || value < 1 || value > 64) {
+    throw new InvalidArgumentError('Use a whole number from 1 to 64.');
+  }
+  return value;
+}
+
+interface DraftAudioOptions extends AudioDraftOptions {
+  language: string;
+  model: string;
+  threads: number;
+  speechDir: string;
+  json?: boolean;
 }
 
 interface SplitAudioOptions {
@@ -148,6 +170,72 @@ export function createContentCommand(): Command {
         }
       }
     );
+  command
+    .command('draft-audio')
+    .description(
+      'Write a draft lesson.md for a folder of MP3 clips, with speech recognition on this computer'
+    )
+    .argument(
+      '<folder>',
+      'Folder of .mp3 clips, in order of name: a cue, its answer, a cue, ...'
+    )
+    .requiredOption(
+      '--package-id <id>',
+      'ID of the lesson; keep it once cards exist'
+    )
+    .option('--title <text>', 'Title (default: name of the folder)')
+    .option('--single', 'Each clip is an item of its own: hear it, say it')
+    .option(
+      '--prompt <text>',
+      'Shown while the cue plays',
+      'Listen and respond.'
+    )
+    .option(
+      '--response-seconds <seconds>',
+      'Time to answer, 0 for no limit',
+      seconds,
+      3
+    )
+    .option(
+      '--compare <folder>',
+      'Another reading of the same clips; differences are listed for checking'
+    )
+    .option(
+      '--corrections <file>',
+      'JSON of { "heard": "correct" } (default: corrections.json in the folder)'
+    )
+    .option('--language <code>', 'Language spoken in the clips', 'en')
+    .option(
+      '--model <name>',
+      'Whisper model on huggingface.co, in ONNX format',
+      'onnx-community/whisper-small'
+    )
+    .option('--threads <count>', 'CPU threads to use', threadCount, 1)
+    .option(
+      '--speech-dir <folder>',
+      'Where the speech package and models are',
+      defaultSpeechDir()
+    )
+    .option('--force', 'Replace an existing lesson.md, with your edits in it')
+    .option('--json', 'Write a JSON summary; failures are JSON on stderr')
+    .action(async (folder: string, options: DraftAudioOptions) => {
+      // Standard output is for the summary.
+      const log = (message: string) => console.error(message);
+      try {
+        const draft = await draftAudioLesson(
+          folder,
+          options,
+          options,
+          () => localTranscriber(options, log),
+          options.json ? () => {} : log
+        );
+        console.log(
+          options.json ? JSON.stringify(draft, null, 2) : formatDraft(draft)
+        );
+      } catch (error) {
+        fail(error, options.json);
+      }
+    });
   command
     .command('validate')
     .description(

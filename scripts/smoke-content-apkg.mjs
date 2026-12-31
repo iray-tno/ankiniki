@@ -141,8 +141,39 @@ try {
   assert.equal(runCli(split, 0).clips.length, 2);
   assert.equal(fs.readdirSync(clips).length, 2);
   runCli(split, 1);
+  // A stand-in for the speech package: the real one is 300 MB and a model.
+  const speechDir = path.join(workspace, 'speech');
+  const draft = [
+    'draft-audio',
+    clips,
+    '--package-id',
+    'smoke.draft',
+    '--speech-dir',
+    speechDir,
+    '--json',
+  ];
+  runCli(draft, 1);
+  const speechPackage = path.join(
+    speechDir,
+    'node_modules/@huggingface/transformers'
+  );
+  fs.mkdirSync(speechPackage, { recursive: true });
+  fs.writeFileSync(
+    path.join(speechPackage, 'index.js'),
+    `exports.env = {};
+exports.pipeline = async () => async samples => ({ text: ' Heard ' + samples.length });`
+  );
+  assert.equal(runCli(draft, 0).items, 1);
+  const drafted = path.join(clips, 'lesson.md');
+  assert.match(fs.readFileSync(drafted, 'utf8'), /### Answer\n\nHeard \d+\n/);
+  runCli(draft, 1);
+  const draftZip = path.join(workspace, 'draft.zip');
+  assert.equal(
+    runCli(['export', drafted, draftZip, '--json'], 0).mediaCount,
+    2
+  );
   console.log(
-    'CLI lesson build, validation, diff, APKG/Web export, reproducibility, overwrite refusal, private publication refusal and audio splitting passed.'
+    'CLI lesson build, validation, diff, APKG/Web export, reproducibility, overwrite refusal, private publication refusal, audio splitting and drafting passed.'
   );
 } finally {
   const relative = path.relative(scratch, workspace);

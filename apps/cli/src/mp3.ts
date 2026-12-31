@@ -102,3 +102,20 @@ export function readMp3(bytes: Uint8Array): Mp3 {
   }
   return { frames, frameSeconds: format.samples / format.sampleRate };
 }
+
+const FRAMES_AT_ONCE = 512;
+
+/** The sound in pieces: an hour of it at once would take a gigabyte. */
+export async function* decodeMp3({ frames }: Mp3) {
+  const { MPEGDecoder } = await import('mpg123-decoder');
+  // Gapless playback would shift the sound against the frames.
+  const decoder = new MPEGDecoder({ enableGapless: false });
+  await decoder.ready;
+  try {
+    for (let i = 0; i < frames.length; i += FRAMES_AT_ONCE) {
+      yield decoder.decodeFrames(frames.slice(i, i + FRAMES_AT_ONCE));
+    }
+  } finally {
+    decoder.free();
+  }
+}
