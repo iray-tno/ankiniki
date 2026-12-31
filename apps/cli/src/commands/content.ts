@@ -1,5 +1,6 @@
 import path from 'node:path';
-import { Command } from 'commander';
+import { Command, InvalidArgumentError } from 'commander';
+import { formatSplit, parseClips, splitAudio } from '../audio-split';
 import {
   buildContentFromMarkdown,
   type ContentBuildOptions,
@@ -37,6 +38,33 @@ function fail(error: unknown, json?: boolean) {
   process.exitCode = 1;
 }
 
+function decibels(text: string): number {
+  const value = Number(text);
+  if (text.trim() === '' || !(value < 0 && value >= -120)) {
+    throw new InvalidArgumentError('Use a number from -120 to below 0.');
+  }
+  return value;
+}
+
+function seconds(text: string): number {
+  const value = Number(text);
+  if (text.trim() === '' || !(value >= 0 && value <= 60)) {
+    throw new InvalidArgumentError('Use seconds from 0 to 60.');
+  }
+  return value;
+}
+
+interface SplitAudioOptions {
+  threshold: number;
+  minSilence: number;
+  padBefore: number;
+  padAfter: number;
+  clips?: string;
+  preview?: boolean;
+  force?: boolean;
+  json?: boolean;
+}
+
 export function createContentCommand(): Command {
   const command = new Command('content').description(
     'Build, validate and export reusable lesson content offline'
@@ -62,6 +90,58 @@ export function createContentCommand(): Command {
             options.json
               ? JSON.stringify(summary, null, 2)
               : `Built ${summary.packageId} (revision ${summary.revision}): ${summary.itemCount} items, ${summary.activityCount} activities, ${summary.assetCount} verified audio assets -> ${summary.outputPath}`
+          );
+        } catch (error) {
+          fail(error, options.json);
+        }
+      }
+    );
+  command
+    .command('split-audio')
+    .description(
+      'Cut an MP3 recording at its silences into clips, without encoding it again'
+    )
+    .argument('<file>', 'Path to an .mp3 file')
+    .argument('<outputDir>', 'Folder for the clips')
+    .option('--preview', 'List the spoken parts and clips without writing')
+    .option(
+      '--threshold <dB>',
+      'Sound quieter than this is silence; negative, 0 is the loudest possible',
+      decibels,
+      -42
+    )
+    .option(
+      '--min-silence <seconds>',
+      'Shorter silences do not end a part',
+      seconds,
+      0.4
+    )
+    .option('--pad-before <seconds>', 'Kept before each part', seconds, 0.3)
+    .option('--pad-after <seconds>', 'Kept after each part', seconds, 0.4)
+    .option(
+      '--clips <list>',
+      'Which parts to save; + joins parts, as in 1+2,3 (default: each part)'
+    )
+    .option('--force', 'Replace existing clips')
+    .option('--json', 'Write a JSON summary; failures are JSON on stderr')
+    .action(
+      async (
+        filePath: string,
+        outputDir: string,
+        options: SplitAudioOptions
+      ) => {
+        try {
+          const result = await splitAudio(filePath, outputDir, {
+            ...options,
+            clips:
+              options.clips === undefined
+                ? undefined
+                : parseClips(options.clips),
+          });
+          console.log(
+            options.json
+              ? JSON.stringify(result, null, 2)
+              : formatSplit(result, options.preview === true)
           );
         } catch (error) {
           fail(error, options.json);
