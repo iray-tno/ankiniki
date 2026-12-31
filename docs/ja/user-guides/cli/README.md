@@ -410,6 +410,45 @@ ankiniki content split-audio track.mp3 clips --clips 1+2,3,4+5 # 選んでつな
 
 ---
 
+## `content draft-audio` — 録音から教材の下書きを作る
+
+```bash
+ankiniki content split-audio track.mp3 clips --clips 1+2,3,4+5,6
+ankiniki content draft-audio clips --package-id my.drills.unit-1
+# clips/lesson.md を読んで直してから
+ankiniki content push clips/lesson.md --deck "English::Drills"
+```
+
+音声2つごとに`audio-response`の項目を1つ作り、`clips/lesson.md`に書く。ファイル名の順に、問い・答え・問い・答え…と並べておく。文章は、手元のPCで動く音声認識が書く。**あくまで下書き**で、人名などをよく間違えるので、覚える前にすべて読んで確かめる。
+
+**最初に一度だけ、音声認識を入れる**（約300MB。入っていなければ、CLIがフォルダを埋めたコマンドを表示する）。
+
+```bash
+npm install --prefix ~/.ankiniki/speech @huggingface/transformers@4.4.0
+```
+
+最初の実行で、huggingface.coからモデル（約250MB）をダウンロードする。音声はPCの外に送らない。2回目からはオフラインで動く。
+
+| オプション                 | 既定                           | 説明                                                   |
+| -------------------------- | ------------------------------ | ------------------------------------------------------ |
+| `--package-id <id>`        |                                | 必須。カードを作ったあとは変えない                     |
+| `--title <文>`             | フォルダ名                     | 教材の題名                                             |
+| `--single`                 |                                | 音声1つを1項目にする（聞いて、同じことを言う）         |
+| `--prompt <文>`            | `Listen and respond.`          | 問いの音声と一緒に出す文                               |
+| `--response-seconds <秒>`  | `3`                            | 答えるまでの時間。0は制限なし                          |
+| `--compare <フォルダ>`     |                                | 同じ内容の別の読み上げ。聞き取りが違った所を一覧にする |
+| `--corrections <ファイル>` | フォルダの`corrections.json`   | `{ "聞こえた文": "正しい文" }`。毎回適用する           |
+| `--language <コード>`      | `en`                           | 音声の言語                                             |
+| `--model <名前>`           | `onnx-community/whisper-small` | ONNX形式のWhisperモデル                                |
+| `--threads <数>`           | `1`                            | 使うCPUスレッド数                                      |
+| `--speech-dir <フォルダ>`  | `~/.ankiniki/speech`           | 音声認識とモデルの置き場所                             |
+| `--force`                  |                                | `lesson.md`を置き換える。**手で直した内容も消える**    |
+| `--json`                   |                                | JSONで出力。失敗は標準エラーにJSONで出力               |
+
+聞き取った文は音声の隣の`transcripts.json`に残るので、2回目は速い。作り直しても残したい直しは`corrections.json`に書く。1つの音声は30秒まで。項目のIDはファイル名から決まるので、名前を変えると別のカードになる。
+
+---
+
 ## `content push` — 教材をAnkiに送る
 
 ```bash

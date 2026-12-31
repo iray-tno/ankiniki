@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { assertLessonOutput, writeLessonOutput } from './content-output';
-import { readMp3, type Mp3 } from './mp3';
+import { decodeMp3, readMp3, type Mp3 } from './mp3';
 
 /** Seconds from the start of the recording. */
 export interface TimeRange {
@@ -32,37 +32,26 @@ export interface SplitResult {
 }
 
 const WINDOW_SECONDS = 0.01;
-const FRAMES_AT_ONCE = 512;
 
 /** Loudness of every 10 ms in dB, of the loudest channel. */
-async function measureLoudness({ frames }: Mp3): Promise<number[]> {
-  const { MPEGDecoder } = await import('mpg123-decoder');
-  // Gapless playback would shift the sound against the frames.
-  const decoder = new MPEGDecoder({ enableGapless: false });
-  await decoder.ready;
+async function measureLoudness(mp3: Mp3): Promise<number[]> {
   const loudness: number[] = [];
   let sums: number[] = [];
   let filled = 0;
-  try {
-    // An hour of sound would take a gigabyte if it were decoded at once.
-    for (let i = 0; i < frames.length; i += FRAMES_AT_ONCE) {
-      const { channelData, samplesDecoded, sampleRate } = decoder.decodeFrames(
-        frames.slice(i, i + FRAMES_AT_ONCE)
-      );
-      const size = Math.round(sampleRate * WINDOW_SECONDS);
-      for (let at = 0; at < samplesDecoded; at++) {
-        channelData.forEach((samples, channel) => {
-          sums[channel] = (sums[channel] ?? 0) + samples[at] ** 2;
-        });
-        if (++filled === size) {
-          loudness.push(10 * Math.log10(Math.max(...sums) / size + 1e-14));
-          sums = [];
-          filled = 0;
-        }
+  for await (const { channelData, samplesDecoded, sampleRate } of decodeMp3(
+    mp3
+  )) {
+    const size = Math.round(sampleRate * WINDOW_SECONDS);
+    for (let at = 0; at < samplesDecoded; at++) {
+      channelData.forEach((samples, channel) => {
+        sums[channel] = (sums[channel] ?? 0) + samples[at] ** 2;
+      });
+      if (++filled === size) {
+        loudness.push(10 * Math.log10(Math.max(...sums) / size + 1e-14));
+        sums = [];
+        filled = 0;
       }
     }
-  } finally {
-    decoder.free();
   }
   return loudness;
 }

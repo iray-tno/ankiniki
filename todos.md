@@ -130,7 +130,8 @@ The owner uses this for two weeks before anything else is started (#242).
 
 - [x] Lessons of sentences to say, read aloud by a voice of the device.
 - [x] Cut a long MP3 recording into clips for a lesson
-      (`content split-audio`).
+      (`content split-audio`), and draft the lesson with speech recognition on
+      this computer (`content draft-audio`).
 - [x] Send a lesson to Anki in one step, or study it on this computer. Not yet
       checked with a running Anki or in the native window.
 - [x] Instructions for an AI: let the learner try first, then suggest at most

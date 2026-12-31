@@ -476,6 +476,53 @@ public repositories.
 
 ---
 
+## `content draft-audio` — Draft a lesson from recordings
+
+```bash
+ankiniki content split-audio track.mp3 clips --clips 1+2,3,4+5,6
+ankiniki content draft-audio clips --package-id my.drills.unit-1
+# read and correct clips/lesson.md, then
+ankiniki content push clips/lesson.md --deck "English::Drills"
+```
+
+Writes `clips/lesson.md` with one `audio-response` item for each pair of clips: a
+cue, then its answer, in order of file name. A speech model on your computer
+writes the text. **It is a draft**: the model makes mistakes, mostly in names, so
+read all of it before you learn from it.
+
+**Install speech recognition once** (about 300 MB; the CLI prints this command
+with your folder when it is missing):
+
+```bash
+npm install --prefix ~/.ankiniki/speech @huggingface/transformers@4.4.0
+```
+
+The first run then downloads the model from huggingface.co (about 250 MB).
+Clips never leave your computer, and later runs work offline.
+
+| Option                         | Default                          | Description                                       |
+| ------------------------------ | -------------------------------- | ------------------------------------------------- |
+| `--package-id <id>`            |                                  | Required. Keep it once cards exist                |
+| `--title <text>`               | folder name                      | Title of the lesson                               |
+| `--single`                     |                                  | Each clip is an item of its own: hear it, say it  |
+| `--prompt <text>`              | `Listen and respond.`            | Shown while the cue plays                         |
+| `--response-seconds <seconds>` | `3`                              | Time to answer, 0 for no limit                    |
+| `--compare <folder>`           |                                  | Another reading of the clips; lists what differs  |
+| `--corrections <file>`         | `corrections.json` in the folder | `{ "heard": "correct" }`, applied on every run    |
+| `--language <code>`            | `en`                             | Language spoken in the clips                      |
+| `--model <name>`               | `onnx-community/whisper-small`   | Whisper model in ONNX format                      |
+| `--threads <count>`            | `1`                              | CPU threads                                       |
+| `--speech-dir <folder>`        | `~/.ankiniki/speech`             | Speech package and models                         |
+| `--force`                      |                                  | Replace `lesson.md`, **with your edits in it**    |
+| `--json`                       |                                  | Write a JSON summary; failures are JSON on stderr |
+
+What was heard is kept in `transcripts.json` by the clips, so running it again is
+quick. Put corrections that should survive that in `corrections.json`. Clips can
+be up to 30 seconds long. Item IDs come from the file names: renaming a clip makes
+a new card.
+
+---
+
 ## `content push` — Send a lesson to Anki
 
 ```bash
