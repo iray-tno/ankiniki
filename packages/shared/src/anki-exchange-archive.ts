@@ -244,14 +244,14 @@ function decodeReference(raw: string): string {
   }
 }
 
-function isLocalReference(name: string): boolean {
+export function isLocalReference(name: string): boolean {
   return !/^([a-z][a-z0-9+.-]*:|\/\/|#)/i.test(name) && name.length > 0;
 }
 
-const SOUND_TAG = /\[sound:([^\]]+)\]/g;
-const MEDIA_ATTRIBUTE =
+export const SOUND_TAG = /\[sound:([^\]]+)\]/g;
+export const MEDIA_ATTRIBUTE =
   /<(?:img|audio|video|source|track|embed|object)\b[^>]*?\s(?:src|data)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/gi;
-const CSS_URL = /url\(\s*(?:"([^"]*)"|'([^']*)'|([^)\s]+))\s*\)/gi;
+export const CSS_URL = /url\(\s*(?:"([^"]*)"|'([^']*)'|([^)\s]+))\s*\)/gi;
 const UNDERSCORE_FILE = /["'(\s]((?:_)[^"'()\s<>]+\.[A-Za-z0-9]+)(?=["')\s])/g;
 
 function collect(text: string, pattern: RegExp, into: Set<string>): void {

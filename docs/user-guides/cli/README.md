@@ -75,6 +75,9 @@ ankiniki deck list       List all decks with card counts
 ankiniki deck create     Create a new deck
 ankiniki deck delete     Delete a deck and its cards
 
+ankiniki media check     List media files that no note uses
+ankiniki media clean     Move unused media files to Anki's trash
+
 ankiniki export          Export a deck to .apkg / CSV / JSON / exchange archive
 ankiniki bundle          Build .apkg offline (no Anki required)
 ankiniki study           In-terminal study session
@@ -567,6 +570,31 @@ stay. Items removed from the lesson are named, not deleted. Anki must be running
 To study without Anki, write an archive with
 `content export lesson.md lesson.zip` and add it on the desktop's
 **On this computer** screen.
+
+---
+
+## `media` — Find and remove unused media
+
+```bash
+ankiniki media check          # list unused lesson audio and missing files
+ankiniki media clean          # show the list, ask, then remove
+ankiniki media check --all    # every file, not only lesson audio
+```
+
+Sending a lesson whose audio changed leaves the old file in Anki. By default
+these commands look only at the audio of lessons (`ankiniki-*`), but in every note
+and note type of the open profile. `--yes` skips the question of `clean`, and
+`check --json` writes the result as JSON.
+
+Removed files go to Anki's media trash. Until you empty it, Anki's **Tools >
+Check Media > Restore Deleted** brings them back. The next sync removes them from
+AnkiWeb and your other devices.
+
+With `--all`, check the list before you agree. A file counts as used if its name
+appears anywhere, so some unused files stay. Files whose name starts with `_` and
+LaTeX images are never listed. Files are listed by mistake if a template puts their
+name together, as in `{{Word}}.mp3` (the command warns about such note types), or if
+they are only in a note you have not added yet.
 
 ---
 

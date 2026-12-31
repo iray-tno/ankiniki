@@ -331,6 +331,21 @@ export class AnkiConnectClient {
     return this.request<string | false>('retrieveMediaFile', { filename });
   }
 
+  /** Every file in the media folder. */
+  async mediaFileNames(): Promise<string[]> {
+    return this.request<string[]>('getMediaFilesNames', { pattern: '*' });
+  }
+
+  /** The media folder, on the computer where Anki runs. */
+  async mediaFolder(): Promise<string> {
+    return this.request<string>('getMediaDirPath');
+  }
+
+  /** Moves a file to Anki's media trash. Does nothing if it does not exist. */
+  async deleteMediaFile(filename: string): Promise<void> {
+    await this.request<null>('deleteMediaFile', { filename });
+  }
+
   // Capabilities
   async version(): Promise<number> {
     return this.request<number>('version');

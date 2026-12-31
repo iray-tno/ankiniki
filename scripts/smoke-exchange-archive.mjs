@@ -179,6 +179,13 @@ const emptyAnki = createServer(async (req, res) => {
       return reply(
         target.models.filter(m => params.modelNames.includes(m.name))
       );
+    case 'getMediaFilesNames':
+      return reply(Object.keys(target.media));
+    case 'getMediaDirPath':
+      return reply(join(scratch, 'media-on-another-computer'));
+    case 'deleteMediaFile':
+      delete target.media[params.filename];
+      return reply(null);
     case 'retrieveMediaFile':
       return reply(target.media[params.filename] ?? false);
     case 'canAddNotes':
@@ -264,7 +271,7 @@ const emptyAnki = createServer(async (req, res) => {
         target.notes
           .filter(n =>
             prefix === undefined
-              ? query === `"note:${n.modelName}"`
+              ? query === '' || query === `"note:${n.modelName}"`
               : n.fields.ContentId?.startsWith(prefix)
           )
           .map(n => n.noteId)
@@ -559,8 +566,25 @@ try {
   assert.ok(texts().some(text => text?.includes('unforeseen')));
   assert.equal(target.notes.length, notesBefore + 1);
 
+  // Only the lesson audio that no note uses goes away.
+  const used = Object.keys(target.media).sort();
+  target.media['ankiniki-old.mp3'] = '';
+  target.media['mine.mp3'] = '';
+  const found = await cli(['media', 'check', '--json'], targetConfig);
+  assert.deepEqual(JSON.parse(found.stdout).unused, ['ankiniki-old.mp3']);
+  await assert.rejects(
+    cli(['media', 'clean'], targetConfig),
+    error => error.code === 1 && /add --yes/.test(error.stderr)
+  );
+  assert.ok('ankiniki-old.mp3' in target.media);
+  await cli(['media', 'clean', '--yes'], targetConfig);
+  assert.deepEqual(
+    Object.keys(target.media).sort(),
+    [...used, 'mine.mp3'].sort()
+  );
+
   console.log(
-    'CLI exchange archive export, import preview and import passed against isolated Anki stubs: notes, card decks, models and media round-trip, export only read, a repeated import was refused as duplicates, an update changed only the differing field, undoing it put the old text back, an edited JSON export did the same, and a lesson was sent, changed and sent again.'
+    'CLI exchange archive export, import preview and import passed against isolated Anki stubs: notes, card decks, models and media round-trip, export only read, a repeated import was refused as duplicates, an update changed only the differing field, undoing it put the old text back, an edited JSON export did the same, a lesson was sent, changed and sent again, and unused lesson audio was removed.'
   );
 } finally {
   await new Promise(done => fakeAnki.close(done));

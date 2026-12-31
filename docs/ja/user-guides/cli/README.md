@@ -73,6 +73,9 @@ ankiniki deck list       デッキ一覧（カード数つき）
 ankiniki deck create     デッキを作成
 ankiniki deck delete     デッキとカードを削除
 
+ankiniki media check     どのノートも使っていないメディアを一覧表示
+ankiniki media clean     使っていないメディアをAnkiのゴミ箱へ移動
+
 ankiniki export          デッキを .apkg / CSV / JSON / 交換アーカイブでエクスポート
 ankiniki bundle          Anki 不要で .apkg をオフライン作成
 ankiniki study           ターミナルで学習セッション
@@ -477,6 +480,22 @@ ankiniki content push lesson.md --deck "English::Speaking"
 ```
 
 [教材](../../../reference/content-package.md)の新しい項目を教材の順に足し、変わった項目は前後を見せてから文章を置き換える（`--yes`で確認を省略）。学習の予定は変わらない。教材から消した項目は、名前を挙げるだけで消さない。Ankiが動いている必要がある。Ankiなしで学習するには、`content export lesson.md lesson.zip`で作ったファイルを、デスクトップの **On this computer** に足す。
+
+---
+
+## `media` — 使っていないメディアを見つけて消す
+
+```bash
+ankiniki media check          # 使っていない教材の音声と、見つからないファイルを一覧表示
+ankiniki media clean          # 一覧を見せ、確認してから消す
+ankiniki media check --all    # 教材の音声だけでなく、すべてのファイルを見る
+```
+
+教材の音声を変えて送り直すと、前の音声がAnkiに残る。既定では、教材の音声（`ankiniki-*`）だけを対象にし、開いているプロファイルのすべてのノートとノートタイプを調べる。`clean`の確認は`--yes`で省略でき、`check --json`はJSONで出力する。
+
+消したファイルはAnkiのメディアのゴミ箱に入る。空にするまでは、Ankiの **ツール > メディアをチェック**（Check Media）から戻せる。次の同期で、AnkiWebとほかの端末からも消える。
+
+`--all`のときは、一覧をよく見てから答える。名前がどこかに出てくれば使用中とみなすので、使っていないファイルが残ることはある。`_`で始まるファイルとLaTeXの画像は、一覧に出さない。`{{Word}}.mp3`のようにテンプレートで名前を組み立てるファイル（そのノートタイプは警告する）と、まだ追加していないノートだけが使うファイルは、使っていても一覧に出る。
 
 ---
 

@@ -6,6 +6,7 @@ import { createExportCommand } from './commands/export';
 import { createRestoreCommand } from './commands/restore';
 import { createBundleCommand } from './commands/bundle';
 import { createContentCommand } from './commands/content';
+import { createMediaCommand } from './commands/media';
 import { createStudyCommand } from './commands/study';
 import { createConfigCommand } from './commands/config';
 import { createStatusCommand } from './commands/status';
@@ -31,6 +32,7 @@ program.addCommand(createExportCommand());
 program.addCommand(createRestoreCommand());
 program.addCommand(createBundleCommand());
 program.addCommand(createContentCommand());
+program.addCommand(createMediaCommand());
 
 // Utility
 program.addCommand(createStudyCommand());

@@ -17,7 +17,7 @@ export function describeError(error: unknown): string {
 export async function askInTerminal(message: string): Promise<boolean> {
   if (!process.stdin.isTTY) {
     throw new Error(
-      'Changing notes needs a confirmation. Check the plan, then add --yes to run without a terminal'
+      'This needs a confirmation. Check what would change, then add --yes to run without a terminal'
     );
   }
   const { default: inquirer } = await import('inquirer');

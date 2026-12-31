@@ -48,6 +48,9 @@ Updated 2026-12-23. This file separates existing features from planned milestone
       (`note import <file>.zip --update`). Not yet checked against a real Anki.
 - [x] Update existing notes from an edited JSON export, matched by `noteId`
       (`note import <file>.json --update`), CLI only. Not yet checked against a real Anki.
+- [x] Find media that no note uses and move it to Anki's trash
+      (`media check`, `media clean`). Compared with Anki's own check, but not
+      yet used with a running Anki.
 - [x] Undo an update of existing notes (`note undo`, and past updates on the
       desktop's Import screen), except notes edited since. Not yet checked against a real Anki.
 - [x] Update existing notes from the desktop's Import screen. Not yet checked
