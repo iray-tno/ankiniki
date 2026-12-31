@@ -1,7 +1,7 @@
 {
   "canAddNotes": [
     {
-      "deckName": "Interop::二",
+      "deckName": "Default",
       "modelName": "😀 番号",
       "fields": {
         "1": "<IMG src=\"pic%20one.svg\"> <img src=\"%E5%9B%B3.svg\"> <img src=\"%FF.svg\"> <object data=o&#39;clock.svg></object>",

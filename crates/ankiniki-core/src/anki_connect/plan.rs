@@ -7,8 +7,9 @@ use crate::archive::Archive;
 use crate::import_plan::{notes_to_check, plan_import, ImportPlan, ModelDefinition, TargetState};
 
 /// Matches `EXCHANGE_PLAN_ACTIONS` in `@ankiniki/shared`.
-pub const PLAN_ACTIONS: [&str; 5] = [
+pub const PLAN_ACTIONS: [&str; 6] = [
     "deckNames",
+    "deckNamesAndIds",
     "modelNames",
     "findModelsByName",
     "retrieveMediaFile",
@@ -28,6 +29,7 @@ pub async fn plan_import_with(
 
     let mut target = TargetState {
         decks: client.deck_names().await.map_err(describe)?,
+        default_deck: client.default_deck_name().await.map_err(describe)?,
         ..TargetState::default()
     };
     let existing = client.model_names().await.map_err(describe)?;

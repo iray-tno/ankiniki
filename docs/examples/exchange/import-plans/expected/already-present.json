@@ -24,7 +24,7 @@
       ]
     },
     {
-      "deckName": "Programming::Rust",
+      "deckName": "Default",
       "modelName": "日本語ノート",
       "fields": {
         "Question": "<p>Explain borrowing.</p>",

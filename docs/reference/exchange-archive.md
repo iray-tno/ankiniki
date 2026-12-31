@@ -58,12 +58,12 @@ ankiniki export "Programming" --format archive --query "tag:rust"
 ankiniki note import programming.zip --preview
 ```
 
-アーカイブを検証したうえで、接続先のAnkiを読むだけで計画を作る（`planExchangeArchiveImport`）。必要な機能（`deckNames`、`modelNames`、`findModelsByName`、`retrieveMediaFile`、`canAddNotes`）が足りなければ止まる。
+アーカイブを検証したうえで、接続先のAnkiを読むだけで計画を作る（`planExchangeArchiveImport`）。必要な機能（`deckNames`、`deckNamesAndIds`、`modelNames`、`findModelsByName`、`retrieveMediaFile`、`canAddNotes`）が足りなければ止まる。
 
 - モデル：同名がなければ作成、あれば種類・フィールド順・テンプレート（名前と表裏）・CSSがすべて同じときだけ一致とする。違いがあれば食い違いとして列挙し、そのモデルのノートは止める。名前だけで互換と見なさない。
 - メディア：同名がなければ保存、あればSHA-256で比べて同一なら省略、違えば食い違い。上書きしない。
 - デッキ：カードの所属デッキのうち、ないものを作成。
-- ノート：常に新しいノートとして作る（元のIDでupdateしない）。最初のカード（`ord`が最小）のデッキに追加し、ほかのカードは所属デッキへ移す計画にする。既存モデルと一致したノートは`canAddNotes`で確認し、重複や空の先頭フィールドで拒否されるものを止める。作成予定のモデルのノートは確認できない。
+- ノート：常に新しいノートとして作る（元のIDでupdateしない）。最初のカード（`ord`が最小）のデッキに追加し、ほかのカードは所属デッキへ移す計画にする。既存モデルと一致したノートは`canAddNotes`で確認し、重複や空の先頭フィールドで拒否されるものを止める。まだないデッキを渡すと必ず拒否されるので、そのときは既定のデッキ（ID 1。名前は変えられる）で確認する。重複はコレクション全体で調べられるため、答えは変わらない。作成予定のモデルのノートは確認できない。
 
 食い違いか止まるノートがあれば`canApply: false`、CLIは終了コード1。zipは1 GiBを超えると展開前に拒否し、フォルダのエントリは無視する。
 
@@ -189,7 +189,7 @@ TypeScript版ではSHA-256を呼び出し側が渡す（`@ankiniki/shared`はブ
 
 エラーの文面は実装ごとに異なることがある。文字列に単独のサロゲート（対になっていないUTF-16の片割れ）を含むJSONは、Rustでは表せないため拒否する。
 
-`import_plan::plan_import`は、TypeScript版の`planExchangeArchiveImport`と同じ計画を作る。Ankiを読むのは呼び出し側で、モデル定義、メディアのSHA-256、デッキ名を`TargetState`にまとめて渡す。重複の確認が必要なノートは`notes_to_check`が返すので、`canAddNotes`の結果を同じ順で渡す。調べていないメディアがある場合や、結果の数が合わない場合は、計画を作らずエラーにする。
+`import_plan::plan_import`は、TypeScript版の`planExchangeArchiveImport`と同じ計画を作る。Ankiを読むのは呼び出し側で、モデル定義、メディアのSHA-256、デッキ名、既定のデッキの名前を`TargetState`にまとめて渡す。重複の確認が必要なノートは`notes_to_check`が返すので、`canAddNotes`の結果を同じ順で渡す。調べていないメディアがある場合や、結果の数が合わない場合は、計画を作らずエラーにする。
 
 `update_plan::plan_update`は、`planExchangeArchiveUpdate`と同じ更新の計画を作る。渡すのは、import計画と、`matching_models`が返すモデルの全ノート。
 

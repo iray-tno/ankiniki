@@ -90,6 +90,10 @@ impl FakeAnki {
                 json!({ "scopes": ["actions"], "actions": actions })
             }
             "deckNames" => json!(self.decks),
+            "deckNamesAndIds" => {
+                let decks = self.decks.iter().zip(1..);
+                decks.map(|(name, id)| (name.clone(), json!(id))).collect()
+            }
             "modelNames" => self.models.iter().map(|m| m["name"].clone()).collect(),
             "findModelsByName" => {
                 let names = params["modelNames"].as_array().unwrap();
@@ -102,7 +106,12 @@ impl FakeAnki {
             },
             "canAddNotes" => {
                 let notes = params["notes"].as_array().unwrap();
-                notes.iter().map(|n| !self.is_duplicate(n)).collect()
+                // AnkiConnect also refuses a deck that does not exist.
+                let known = |n: &Value| self.decks.iter().any(|d| n["deckName"] == **d);
+                notes
+                    .iter()
+                    .map(|n| known(n) && !self.is_duplicate(n))
+                    .collect()
             }
             "createModel" => {
                 let fields = params["inOrderFields"].as_array().unwrap();

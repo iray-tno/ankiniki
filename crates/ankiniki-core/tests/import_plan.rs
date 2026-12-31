@@ -60,6 +60,7 @@ fn scenario(name: &str) -> (Archive, TargetState, Vec<u64>) {
         models: serde_json::from_value(target["models"].clone()).unwrap(),
         media_sha256,
         decks: serde_json::from_value(target["decks"].clone()).unwrap(),
+        default_deck: "Default".into(),
     };
     let refused = serde_json::from_value(target["refusedNoteIds"].clone()).unwrap();
     (archive, state, refused)

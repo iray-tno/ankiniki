@@ -53,6 +53,7 @@ function fakeAnki() {
     added,
     supportedActions: vi.fn(async (actions: string[]) => actions),
     getDeckNames: vi.fn(async () => ['Default']),
+    defaultDeckName: vi.fn(async () => 'Default'),
     modelNames: vi.fn(async () => ['Basic']),
     findModelsByName: vi.fn(async () => []),
     retrieveMediaFile: vi.fn(async () => false as const),
