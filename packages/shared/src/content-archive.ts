@@ -69,6 +69,25 @@ export function contentArchiveInput(
 }
 
 /**
+ * Puts the notes of a lesson's archive in the order of the lesson. The archive
+ * has them by ID, and Anki shows new cards in the order they were added.
+ */
+export function inLessonOrder(
+  archive: ExchangeArchive,
+  content: AnyContentPackage
+): ExchangeArchive {
+  const position = new Map(
+    contentNotes(content).map((note, index) => [note.key, index])
+  );
+  const of = (note: ExchangeArchive['notes'][number]) =>
+    position.get(note.fields.ContentId) ?? position.size;
+  return {
+    ...archive,
+    notes: [...archive.notes].sort((a, b) => of(a) - of(b)),
+  };
+}
+
+/**
  * Lets note types stay as the user has styled them in Anki: a lesson only needs
  * their fields. Without this, another font would block the whole lesson.
  */

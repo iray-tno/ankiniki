@@ -453,8 +453,9 @@ ankiniki content push lesson.md --deck "English::Speaking"
 ```
 
 Adds the new items of a [lesson](../../reference/content-package.md) and shows
-changed ones before replacing their text (`--yes` skips the question). Scheduling
-stays. Items removed from the lesson are named, not deleted. Anki must be running.
+changed ones before replacing their text (`--yes` skips the question). New items
+are added in the order of the lesson. Scheduling and existing cards' order
+stay. Items removed from the lesson are named, not deleted. Anki must be running.
 To study without Anki, write an archive with
 `content export lesson.md lesson.zip` and add it on the desktop's
 **On this computer** screen.

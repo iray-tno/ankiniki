@@ -1,5 +1,6 @@
 import path from 'node:path';
 import {
+  inLessonOrder,
   keepNoteTypeLooks,
   practicesOnlyInAnki,
   readExchangeArchiveFiles,
@@ -35,7 +36,7 @@ export async function pushLesson(
   const { content } = lesson;
   console.log(`📘 ${content.title} → ${deck}`);
   const archive = await keepNoteTypeLooks(
-    readExchangeArchiveFiles(files, sha256Hex),
+    inLessonOrder(readExchangeArchiveFiles(files, sha256Hex), content),
     target
   );
   await runArchiveUpdate(

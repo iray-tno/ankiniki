@@ -452,7 +452,10 @@ try {
   assert.equal(target.notes.length, before);
   await push();
   const spoken = target.notes.slice(before);
-  assert.equal(spoken.length, 3);
+  assert.deepEqual(
+    spoken.map(note => note.fields.ContentId.split('/')[1]),
+    [...source.matchAll(/^## item: (.*)$/gm)].map(([, item]) => item)
+  );
   assert.deepEqual(
     target.cards.slice(-3).map(card => card.deckName),
     Array(3).fill('English::Speaking')
