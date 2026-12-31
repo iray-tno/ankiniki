@@ -12,6 +12,7 @@ export type NoteUpdatePlanTarget = Pick<
   AnkiConnectClient,
   | 'supportedActions'
   | 'getDeckNames'
+  | 'defaultDeckName'
   | 'modelNames'
   | 'modelFieldNames'
   | (typeof PLAN_ACTIONS)[number]
@@ -306,7 +307,12 @@ async function checkNewEntries(
     candidates.push(item);
   }
   // AnkiConnect also answers "no" for a deck that does not exist yet. It looks
-  // for duplicates in the whole collection, so any existing deck will do.
+  // for duplicates in the whole collection, so another deck gives the answer.
+  const substitute = candidates.every(({ record }) =>
+    decks.includes(record.deckName)
+  )
+    ? ''
+    : await target.defaultDeckName();
   const accepted: boolean[] = [];
   for (let i = 0; i < candidates.length; i += NOTES_PER_REQUEST) {
     accepted.push(
@@ -314,7 +320,7 @@ async function checkNewEntries(
         candidates.slice(i, i + NOTES_PER_REQUEST).map(({ record }) => ({
           deckName: decks.includes(record.deckName)
             ? record.deckName
-            : decks[0],
+            : substitute,
           modelName: record.modelName,
           fields: record.fields,
           tags: record.tags,

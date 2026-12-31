@@ -167,6 +167,19 @@ export class AnkiConnectClient {
     return this.request<string[]>('deckNames');
   }
 
+  /**
+   * The deck every collection has. It cannot be deleted or filtered, but it can
+   * be renamed, so it is found by its ID.
+   */
+  async defaultDeckName(): Promise<string> {
+    const decks = await this.request<Record<string, number>>('deckNamesAndIds');
+    const found = Object.entries(decks).find(([, id]) => id === 1);
+    if (!found) {
+      throw new Error('Anki did not list its default deck');
+    }
+    return found[0];
+  }
+
   async createDeck(name: string): Promise<number> {
     return this.request<number>('createDeck', { deck: name });
   }

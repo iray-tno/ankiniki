@@ -75,6 +75,7 @@ export function importScenario(name: string) {
   const anki = {
     supportedActions: vi.fn(async (actions: string[]) => actions),
     getDeckNames: vi.fn(async () => decks),
+    defaultDeckName: vi.fn(async () => 'Default'),
     modelNames: vi.fn(async () => models.map(m => m.name)),
     findModelsByName: vi.fn(async (names: string[]) =>
       models.filter(m => names.includes(m.name))
@@ -139,6 +140,7 @@ export function fakeAnki() {
   const anki = {
     supportedActions: vi.fn(async (actions: string[]) => actions),
     getDeckNames: vi.fn(async () => [...decks]),
+    defaultDeckName: vi.fn(async () => 'Default'),
     modelNames: vi.fn(async () => models.map(m => m.name)),
     findModelsByName: vi.fn(async (names: string[]) =>
       structuredClone(models.filter(m => names.includes(m.name)))
@@ -149,6 +151,8 @@ export function fakeAnki() {
     canAddNotes: vi.fn(async (input: Record<string, unknown>[]) =>
       input.map(
         n =>
+          // AnkiConnect also refuses a deck that does not exist.
+          decks.has(n.deckName as string) &&
           !isDuplicate(
             n.modelName as string,
             n.fields as Record<string, string>

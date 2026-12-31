@@ -44,13 +44,6 @@ async function filled() {
         .map(([id]) => id);
     },
   });
-  // As AnkiConnect: "no" for a deck that does not exist.
-  const canAdd = anki.canAddNotes.getMockImplementation()!;
-  anki.canAddNotes.mockImplementation(async notes =>
-    (await canAdd(notes)).map(
-      (ok, i) => ok && state.decks.has(notes[i].deckName as string)
-    )
-  );
   const entry = (noteId: number | undefined, changes: object = {}) => ({
     ...(noteId === undefined ? {} : { noteId }),
     deckName: 'Deck_1',
@@ -118,6 +111,8 @@ describe('updating notes from edited records', () => {
   it('creates entries without an ID, also in a new deck', async () => {
     const { anki, target, entry, plan } = await filled();
     const fields = { Front: 'four', Back: '' };
+    // A filtered deck, which refuses notes, may come first in the list.
+    anki.getDeckNames.mockResolvedValue(['Aaa filtered', 'Default', 'Deck_1']);
     const planned = await plan(
       entry(undefined, { deckName: 'New::Deck', fields, tags: ['t'] })
     );

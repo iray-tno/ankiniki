@@ -30,6 +30,7 @@ function fakeAnki() {
   const anki = {
     supportedActions: vi.fn(async (actions: string[]) => actions),
     getDeckNames: vi.fn(async () => ['D']),
+    defaultDeckName: vi.fn(async () => 'Default'),
     modelNames: vi.fn(async () => ['Basic']),
     modelFieldNames: vi.fn(async () => ['Front', 'Back']),
     findNotes: vi.fn(async () => notes.map(n => n.noteId)),
