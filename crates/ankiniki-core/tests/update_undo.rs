@@ -26,7 +26,7 @@ fn plans_the_shared_fixture() {
     assert_eq!(serde_json::to_value(plan).unwrap(), fixture["plan"]);
 
     let mut other = fixture["record"].clone();
-    other["version"] = json!(2);
+    other["version"] = json!(3);
     assert!(UpdateRecord::parse(other.to_string().as_bytes()).is_err());
 }
 
@@ -77,6 +77,17 @@ async fn puts_back_the_text_and_only_the_added_tags() {
     );
     let plan = plan_undo_with(&client, &record).await.unwrap();
     assert!(plan.nothing_to_undo());
+
+    // Only a removed tag to put back.
+    let mut removed = record.clone();
+    removed.notes[0].tags_removed = vec!["Gone".into(), "MINE".into()];
+    let plan = plan_undo_with(&client, &removed).await.unwrap();
+    let result = apply_undo(&client, &removed, &plan).await.unwrap();
+    assert_eq!((result.undone, result.failure), (vec![1], None));
+    assert_eq!(
+        anki.lock().unwrap().notes,
+        [note("old", json!(["code::js", "mine", "Gone"]))]
+    );
 
     anki.lock().unwrap().unsupported = Some("updateNote");
     assert!(apply_undo(&client, &record, &plan).await.is_err());

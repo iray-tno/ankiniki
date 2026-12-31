@@ -478,9 +478,10 @@ try {
 
   // Undoing shows both texts, asks, and never writes anything else.
   await click('Undo…');
-  await visible('2 notes to change back, 1 already as before, 2 left alone');
+  await visible('3 notes to change back, 2 already as before, 2 left alone');
   await visible('Note 2: edited in Anki after the update (Back)');
   await visible('Note 3: no longer in Anki');
+  await visible('Tags to put back: Gone');
   if (process.env.SCREENSHOT_DIR) {
     await page.screenshot({
       path: `${process.env.SCREENSHOT_DIR}/undo.png`,
@@ -489,15 +490,15 @@ try {
   }
   undos.push(() => ({ status: 'changed', plan: undoPlan }));
   confirms.push('Yes');
-  await click('Change 2 notes back');
+  await click('Change 3 notes back');
   await page.getByText(/^Anki changed since this was shown/).waitFor();
   undos.push(() => {
     updates[0].undoneAt = '2026-12-25T02:00:00Z';
-    return { status: 'applied', result: { undone: [1, 5] } };
+    return { status: 'applied', result: { undone: [1, 5, 6] } };
   });
   confirms.push('Yes');
-  await click('Change 2 notes back');
-  await visible('2 notes changed back.');
+  await click('Change 3 notes back');
+  await visible('3 notes changed back.');
   await page.getByText(/5 notes from deck\.zip \(undone\)/).waitFor();
   assert.equal(await page.getByRole('button', { name: 'Undo…' }).count(), 0);
   assert.equal(undos.length + confirms.length, 0);

@@ -83,7 +83,31 @@ describe('undoing an update', () => {
     );
   });
 
+  it('records removed tags, in a version older apps refuse', async () => {
+    const { anki, plan } = await updated();
+    const [{ targetNoteId }] = plan.updates;
+    const update = { targetNoteId, fields: [], tagsToAdd: [] };
+    expect(createUpdateRecord([update], 'a.json').version).toBe(1);
+    const record = createUpdateRecord(
+      [{ ...update, tagsToRemove: ['gone'] }],
+      'a.json'
+    );
+    expect(record.version).toBe(2);
+    const undo = await planUpdateUndo(UpdateRecordSchema.parse(record), anki);
+    await applyUpdateUndo(record, undo, anki);
+    const [note] = await anki.notesInfo([targetNoteId]);
+    expect(note.tags).toContain('gone');
+    expect(note.tags).toContain('mine');
+  });
+
   it('refuses records of another format', () => {
-    expect(UpdateRecordSchema.safeParse({ version: 2 }).success).toBe(false);
+    const record = createUpdateRecord(
+      [{ targetNoteId: 1, fields: [], tagsToAdd: [] }],
+      'a.zip'
+    );
+    expect(UpdateRecordSchema.safeParse(record).success).toBe(true);
+    expect(
+      UpdateRecordSchema.safeParse({ ...record, version: 3 }).success
+    ).toBe(false);
   });
 });
